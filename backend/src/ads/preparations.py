@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import re
+import statistics
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import quote, urlsplit
@@ -15,7 +16,8 @@ from starlette.concurrency import run_in_threadpool
 
 from ads.collections import Owner, Session
 from ads.csv_cleaning import CleaningConfirmation, CleaningPlan, clean_csv
-from ads.csv_profile import profile_csv
+from ads.csv_profile import parse_csv, profile_csv
+from ads.csv_split import SplitPlan, split_csv
 from ads.models import AnonymousSession, Preparation, PreparationAsset
 
 router = APIRouter(prefix="/api/preparations", tags=["Preparação de dados"])
@@ -459,6 +461,12 @@ async def confirm_cleaning(
                 PreparationAsset(preparation_id=identifier, kind="lineage", content=lineage_bytes),
             ]
         )
+        value.provenance = {
+            key: item
+            for key, item in value.provenance.items()
+            if key not in ("split_report", "split_revision")
+        }
+        value.completed_at = None
         value.parameters = {
             "separator": value.parameters["separator"],
             "encoding": value.parameters["encoding"],
@@ -472,5 +480,77 @@ async def confirm_cleaning(
             "cleaning_report": summary,
         }
         value.status = "profiled"
+        await session.commit()
+        return describe(value)
+
+
+@router.post("/{identifier}/split")
+async def prepare_split(
+    identifier: UUID, payload: SplitPlan, request: Request, session: Session, owner_id: Owner
+):
+    async with request.app.state.preparation_slots:
+        value = await owned_preparation(identifier, session, owner_id, require_assets=True)
+        original = await session.get(PreparationAsset, (identifier, "original"))
+        cleaned = await session.get(PreparationAsset, (identifier, "cleaned"))
+        lineage_asset = await session.get(PreparationAsset, (identifier, "lineage"))
+        if original is None or cleaned is None or lineage_asset is None:
+            raise HTTPException(422, "Confirme primeiro a limpeza dos dados.")
+        lineage = json.loads(lineage_asset.content)
+        header, rows = parse_csv(original.content, value.parameters["separator"])
+        if payload.target not in header:
+            raise HTTPException(422, "A coluna alvo não existe no original.")
+        target_position = header.index(payload.target)
+        if any(not rows[i][target_position] for i in lineage):
+            raise HTTPException(
+                422, "O alvo tinha vazios no original. Retire essas linhas; não preencha rótulos."
+            )
+        try:
+            assets, report, membership = await run_in_threadpool(
+                split_csv,
+                cleaned.content,
+                lineage,
+                payload,
+                request.app.state.settings.max_upload_bytes,
+            )
+        except (OverflowError, statistics.StatisticsError) as exc:
+            raise HTTPException(422, "Estatísticas fora dos limites numéricos suportados.") from exc
+        await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
+        value = await session.scalar(
+            select(Preparation)
+            .where(Preparation.id == identifier, Preparation.owner_id == owner_id)
+            .execution_options(populate_existing=True)
+            .with_for_update()
+        )
+        if value is None:
+            raise HTTPException(404, "Preparação não encontrada.")
+        if value.expires_at <= datetime.now(UTC):
+            raise HTTPException(410, "A preparação expirou durante a divisão.")
+        if (
+            value.provenance.get("cleaning_revision", 0) != payload.expected_cleaning_revision
+            or value.provenance.get("split_revision", 0) != payload.expected_split_revision
+        ):
+            raise HTTPException(409, "A preparação foi alterada. Atualize antes de dividir.")
+        await session.execute(
+            delete(PreparationAsset).where(
+                PreparationAsset.preparation_id == identifier,
+                PreparationAsset.kind.in_(["train", "validation", "test", "split_lineage"]),
+            )
+        )
+        assets["split_lineage"] = json.dumps(membership, separators=(",", ":")).encode()
+        total = await session.scalar(
+            select(func.coalesce(func.sum(func.octet_length(PreparationAsset.content)), 0))
+        )
+        if total + sum(len(v) for v in assets.values()) > MAX_STORAGE:
+            raise HTTPException(503, "O armazenamento temporário atingiu o limite.")
+        for kind, content in assets.items():
+            session.add(PreparationAsset(preparation_id=identifier, kind=kind, content=content))
+        value.parameters = {**value.parameters, "split": payload.model_dump()}
+        value.provenance = {
+            **value.provenance,
+            "split_revision": payload.expected_split_revision + 1,
+            "split_report": report,
+        }
+        value.status = "completed"
+        value.completed_at = datetime.now(UTC)
         await session.commit()
         return describe(value)

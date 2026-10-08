@@ -75,7 +75,9 @@ try {
     .getByRole("heading", { name: "Perfil de data.csv", exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/04-perfil-real.png` });
-  const cleaning = preparation.locator(".cleaning");
+  const cleaning = preparation.locator(
+    "section[aria-labelledby='cleaning-title']",
+  );
   await cleaning
     .getByLabel("Campos vazios", { exact: true })
     .selectOption("drop");

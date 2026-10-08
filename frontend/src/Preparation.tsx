@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import Cleaning from "./Cleaning";
+import Split from "./Split";
 import { type Source } from "./metadata";
 
 export interface Profile {
@@ -40,6 +41,14 @@ export interface Prepared {
     size_bytes: number;
     profile: Profile;
     cleaned_profile?: Profile;
+    cleaning_revision?: number;
+    split_revision?: number;
+    split_report?: {
+      counts: Record<string, number>;
+      fraction_scope: string;
+      fitted: Record<string, unknown>;
+      fit_scope: string;
+    };
     cleaning_report?: {
       original_rows: number;
       result_rows: number;
@@ -53,6 +62,19 @@ export interface Prepared {
   parameters: {
     separator: string;
     encoding: string;
+    split?: {
+      target: string;
+      task: string;
+      mode: string;
+      partition_column: string | null;
+      train: number;
+      validation: number;
+      test: number;
+      seed: number;
+      numeric_columns: string[];
+      imputation: string;
+      standardize: boolean;
+    };
     cleaning?: {
       columns: string[];
       drop_duplicates: boolean;
@@ -550,6 +572,15 @@ export default function Preparation() {
               disabled={state.busy}
             />
           )}
+          {state.current.status !== "expired" &&
+            state.current.provenance.cleaned_profile && (
+              <Split
+                key={`${state.current.id}-${state.current.provenance.cleaning_revision}`}
+                current={state.current}
+                onApplied={state.update}
+                disabled={state.busy}
+              />
+            )}
           {!confirm ? (
             <button
               className="secondary-action"
