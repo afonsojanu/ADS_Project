@@ -1,6 +1,13 @@
 import httpx
 
-from ads.connectors.base import SourceDataset, SourceError, SourcePage, fetch_json
+from ads.connectors.base import (
+    DEFAULT_FILTERS,
+    SearchFilters,
+    SourceDataset,
+    SourceError,
+    SourcePage,
+    fetch_json,
+)
 
 BASE = "https://zenodo.org/api/records"
 
@@ -39,14 +46,38 @@ class ZenodoConnector:
     def __init__(self, client: httpx.AsyncClient):
         self.client = client
 
-    async def search(self, query: str, page: int, page_size: int) -> SourcePage:
+    async def search(
+        self, query: str, page: int, page_size: int, filters: SearchFilters = DEFAULT_FILTERS
+    ) -> SourcePage:
         if page * page_size > 10000:
             raise SourceError("zenodo", "SOURCE_PAGINATION_LIMIT", 422)
+
+        def literal(value):
+            return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+        clauses = [f"({query})"]
+        for field, value in (
+            ("keywords", filters.subject),
+            ("license.identifier", filters.license),
+            ("access_right", filters.access),
+            ("filetype", filters.format),
+        ):
+            if value:
+                clauses.append(f"{field}:{literal(value)}")
+        query = " AND ".join(clauses) if len(clauses) > 1 else query
         data = await fetch_json(
             self.client,
             "zenodo",
             BASE,
-            params={"q": query, "resource_type": "dataset", "page": page, "size": page_size},
+            params={
+                "q": query,
+                "resource_type": "dataset",
+                "page": page,
+                "size": page_size,
+                "sort": {"relevance": "bestmatch", "newest": "mostrecent", "oldest": "-mostrecent"}[
+                    filters.sort
+                ],
+            },
         )
         try:
             hits = data["hits"]

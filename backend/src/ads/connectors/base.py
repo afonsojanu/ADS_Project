@@ -1,7 +1,20 @@
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
 from pydantic import BaseModel, Field
+
+
+@dataclass(frozen=True)
+class SearchFilters:
+    subject: str = ""
+    license: str = ""
+    access: str = ""
+    format: str = ""
+    sort: str = "relevance"
+
+
+DEFAULT_FILTERS = SearchFilters()
 
 
 class SourceDataset(BaseModel):

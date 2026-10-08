@@ -48,12 +48,21 @@ function sourceName(source: string): string {
 }
 
 export default function Search() {
+  const emptyFilters = {
+    subject: "",
+    license: "",
+    access: "",
+    format: "",
+    sort: "relevance",
+  };
+  const [filters, setFilters] = useState(emptyFilters);
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
   const [request, setRequest] = useState<{
     q: string;
     source: string;
     page: number;
+    filters: typeof emptyFilters;
   } | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,6 +81,7 @@ export default function Search() {
       source: request.source,
       page: String(request.page),
       page_size: "12",
+      ...request.filters,
     });
     fetch(`/api/datasets?${params}`, { signal: controller.signal })
       .then(async (response) => {
@@ -118,7 +128,13 @@ export default function Search() {
         className="search-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim()) setRequest({ q: query.trim(), source, page: 1 });
+          if (query.trim())
+            setRequest({
+              q: query.trim(),
+              source,
+              page: 1,
+              filters: { ...filters },
+            });
           else setError("Introduza um termo de pesquisa.");
         }}
       >
@@ -137,7 +153,11 @@ export default function Search() {
             <select
               id="dataset-source"
               value={source}
-              onChange={(e) => setSource(e.target.value)}
+              onChange={(e) => {
+                setSource(e.target.value);
+                if (e.target.value !== "zenodo")
+                  setFilters({ ...filters, license: "", format: "" });
+              }}
             >
               <option value="all">OpenAIRE e Zenodo</option>
               <option value="openaire">OpenAIRE</option>
@@ -146,6 +166,87 @@ export default function Search() {
           </label>
           <button type="submit">Pesquisar datasets</button>
         </div>
+        <fieldset className="filters">
+          <legend>Refinar a pesquisa</legend>
+          <label>
+            Tema nos metadados
+            <input
+              value={filters.subject}
+              maxLength={200}
+              onChange={(e) =>
+                setFilters({ ...filters, subject: e.target.value })
+              }
+              placeholder="Palavra-chave"
+            />
+          </label>
+          <label>
+            Acesso
+            <select
+              value={filters.access}
+              onChange={(e) =>
+                setFilters({ ...filters, access: e.target.value })
+              }
+            >
+              <option value="">Qualquer acesso</option>
+              <option value="open">Aberto</option>
+              <option value="restricted">Restrito</option>
+              <option value="closed">Fechado</option>
+              <option value="embargoed">Em embargo</option>
+            </select>
+          </label>
+          <label>
+            Licença específica (Zenodo)
+            <select
+              disabled={source !== "zenodo"}
+              value={filters.license}
+              onChange={(e) =>
+                setFilters({ ...filters, license: e.target.value })
+              }
+            >
+              <option value="">Qualquer licença</option>
+              <option value="cc-by-4.0">CC BY 4.0</option>
+              <option value="cc0-1.0">CC0 1.0</option>
+              <option value="cc-by-sa-4.0">CC BY-SA 4.0</option>
+            </select>
+          </label>
+          <label>
+            Formato de ficheiro (Zenodo)
+            <select
+              disabled={source !== "zenodo"}
+              value={filters.format}
+              onChange={(e) =>
+                setFilters({ ...filters, format: e.target.value })
+              }
+            >
+              <option value="">Qualquer formato</option>
+              {["csv", "tsv", "json", "parquet", "xlsx"].map((format) => (
+                <option key={format} value={format}>
+                  {format.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Ordenação em cada fonte
+            <select
+              value={filters.sort}
+              onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
+            >
+              <option value="relevance">Relevância</option>
+              <option value="newest">Mais recentes</option>
+              <option value="oldest">Mais antigos</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => setFilters(emptyFilters)}>
+            Limpar filtros
+          </button>
+        </fieldset>
+        <p className="filter-note">
+          Os filtros são enviados às fontes antes da paginação. OpenAIRE filtra
+          temas e acesso; licença específica e formato estão disponíveis ao
+          selecionar Zenodo. Metadados ausentes podem impedir a correspondência.
+          A ordenação é por fonte, não um ranking conjunto.
+        </p>
       </form>
       {!request && !error && (
         <p>
@@ -168,6 +269,26 @@ export default function Search() {
         <>
           <div className="result-summary" aria-live="polite">
             <h3>Resultados para “{request.q}”</h3>
+            <p>
+              Critérios aplicados:{" "}
+              {request.source === "all"
+                ? "OpenAIRE e Zenodo"
+                : sourceName(request.source)}{" "}
+              ·{" "}
+              {Object.entries(request.filters)
+                .filter(([key, value]) => value && key !== "sort")
+                .map(
+                  ([key, value]) =>
+                    `${({ subject: "tema", license: "licença", access: "acesso", format: "formato" } as Record<string, string>)[key]}: ${value}`,
+                )
+                .join(" · ") || "sem filtros adicionais"}{" "}
+              · ordenação:{" "}
+              {request.filters.sort === "relevance"
+                ? "relevância"
+                : request.filters.sort === "newest"
+                  ? "mais recentes"
+                  : "mais antigos"}
+            </p>
             <p>
               {result.returned_count} datasets nesta página · página{" "}
               {request.page}

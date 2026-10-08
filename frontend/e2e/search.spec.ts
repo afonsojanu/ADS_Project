@@ -106,3 +106,37 @@ test("distingue indisponibilidade de ausência de resultados e permite tentar no
     page.getByRole("button", { name: "Resultados seguintes" }),
   ).toBeDisabled();
 });
+
+test("filtros são enviados à fonte e mantidos ao mudar de página", async ({
+  page,
+}) => {
+  const urls: string[] = [];
+  await page.route("**/api/datasets?**", (route) => {
+    urls.push(route.request().url());
+    return route.fulfill({ json: payload });
+  });
+  await page.goto("/#pesquisa");
+  await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toBeDisabled();
+  await page.getByLabel("Fonte", { exact: true }).selectOption("zenodo");
+  await page.getByLabel("Formato de ficheiro (Zenodo)").selectOption("csv");
+  await page
+    .getByLabel("Licença específica (Zenodo)")
+    .selectOption("cc-by-4.0");
+  await page.getByLabel("Acesso", { exact: true }).selectOption("open");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(page.getByText(/Critérios aplicados: Zenodo/)).toContainText(
+    "formato: csv",
+  );
+  await page.getByRole("button", { name: "Resultados seguintes" }).click();
+  await expect(
+    page.getByText("1 datasets nesta página · página 2"),
+  ).toBeVisible();
+  const params = new URL(urls.at(-1)!).searchParams;
+  expect(params.get("format")).toBe("csv");
+  expect(params.get("license")).toBe("cc-by-4.0");
+  expect(params.get("access")).toBe("open");
+  expect(params.get("page")).toBe("2");
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toHaveValue("");
+});

@@ -1,8 +1,16 @@
+import json
 from urllib.parse import quote
 
 import httpx
 
-from ads.connectors.base import SourceDataset, SourceError, SourcePage, fetch_json
+from ads.connectors.base import (
+    DEFAULT_FILTERS,
+    SearchFilters,
+    SourceDataset,
+    SourceError,
+    SourcePage,
+    fetch_json,
+)
 
 BASE = "https://api.openaire.eu/graph/v3/research-products"
 
@@ -38,15 +46,41 @@ class OpenAIREConnector:
         self.client = client
         self.headers = {"Authorization": f"Bearer {token}"} if token else {}
 
-    async def search(self, query: str, page: int, page_size: int) -> SourcePage:
+    async def search(
+        self, query: str, page: int, page_size: int, filters: SearchFilters = DEFAULT_FILTERS
+    ) -> SourcePage:
         if page * page_size > 10000:
             raise SourceError("openaire", "SOURCE_PAGINATION_LIMIT", 422)
+        if filters.license or filters.format:
+            raise SourceError("openaire", "SOURCE_UNSUPPORTED_FILTER", 422)
+        params = {
+            "type": "dataset",
+            "search": query,
+            "page": page,
+            "pageSize": page_size,
+            "sortBy": {
+                "relevance": "relevance DESC",
+                "newest": "publicationDate DESC",
+                "oldest": "publicationDate ASC",
+            }[filters.sort],
+        }
+        if filters.subject:
+            params["subjects"] = json.dumps(filters.subject)
+        if filters.access:
+            params["accessRightLabel"] = json.dumps(
+                {
+                    "open": "Open Access",
+                    "restricted": "Restricted",
+                    "closed": "Closed Access",
+                    "embargoed": "Embargo",
+                }[filters.access]
+            )
         data = await fetch_json(
             self.client,
             "openaire",
             BASE,
             headers=self.headers,
-            params={"type": "dataset", "search": query, "page": page, "pageSize": page_size},
+            params=params,
         )
         try:
             total = int(data["header"]["numFound"])
