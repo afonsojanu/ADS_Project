@@ -170,6 +170,10 @@ async def save_annotation(
         content={
             **content,
             "annotation_origin": "user",
+            "preparation_revisions": {
+                "cleaning": value.provenance.get("cleaning_revision", 0),
+                "split": value.provenance.get("split_revision", 0),
+            },
             "source_metadata": {
                 k: value.provenance.get(k)
                 for k in ("origin", "doi", "license", "filename", "sha256")

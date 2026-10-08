@@ -33,10 +33,12 @@ test("saves reproducible partitions and recovers their configuration", async ({
   await split
     .getByRole("button", { name: "Dividir e guardar partições" })
     .click();
+  await expect(split).toHaveCount(1);
   await expect(split).toContainText("train: 21 linhas");
   await expect(split).toContainText("validation: 4 linhas");
   await expect(split).toContainText("test: 5 linhas");
   await page.reload();
+  await expect(split).toHaveCount(1);
   await expect(split).toContainText("train: 21 linhas");
   expect(
     await page.evaluate(

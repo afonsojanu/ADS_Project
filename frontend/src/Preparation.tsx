@@ -9,6 +9,7 @@ import {
 import Cleaning from "./Cleaning";
 import Split from "./Split";
 import Annotation from "./Annotation";
+import Export from "./Export";
 import { type Source } from "./metadata";
 
 export interface Profile {
@@ -567,7 +568,7 @@ export default function Preparation() {
           </div>
           {state.current.status !== "expired" && (
             <Cleaning
-              key={state.current.id}
+              key={`cleaning-${state.current.id}`}
               current={state.current}
               onApplied={state.update}
               disabled={state.busy}
@@ -576,14 +577,19 @@ export default function Preparation() {
           {state.current.status !== "expired" &&
             state.current.provenance.cleaned_profile && (
               <Split
-                key={`${state.current.id}-${state.current.provenance.cleaning_revision}`}
+                key={`split-${state.current.id}-${state.current.provenance.cleaning_revision}`}
                 current={state.current}
                 onApplied={state.update}
                 disabled={state.busy}
               />
             )}
           <Annotation
-            key={`${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}`}
+            key={`annotation-${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}`}
+            current={state.current}
+            disabled={state.busy}
+          />
+          <Export
+            key={`export-${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}-${state.current.provenance.split_revision ?? 0}`}
             current={state.current}
             disabled={state.busy}
           />

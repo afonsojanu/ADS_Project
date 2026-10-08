@@ -1,0 +1,16 @@
+{
+  "dynamic_valid": true,
+  "records_read": {
+    "test": 1914,
+    "train": 8592,
+    "validation": 1848
+  },
+  "specification": "Croissant 1.0",
+  "static_valid": true,
+  "validator": "mlcroissant",
+  "version": "1.1.1",
+  "warnings": [
+    "[Metadata(Armazenamento mensal de água em reservatórios de Victoria)] Property \"http://mlcommons.org/croissant/citeAs\" is recommended, but does not exist.",
+    "[Metadata(Armazenamento mensal de água em reservatórios de Victoria)] Property \"https://schema.org/datePublished\" is recommended, but does not exist."
+  ]
+}
