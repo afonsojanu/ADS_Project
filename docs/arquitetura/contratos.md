@@ -7,14 +7,15 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 | GET /api/health | — | Estado do processo e versão. Não implica disponibilidade das APIs externas. |
 | GET /api/ready | — | 200 quando PostgreSQL responde; 503 quando não está pronto. |
 | GET /api/datasets | q, fonte, filtros, cursor/página, page_size | Resultados, paginação por fonte, avisos e completude. |
-| GET /api/datasets/{id} | UUID local ou referência externa validada | Metadados normalizados, referências, distribuições e campos ausentes. |
+| GET /api/datasets/{id} | UUID local guardado numa coleção da sessão | Metadados normalizados, referências, distribuições e campos ausentes. |
 | GET /api/datasets/{id}/relations | página/cursor | Relações com tipo, destino e fonte. |
 | GET /api/repositories | pesquisa / página | Repositórios re3data; capacidades limitadas à API verificada. |
 | POST /api/collections | nome | Coleção da sessão, 201. |
 | GET /api/collections | sessão | Coleções visíveis à sessão. |
 | PATCH /api/collections/{id} | nome | Coleção atualizada. |
 | DELETE /api/collections/{id} | sessão | 204. |
-| POST /api/collections/{id}/items | dataset_id | Seleção idempotente; sem duplicados. |
+| GET /api/collections/{id} | sessão | Coleção com snapshots dos datasets. |
+| POST /api/collections/{id}/items | source, external_id | Seleção idempotente; sem duplicados. |
 | DELETE /api/collections/{id}/items/{dataset_id} | sessão | 204. |
 | POST /api/preparations | multipart CSV ou distribuição validada | 201 com ID, estado e perfil; 413/422 para entradas inválidas. |
 | POST /api/preparations/{id}/run | operações, tarefa, alvo, proporções, semente | Resultado ou estado consultável se execução assíncrona for necessária. |
@@ -23,7 +24,10 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 
 ## Schemas e erros
 
-Implementados na issue #16: parâmetros de pesquisa `subject`, `access` (`open`, `closed`, `restricted`, `embargoed`), `license`, `format` (`csv`, `tsv`, `json`, `parquet`, `xlsx`) e `sort` (`relevance`, `newest`, `oldest`). Licença específica/formato exigem `source=zenodo`; combinações incompatíveis recebem 422 antes de consultar a fonte. Os critérios entram na chave da cache e são enviados às fontes antes da paginação. A ficha da issue #17 consulta os endpoints por fonte usando os IDs preservados; não depende de um UUID local persistido. O endpoint alvo `/api/datasets/{id}` continua reservado à evolução da persistência, sem anúncio de implementação.
+Implementado na issue #19: CRUD de coleções e itens, com cookie de sessão anónima HttpOnly/SameSite Strict, expiração de 30 dias verificada no servidor e cabeçalho `X-ADS-Request: 1` nas escritas. A seleção recebe `{source, external_id}` e o backend consulta o conector; não recebe metadados livres do cliente. `GET /api/collections/{id}` inclui `items` e `metadata_scope`; a ficha guardada é um snapshot e não uma consulta atual. Leituras sem cookie devolvem lista vazia ou 404, sem criar sessão. Limites: 50 coleções por sessão e 100 datasets por coleção. Ver [seleção e sessões](../issues/19-colecoes-selecao.md).
+
+
+Implementados na issue #16: parâmetros de pesquisa `subject`, `access` (`open`, `closed`, `restricted`, `embargoed`), `license`, `format` (`csv`, `tsv`, `json`, `parquet`, `xlsx`) e `sort` (`relevance`, `newest`, `oldest`). Licença específica/formato exigem `source=zenodo`; combinações incompatíveis recebem 422 antes de consultar a fonte. Os critérios entram na chave da cache e são enviados às fontes antes da paginação. A ficha da issue #17 consulta os endpoints por fonte usando os IDs preservados; não depende de um UUID local persistido. A issue #19 implementa `/api/datasets/{id}` para snapshots guardados numa coleção da sessão, com UUID local e verificação de acesso.
 
 Implementados nas issues #13–#15: `GET /api/repositories` e `/api/repositories/{id}` consultam o catálogo re3data; `GET /api/datasets?q=...&page=1&page_size=12&source=all` consulta OpenAIRE e Zenodo em paralelo. `page_size` é por fonte, até 50; total e precisão são fornecidos por fonte, sem total global. A resposta inclui `sources`, erros parciais, `complete`, `returned_count`, metadados agregados e referências originais. Se todas as fontes falharem, devolve 503 `ALL_SOURCES_UNAVAILABLE`. Cache de cinco minutos e limite de 128 entradas/consultas em curso por processo; catálogo tem cache de uma hora. Ver [decisões de agregação](../issues/14-agregacao-datasets.md).
 

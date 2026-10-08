@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from ads.collections import dataset_router
+from ads.collections import router as collections_router
 from ads.config import Settings
 from ads.connectors.base import SourceError
 from ads.connectors.re3data import Re3dataConnector
@@ -60,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(source_router)
     app.include_router(repository_router)
     app.include_router(discovery_router)
+    app.include_router(collections_router)
+    app.include_router(dataset_router)
 
     @app.exception_handler(SourceError)
     async def source_error(request: Request, exc: SourceError):

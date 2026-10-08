@@ -775,3 +775,26 @@ footer {
 .distribution-list p {
   margin: 8px 0;
 }
+.collection-choice {
+  display: block;
+  font-weight: 600;
+  margin: 20px 0 10px;
+}
+#active-collection {
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid #b3c5b9;
+  border-radius: 8px;
+  font: inherit;
+  background: white;
+}
+.collection-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.workspace .secondary-action {
+  color: #174b40;
+  background: #eef3e9;
+  border: 1px solid #b3c5b9;
+}

@@ -1,0 +1,346 @@
+import hashlib
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ads.connectors.base import SourceDataset
+from ads.connectors.openaire import map_dataset as map_openaire
+from ads.connectors.zenodo import map_dataset as map_zenodo
+from ads.database import session_factory
+from ads.discovery import Dataset as DatasetResponse
+from ads.discovery import aggregate
+from ads.models import AnonymousSession, Collection, CollectionItem, Dataset, SourceReference
+
+COOKIE = "ads_session"
+
+
+async def db_session(request: Request):
+    async with session_factory(request.app.state.engine)() as session:
+        yield session
+
+
+async def owner(
+    request: Request, response: Response, session: Annotated[AsyncSession, Depends(db_session)]
+) -> str:
+    if request.method not in ("GET", "HEAD") and request.headers.get("x-ads-request") != "1":
+        raise HTTPException(403, "O pedido deve ser enviado pela aplicação.")
+    token = request.cookies.get(COOKIE)
+    now = datetime.now(UTC)
+    if token is None:
+        if request.method in ("GET", "HEAD"):
+            return ""
+        expired = select(AnonymousSession.token_hash).where(AnonymousSession.expires_at <= now)
+        await session.execute(delete(Collection).where(Collection.owner_id.in_(expired)))
+        await session.execute(delete(AnonymousSession).where(AnonymousSession.expires_at <= now))
+        token = secrets.token_urlsafe(32)
+        identifier = hashlib.sha256(token.encode()).hexdigest()
+        session.add(AnonymousSession(token_hash=identifier, expires_at=now + timedelta(days=30)))
+        await session.commit()
+        response.set_cookie(
+            COOKIE,
+            token,
+            httponly=True,
+            samesite="strict",
+            max_age=2592000,
+            secure=request.app.state.settings.environment == "production",
+        )
+    else:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+            raise HTTPException(401, "A sessão não é válida. Abra novamente a aplicação.")
+        identifier = hashlib.sha256(token.encode()).hexdigest()
+        stored = await session.get(AnonymousSession, identifier)
+        if stored is None or stored.expires_at <= now:
+            raise HTTPException(
+                401, "A sessão expirou. Limpe o cookie da aplicação para iniciar outra sessão."
+            )
+    return identifier
+
+
+Owner = Annotated[str, Depends(owner)]
+Session = Annotated[AsyncSession, Depends(db_session)]
+
+
+class CollectionName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=256)
+
+    @field_validator("name")
+    @classmethod
+    def trim_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Empty name")
+        return value
+
+
+class Selection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Literal["openaire", "zenodo"]
+    external_id: str = Field(min_length=1, max_length=512)
+
+    @field_validator("external_id")
+    @classmethod
+    def trim_id(cls, value):
+        if value != value.strip() or any(ord(c) < 32 for c in value):
+            raise ValueError("Invalid identifier")
+        return value
+
+
+class CollectionResponse(BaseModel):
+    id: UUID
+    name: str
+    created_at: datetime
+    updated_at: datetime
+    item_count: int
+
+
+class CollectionDetail(CollectionResponse):
+    items: list[DatasetResponse]
+    metadata_scope: str = "Metadados guardados; não são uma consulta atual às fontes."
+
+
+async def owned(
+    session: AsyncSession, identifier: UUID, owner_id: str, lock: bool = False
+) -> Collection:
+    query = select(Collection).where(Collection.id == identifier, Collection.owner_id == owner_id)
+    if lock:
+        query = query.with_for_update()
+    value = await session.scalar(query)
+    if value is None:
+        raise HTTPException(404, "Coleção não encontrada.")
+    return value
+
+
+async def describe(session: AsyncSession, collection: Collection) -> CollectionResponse:
+    count = await session.scalar(
+        select(func.count())
+        .select_from(CollectionItem)
+        .where(CollectionItem.collection_id == collection.id)
+    )
+    return CollectionResponse(
+        id=collection.id,
+        name=collection.name,
+        created_at=collection.created_at,
+        updated_at=collection.updated_at,
+        item_count=count,
+    )
+
+
+async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
+    refs = (
+        await session.scalars(
+            select(SourceReference)
+            .where(SourceReference.dataset_id == dataset.id)
+            .order_by(SourceReference.source, SourceReference.external_id)
+        )
+    ).all()
+    sources = []
+    for ref in refs:
+        try:
+            mapper = map_zenodo if ref.source == "zenodo" else map_openaire
+            sources.append(mapper(ref.original_metadata))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            sources.append(
+                SourceDataset(
+                    source=ref.source,
+                    external_id=ref.external_id,
+                    title=dataset.title,
+                    raw=ref.original_metadata,
+                )
+            )
+    grouped = aggregate(sources)
+    if len(grouped) == 1:
+        return grouped[0].model_copy(update={"id": str(dataset.id)})
+    return DatasetResponse(
+        id=str(dataset.id),
+        title=dataset.title,
+        description=dataset.description,
+        doi=dataset.doi,
+        version=dataset.version,
+        authors=dataset.authors,
+        subjects=dataset.subjects,
+        license=None,
+        access=None,
+        sources=sources,
+        conflicts=["identity"],
+    )
+
+
+router = APIRouter(prefix="/api/collections", tags=["Coleções"])
+dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
+
+
+@router.get("", response_model=list[CollectionResponse])
+async def list_collections(session: Session, owner_id: Owner):
+    values = (
+        await session.scalars(
+            select(Collection)
+            .where(Collection.owner_id == owner_id)
+            .order_by(Collection.created_at, Collection.id)
+        )
+    ).all()
+    return [await describe(session, value) for value in values]
+
+
+@router.post("", response_model=CollectionResponse, status_code=201)
+async def create_collection(payload: CollectionName, session: Session, owner_id: Owner):
+    key = int(owner_id[:16], 16)
+    if key >= 2**63:
+        key -= 2**64
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
+    count = await session.scalar(
+        select(func.count()).select_from(Collection).where(Collection.owner_id == owner_id)
+    )
+    if count >= 50:
+        raise HTTPException(409, "Esta sessão atingiu o limite de 50 coleções.")
+    value = Collection(owner_id=owner_id, name=payload.name)
+    session.add(value)
+    await session.flush()
+    result = await describe(session, value)
+    await session.commit()
+    return result
+
+
+@router.get("/{identifier}", response_model=CollectionDetail)
+async def detail_collection(identifier: UUID, session: Session, owner_id: Owner):
+    value = await owned(session, identifier, owner_id)
+    datasets = (
+        await session.scalars(
+            select(Dataset)
+            .join(CollectionItem)
+            .where(CollectionItem.collection_id == value.id)
+            .order_by(CollectionItem.created_at, Dataset.id)
+        )
+    ).all()
+    data = await describe(session, value)
+    return CollectionDetail(
+        **data.model_dump(), items=[await snapshot(session, d) for d in datasets]
+    )
+
+
+@router.patch("/{identifier}", response_model=CollectionResponse)
+async def rename_collection(
+    identifier: UUID, payload: CollectionName, session: Session, owner_id: Owner
+):
+    value = await owned(session, identifier, owner_id, lock=True)
+    value.name = payload.name
+    value.updated_at = datetime.now(UTC)
+    await session.flush()
+    result = await describe(session, value)
+    await session.commit()
+    return result
+
+
+@router.delete("/{identifier}", status_code=204)
+async def delete_collection(identifier: UUID, session: Session, owner_id: Owner):
+    value = await owned(session, identifier, owner_id, lock=True)
+    await session.delete(value)
+    await session.commit()
+    return Response(status_code=204)
+
+
+@router.post("/{identifier}/items", response_model=CollectionDetail)
+async def select_dataset(
+    identifier: UUID, payload: Selection, request: Request, session: Session, owner_id: Owner
+):
+    collection = await owned(session, identifier, owner_id, lock=True)
+    existing = await session.scalar(
+        select(SourceReference).where(
+            SourceReference.source == payload.source,
+            SourceReference.external_id == payload.external_id,
+        )
+    )
+    if existing and await session.get(CollectionItem, (identifier, existing.dataset_id)):
+        return await detail_collection(identifier, session, owner_id)
+    count = await session.scalar(
+        select(func.count())
+        .select_from(CollectionItem)
+        .where(CollectionItem.collection_id == identifier)
+    )
+    if count >= 100:
+        raise HTTPException(409, "Esta coleção atingiu o limite de 100 datasets.")
+    external_id = payload.external_id
+    if payload.source == "zenodo":
+        if not re.fullmatch(r"[1-9][0-9]{0,19}", external_id):
+            raise HTTPException(422, "Identificador Zenodo inválido.")
+        external_id = int(external_id)
+    record = await request.app.state.discovery.connectors[payload.source].detail(external_id)
+    item = aggregate([record])[0]
+    if len(item.doi or "") > 512 or len(item.version or "") > 256:
+        raise HTTPException(502, "A fonte devolveu identificadores demasiado longos.")
+    dataset_id = existing.dataset_id if existing else UUID(item.id)
+    await session.execute(
+        insert(Dataset)
+        .values(
+            id=dataset_id,
+            title=(item.title or "")[:2000],
+            description=item.description,
+            doi=item.doi,
+            version=item.version,
+            authors=item.authors,
+            subjects=item.subjects,
+            license=(item.license or "")[:512] or None,
+            access=(item.access or "")[:128] or None,
+        )
+        .on_conflict_do_nothing(index_elements=[Dataset.id])
+    )
+    url = record.landing_urls[0] if record.landing_urls else ""
+    statement = insert(SourceReference).values(
+        dataset_id=dataset_id,
+        source=record.source,
+        external_id=record.external_id,
+        url=url,
+        original_metadata=record.raw,
+    )
+    await session.execute(statement.on_conflict_do_nothing(constraint="uq_source_external_id"))
+    saved_id = await session.scalar(
+        select(SourceReference.dataset_id).where(
+            SourceReference.source == record.source,
+            SourceReference.external_id == record.external_id,
+        )
+    )
+    await session.execute(
+        insert(CollectionItem)
+        .values(collection_id=identifier, dataset_id=saved_id)
+        .on_conflict_do_nothing()
+    )
+    collection.updated_at = datetime.now(UTC)
+    await session.flush()
+    result = await detail_collection(identifier, session, owner_id)
+    await session.commit()
+    return result
+
+
+@router.delete("/{identifier}/items/{dataset_id}", status_code=204)
+async def remove_dataset(identifier: UUID, dataset_id: UUID, session: Session, owner_id: Owner):
+    collection = await owned(session, identifier, owner_id, lock=True)
+    await session.execute(
+        delete(CollectionItem).where(
+            CollectionItem.collection_id == identifier, CollectionItem.dataset_id == dataset_id
+        )
+    )
+    collection.updated_at = datetime.now(UTC)
+    await session.commit()
+    return Response(status_code=204)
+
+
+@dataset_router.get("/{identifier}", response_model=DatasetResponse)
+async def saved_dataset(identifier: UUID, session: Session, owner_id: Owner):
+    value = await session.scalar(
+        select(Dataset)
+        .join(CollectionItem)
+        .join(Collection)
+        .where(Dataset.id == identifier, Collection.owner_id == owner_id)
+        .limit(1)
+    )
+    if value is None:
+        raise HTTPException(404, "Dataset não encontrado nesta sessão.")
+    return await snapshot(session, value)

@@ -11,9 +11,11 @@ import {
 export default function DatasetDetail({
   dataset,
   onClose,
+  refresh = true,
 }: {
   dataset: Dataset;
   onClose: () => void;
+  refresh?: boolean;
 }) {
   const [records, setRecords] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,6 +25,12 @@ export default function DatasetDetail({
     heading.current?.focus();
   }, []);
   useEffect(() => {
+    if (!refresh) {
+      setRecords(dataset.sources);
+      setLoading(false);
+      setWarnings([]);
+      return;
+    }
     const controller = new AbortController();
     let disposed = false;
     const timer = setTimeout(() => controller.abort(), 20000);
@@ -58,7 +66,7 @@ export default function DatasetDetail({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [dataset]);
+  }, [dataset, refresh]);
   return (
     <section className="dataset-detail" aria-labelledby="dataset-title">
       <button onClick={onClose}>Voltar aos resultados</button>
@@ -71,6 +79,11 @@ export default function DatasetDetail({
         Metadados apresentados por fonte para conservar a proveniência e tornar
         diferenças visíveis.
       </p>
+      {!refresh && (
+        <p className="metadata-note">
+          Metadados guardados na coleção; não foram atualizados nas fontes.
+        </p>
+      )}
       {loading && <p role="status">A consultar a ficha nas fontes…</p>}
       {!!warnings.length && (
         <p role="status" className="metadata-note">
