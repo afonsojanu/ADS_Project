@@ -36,3 +36,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial pe
 
 - [#21 — Relações científicas declaradas](21-relacoes-cientificas.md)
 - [Visita guiada das relações](../visita-relacoes.md)
+
+- [#22 — Importação e perfil de CSV](22-importacao-perfil-csv.md)
+- [Visita guiada do perfil](../visita-perfil-csv.md)

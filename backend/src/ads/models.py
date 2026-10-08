@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    LargeBinary,
     String,
     UniqueConstraint,
     func,
@@ -173,3 +174,12 @@ class Annotation(Identity, Base):
     labels: Mapped[dict] = mapped_column(JSONB, default=dict)
     authorship: Mapped[dict] = mapped_column(JSONB, default=dict)
     limitations: Mapped[str | None]
+
+
+class PreparationAsset(Base):
+    __tablename__ = "preparation_assets"
+    preparation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("preparations.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(32), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
