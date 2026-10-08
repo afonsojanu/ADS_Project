@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getHealth } from "./api";
+import Repositories from "./Repositories";
 
 const sources = [
   {
@@ -76,6 +77,7 @@ export default function App() {
         </a>
         <nav aria-label="Navegação principal">
           <a href="#fontes">Fontes de dados</a>
+          <a href="#repositorios">Repositórios</a>
           <a href="#percurso">Como funciona</a>
           <a
             href="https://github.com/afonsojanu/ADS_Project"
@@ -173,6 +175,7 @@ export default function App() {
             ))}
           </div>
         </section>
+        <Repositories />
         <section className="journey" id="percurso">
           <div className="section-heading">
             <div>

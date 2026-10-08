@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<list><repository>
+            <id>r3d100011720</id>
+                        <doi>https://doi.org/10.17616/R3DS73</doi>
+                        <name>EMEP</name>
+            <link href="https://www.re3data.org/api/v40/repository/r3d100011720" rel="self" />
+        </repository>
+            <repository>
+            <id>r3d100010468</id>
+                        <doi>https://doi.org/10.17616/R3QP53</doi>
+                        <name>Zenodo</name>
+            <link href="https://www.re3data.org/api/v40/repository/r3d100010468" rel="self" />
+        </repository>
+            </list>
