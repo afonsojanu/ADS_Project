@@ -6,7 +6,7 @@ from ads.config import Settings
 
 def test_database_password_keeps_special_characters():
     password = "my@pa/ss:#?&%"
-    settings = Settings(database_password=SecretStr(password), _env_file=None)
+    settings = Settings(database_url=None, database_password=SecretStr(password), _env_file=None)
     url = make_url(settings.database_address())
     assert url.password == password
     assert url.host == "127.0.0.1"
