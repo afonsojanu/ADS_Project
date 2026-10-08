@@ -115,12 +115,17 @@ class Discovery:
             self.cache.move_to_end(key)
             return cached[2], True, cached[1]
         if key not in self.inflight:
-            self.inflight[key] = asyncio.create_task(
-                self.connectors[source].search(query, page, size)
-            )
-        task = self.inflight[key]
+            if len(self.inflight) >= 128:
+                raise SourceError(source, "SOURCE_BUSY", 503)
+            task = asyncio.create_task(self.load(key))
+            task.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+            self.inflight[key] = task
+        return await asyncio.shield(self.inflight[key])
+
+    async def load(self, key):
+        source, query, page, size = key
         try:
-            result = await asyncio.shield(task)
+            result = await self.connectors[source].search(query, page, size)
             fetched_at = time.time()
             self.cache[key] = (time.monotonic(), fetched_at, result)
             self.cache.move_to_end(key)
@@ -128,8 +133,7 @@ class Discovery:
                 self.cache.popitem(last=False)
             return result, False, fetched_at
         finally:
-            if task.done() and self.inflight.get(key) is task:
-                self.inflight.pop(key, None)
+            self.inflight.pop(key, None)
 
     async def search(self, query: str, page: int, size: int, sources: list[str]) -> SearchResult:
         responses = await asyncio.gather(

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getHealth } from "./api";
 import Repositories from "./Repositories";
+import Search from "./Search";
 
 const sources = [
   {
@@ -76,7 +77,7 @@ export default function App() {
           ADS<span className="brand-light">/ project</span>
         </a>
         <nav aria-label="Navegação principal">
-          <a href="#fontes">Fontes de dados</a>
+          <a href="#pesquisa">Pesquisar datasets</a>
           <a href="#repositorios">Repositórios</a>
           <a href="#percurso">Como funciona</a>
           <a
@@ -113,8 +114,8 @@ export default function App() {
               Encontre dados de investigação, conheça a sua origem e prepare o
               próximo passo do seu projeto de inteligência artificial.
             </p>
-            <a className="primary-button" href="#fontes">
-              Conhecer as fontes <ArrowDown size={18} />
+            <a className="primary-button" href="#pesquisa">
+              Descobrir datasets <ArrowDown size={18} />
             </a>
             <p className="hero-footnote">
               <Check size={14} /> Metadados com origem. Escolhas informadas.
@@ -175,6 +176,7 @@ export default function App() {
             ))}
           </div>
         </section>
+        <Search />
         <Repositories />
         <section className="journey" id="percurso">
           <div className="section-heading">
@@ -222,9 +224,8 @@ export default function App() {
             ))}
           </div>
           <p className="implementation-note">
-            Esta primeira versão apresenta as fontes e o percurso previsto. A
-            pesquisa integrada e as ferramentas de preparação serão
-            disponibilizadas nas próximas etapas.
+            Já pode pesquisar datasets e consultar repositórios. A comparação,
+            as relações e as ferramentas de preparação estão em desenvolvimento.
           </p>
         </section>
       </main>

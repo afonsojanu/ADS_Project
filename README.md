@@ -57,7 +57,7 @@ Com a aplicação em execução, `npx playwright install chromium` e `npm run te
 
 ## Estado atual
 
-Disponíveis: documentação inicial de arquitetura, página de apresentação das fontes, API de saúde/prontidão, ambiente local e conectores de leitura OpenAIRE Graph/Zenodo. Pesquisa integrada na interface, coleções, comparação, relações e preparação de datasets estão planeadas nas issues e ainda não são funcionalidades disponíveis nesta etapa.
+Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com resultados parciais, paginação e proveniência, e catálogo pesquisável de repositórios re3data. Filtros avançados, ficha interna completa, coleções, comparação, relações e preparação de datasets continuam nas issues seguintes.
 
 Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets` e `/api/sources/zenodo/datasets`. Usar `q`, `page` e `page_size` na pesquisa; acrescentar o identificador da fonte para a ficha. São consultas reais, sujeitas a timeout e quotas externas. Ver os registos das [issues #11](docs/issues/11-conector-openaire.md) e [#12](docs/issues/12-conector-zenodo.md).
 
@@ -65,7 +65,8 @@ Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets
 
 - [Visita guiada com screenshots](docs/visita-guiada.md)
 - [Visita guiada dos conectores OpenAIRE e Zenodo](docs/visita-conectores.md)
-- [Registo detalhado das issues #1–#10](docs/issues/README.md)
+- [Visita guiada da pesquisa e catálogo](docs/visita-descoberta.md)
+- [Registo detalhado das issues trabalhadas](docs/issues/README.md)
 
 - [Âmbito e hipóteses](docs/ambito.md)
 - [Requisitos e aceitação](docs/requisitos.md)

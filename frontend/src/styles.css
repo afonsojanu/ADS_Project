@@ -642,3 +642,71 @@ footer {
   gap: 16px;
   margin-top: 24px;
 }
+.dataset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 20px;
+}
+.dataset-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.dataset-tags span {
+  font-size: 12px;
+  background: #eef3e9;
+  color: #174b40;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+.dataset-description {
+  line-height: 1.7;
+  color: #52675c;
+}
+.dataset-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+.source-choice {
+  display: flex !important;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  margin: 0 !important;
+}
+.source-choice select {
+  font: inherit;
+  font-size: 15px;
+  padding: 11px;
+  border: 1px solid #b3c5b9;
+  border-radius: 8px;
+  background: white;
+}
+.result-summary {
+  margin: 32px 0;
+}
+.result-summary h3 {
+  font-size: 24px;
+}
+.source-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.source-statuses p {
+  border: 1px solid #d9e2d5;
+  border-radius: 8px;
+  padding: 12px;
+}
+.source-warning {
+  background: #fff3dd;
+}
+.metadata-note {
+  padding: 10px;
+  border-left: 3px solid #bc9542;
+  background: #fff8e8;
+  font-size: 14px;
+}

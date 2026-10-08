@@ -1,0 +1,108 @@
+import { expect, test } from "@playwright/test";
+
+const dataset = {
+  id: "dataset1",
+  title: "Climate observations",
+  description: "<p>Monthly <strong>measurements</strong></p>",
+  doi: "10.1234/climate",
+  version: "v1",
+  license: null,
+  access: "open",
+  conflicts: [],
+  possible_matches: [],
+  sources: [
+    {
+      source: "zenodo",
+      external_id: "123",
+      title: "Climate observations",
+      description: null,
+      doi: "10.1234/climate",
+      access: "open",
+      landing_urls: ["https://zenodo.org/records/123"],
+    },
+  ],
+};
+const payload = {
+  items: [dataset],
+  complete: false,
+  returned_count: 1,
+  sources: [
+    {
+      source: "openaire",
+      total: null,
+      error: "SOURCE_TIMEOUT",
+      has_next: false,
+    },
+    {
+      source: "zenodo",
+      total: 40,
+      total_relation: "eq",
+      cached: false,
+      error: null,
+      has_next: true,
+    },
+  ],
+};
+
+test("pesquisa parcial conserva resultados, origem e critérios na paginação", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("**/api/datasets?**", (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ json: payload });
+  });
+  await page.goto("/#pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Pesquisa parcial. Uma das fontes não respondeu."),
+  ).toBeVisible();
+  await expect(page.getByText("Monthly measurements")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Consultar origem.*Zenodo/ }),
+  ).toHaveAttribute("href", "https://zenodo.org/records/123");
+  await page.getByRole("button", { name: "Resultados seguintes" }).click();
+  await expect(
+    page.getByText("1 datasets nesta página · página 2"),
+  ).toBeVisible();
+  expect(new URL(requests.at(-1)!).searchParams.get("q")).toBe("climate");
+  expect(new URL(requests.at(-1)!).searchParams.get("page")).toBe("2");
+});
+
+test("distingue indisponibilidade de ausência de resultados e permite tentar novamente", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("**/api/datasets?**", (route) => {
+    calls++;
+    return calls === 1
+      ? route.fulfill({
+          status: 503,
+          json: { code: "ALL_SOURCES_UNAVAILABLE" },
+        })
+      : route.fulfill({
+          json: {
+            ...payload,
+            items: [],
+            complete: true,
+            returned_count: 0,
+            sources: [{ ...payload.sources[1], has_next: false }],
+          },
+        });
+  });
+  await page.goto("/#pesquisa");
+  await page.getByLabel("O que procura?").fill("nothing");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(page.getByRole("alert")).toContainText("indisponíveis");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByText(/Não foram encontrados datasets nesta página/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Resultados seguintes" }),
+  ).toBeDisabled();
+});

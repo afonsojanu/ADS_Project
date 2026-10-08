@@ -23,6 +23,8 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 
 ## Schemas e erros
 
+Implementados nas issues #13–#15: `GET /api/repositories` e `/api/repositories/{id}` consultam o catálogo re3data; `GET /api/datasets?q=...&page=1&page_size=12&source=all` consulta OpenAIRE e Zenodo em paralelo. `page_size` é por fonte, até 50; total e precisão são fornecidos por fonte, sem total global. A resposta inclui `sources`, erros parciais, `complete`, `returned_count`, metadados agregados e referências originais. Se todas as fontes falharem, devolve 503 `ALL_SOURCES_UNAVAILABLE`. Cache de cinco minutos e limite de 128 entradas/consultas em curso por processo; catálogo tem cache de uma hora. Ver [decisões de agregação](../issues/14-agregacao-datasets.md).
+
 Implementados nas issues #11 e #12: `GET /api/sources/{openaire|zenodo}/datasets?q=...&page=1&page_size=20` e `GET /api/sources/{openaire|zenodo}/datasets/{identifier}`. São consultas independentes por fonte, sem deduplicação ou persistência. `SourcePage` contém total declarado pela fonte, página e `has_next`; `SourceDataset` conserva metadados e `raw`. Não representam ainda o contrato federado `/api/datasets`. Pesquisa por offset limitada a 10 000 resultados; para OpenAIRE usar identificador Graph, para Zenodo um inteiro positivo.
 
 Dataset: `id`, `title`, `description`, `doi`, `version`, `authors[]`, `subjects[]`, `license`, `access`, `sources[]`, `distributions[]`. Campos desconhecidos são `null`/listas vazias conforme schema e não strings que se confundam com valores reais. A interface traduz ausência para texto legível.
