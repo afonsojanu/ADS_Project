@@ -30,3 +30,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial pe
 
 - [#19 — Seleção e coleções persistentes](19-colecoes-selecao.md)
 - [Visita guiada das coleções](../visita-colecoes.md)
+
+- [#20 — Comparação lado a lado](20-comparacao-datasets.md)
+- [Visita guiada da comparação](../visita-comparacao.md)

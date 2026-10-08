@@ -1,0 +1,17 @@
+{
+  "capturedAt": "2026-10-08T21:01:18.841Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Pesquisa, seleção e comparação reais Zenodo/OpenAIRE, PostgreSQL local; mobile emulado partilha explicitamente a sessão da demonstração.",
+  "selected": [
+    {
+      "source": "zenodo",
+      "id": "23077368",
+      "doi": "10.5281/zenodo.23077368"
+    },
+    {
+      "source": "openaire",
+      "id": "doi_________::49947e5d1a303ddc1a24a0284b4eb671",
+      "doi": "10.7910/dvn/xptmgf"
+    }
+  ]
+}
