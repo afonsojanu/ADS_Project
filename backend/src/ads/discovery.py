@@ -1,4 +1,5 @@
 import asyncio
+import math
 import re
 import time
 from collections import OrderedDict
@@ -93,6 +94,7 @@ class SourceStatus(BaseModel):
     cached: bool = False
     fetched_at: float | None = None
     error: str | None = None
+    retry_after_seconds: int | None = None
 
 
 class SearchResult(BaseModel):
@@ -113,6 +115,7 @@ class Discovery:
         }
         self.cache: OrderedDict[tuple, tuple[float, float, SourcePage]] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Task] = {}
+        self.backoff: dict[str, float] = {}
 
     async def fetch(
         self,
@@ -129,6 +132,10 @@ class Discovery:
         if cached and time.monotonic() - cached[0] < 300:
             self.cache.move_to_end(key)
             return cached[2], True, cached[1]
+        if time.monotonic() < self.backoff.get(source, 0):
+            error = SourceError(source, "SOURCE_RATE_LIMIT", 429)
+            error.retry_after_seconds = math.ceil(self.backoff[source] - time.monotonic())
+            raise error
         if key not in self.inflight:
             if len(self.inflight) >= 128:
                 raise SourceError(source, "SOURCE_BUSY", 503)
@@ -141,13 +148,20 @@ class Discovery:
         source, query, page, size = key[:4]
         filters = key[4] if len(key) > 4 else SearchFilters()
         try:
-            result = await self.connectors[source].search(query, page, size, filters)
+            async with asyncio.timeout(15):
+                result = await self.connectors[source].search(query, page, size, filters)
             fetched_at = time.time()
             self.cache[key] = (time.monotonic(), fetched_at, result)
             self.cache.move_to_end(key)
             while len(self.cache) > 128:
                 self.cache.popitem(last=False)
             return result, False, fetched_at
+        except TimeoutError as exc:
+            raise SourceError(source, "SOURCE_TIMEOUT", 504) from exc
+        except SourceError as exc:
+            if exc.code == "SOURCE_RATE_LIMIT":
+                self.backoff[source] = time.monotonic() + exc.retry_after_seconds
+            raise
         finally:
             self.inflight.pop(key, None)
 
@@ -167,7 +181,16 @@ class Discovery:
         for source, response in zip(sources, responses, strict=True):
             if isinstance(response, Exception):
                 code = response.code if isinstance(response, SourceError) else "SOURCE_UNAVAILABLE"
-                statuses.append(SourceStatus(source=source, page=page, error=code))
+                statuses.append(
+                    SourceStatus(
+                        source=source,
+                        page=page,
+                        error=code,
+                        retry_after_seconds=response.retry_after_seconds
+                        if isinstance(response, SourceError) and code == "SOURCE_RATE_LIMIT"
+                        else None,
+                    )
+                )
             else:
                 result, cached, fetched_at = response
                 records.extend(result.items)

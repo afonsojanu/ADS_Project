@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -51,6 +53,7 @@ class SourceError(Exception):
         self.source = source
         self.code = code
         self.status = status
+        self.retry_after_seconds = 60
         super().__init__(code)
 
 
@@ -58,7 +61,19 @@ async def fetch_json(client: httpx.AsyncClient, source: str, url: str, **kwargs)
     try:
         response = await client.get(url, **kwargs)
         if response.status_code == 429:
-            raise SourceError(source, "SOURCE_RATE_LIMIT", 429)
+            error = SourceError(source, "SOURCE_RATE_LIMIT", 429)
+            retry = response.headers.get("Retry-After", "60")
+            try:
+                seconds = int(retry)
+            except ValueError:
+                try:
+                    seconds = int(
+                        (parsedate_to_datetime(retry) - datetime.now(UTC)).total_seconds()
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    seconds = 60
+            error.retry_after_seconds = max(1, min(seconds, 3600))
+            raise error
         if response.status_code == 404:
             raise SourceError(source, "SOURCE_NOT_FOUND", 404)
         response.raise_for_status()
