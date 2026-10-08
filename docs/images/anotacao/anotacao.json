@@ -1,0 +1,47 @@
+[
+  {
+    "version": 1,
+    "created_at": "2026-10-08T22:18:34.179651+00:00",
+    "content": {
+      "task": "regression",
+      "title": "Armazenamento mensal de água em reservatórios de Victoria",
+      "author": "Grupo ADS — documentação da demonstração",
+      "biases": "A cobertura limita-se aos reservatórios publicados em Victoria. Disponibilidade e capacidade diferem entre reservatórios; o conjunto não representa outros territórios.",
+      "fields": [
+        {
+          "name": "reservoir",
+          "role": "group",
+          "unit": "",
+          "meaning": "Nome do reservatório na publicação de origem.",
+          "datatype": "text"
+        },
+        {
+          "name": "month_end",
+          "role": "time",
+          "unit": "",
+          "meaning": "Data de referência mensal da medição, conservada do CSV original.",
+          "datatype": "datetime"
+        },
+        {
+          "name": "storage_ml",
+          "role": "target",
+          "unit": "ML",
+          "meaning": "Volume de água armazenada, em megalitros, conforme nome do campo da fonte.",
+          "datatype": "number"
+        }
+      ],
+      "labels": {},
+      "target": "storage_ml",
+      "purpose": "Preparar observações históricas para avaliar modelos de previsão de armazenamento de água. O alvo é a medição storage_ml; a divisão cronológica separa períodos históricos e futuros.",
+      "limitations": "Dados mensais agregados, sem variáveis meteorológicas explicativas. Foram retiradas 120 observações sem medição. A validação de um modelo e um horizonte de previsão adequado ficam fora desta aplicação.",
+      "source_metadata": {
+        "doi": "10.5281/zenodo.23077368",
+        "origin": "zenodo",
+        "sha256": "7b227b23f706b08531c54903c4e2c2a6ca6f00270c0d4cb2c6420aa8edfe41a8",
+        "license": "cc-by-4.0",
+        "filename": "data.csv"
+      },
+      "annotation_origin": "user"
+    }
+  }
+]

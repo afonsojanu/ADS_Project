@@ -43,3 +43,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#23 — Limpeza configurável](23-limpeza-configuravel.md)
 
 - [#24 — Divisão para treino](24-divisao-treino.md)
+
+- [#25 — Dicionário e anotação](25-anotacao-dicionario.md)
