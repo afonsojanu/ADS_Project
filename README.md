@@ -31,6 +31,7 @@ Python 3.12, [uv](https://docs.astral.sh/uv/) e Node.js 24 ou superior.
 docker compose -f compose.yaml -f compose.dev.yaml up -d db
 cd backend
 uv sync --locked
+uv run alembic upgrade head
 uv run uvicorn ads.main:app --reload --host 127.0.0.1 --port 8010
 ```
 
@@ -47,6 +48,8 @@ A interface usa a porta 5180 e encaminha `/api` para a API na porta 8010. O exem
 ## Verificações
 
 Na pasta `backend`: `uv run ruff check src tests`, `uv run ruff format --check src tests` e `uv run pytest`.
+
+As migrações são aplicadas automaticamente no arranque Docker. Para verificar o schema fora do Docker: `uv run alembic check`. Os testes de persistência usam uma base separada: criar `ads_test`, aplicar as migrações com `ADS_DATABASE_URL` a apontar para essa base e executar `pytest` com `ADS_TEST_DATABASE_URL=postgresql+asyncpg://ads:ads_local@127.0.0.1:5440/ads_test`. Não usar uma base com dados de trabalho para estes testes.
 
 Na pasta `frontend`: `npm run build` e `npm test`. Os testes de rotina não consultam serviços externos.
 
