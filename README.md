@@ -57,7 +57,7 @@ Com a aplicação em execução, `npx playwright install chromium` e `npm run te
 
 ## Estado atual
 
-Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com filtros globais, resultados parciais, paginação e proveniência, ficha interna com distribuições e catálogo pesquisável de repositórios re3data. Coleções persistentes permitem selecionar e conservar metadados durante 30 dias na sessão do navegador. A comparação lado a lado conserva os valores por fonte. As fichas apresentam relações declaradas pelo Zenodo e identificam a falta de suporte nesta integração OpenAIRE. É possível importar CSVs locais ou públicos do Zenodo e consultar o perfil, conservando o original. Limpeza, divisão e exportação continuam nas issues seguintes.
+Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com filtros globais, resultados parciais, paginação e proveniência, ficha interna com distribuições e catálogo pesquisável de repositórios re3data. Coleções persistentes permitem selecionar e conservar metadados durante 30 dias na sessão do navegador. A comparação lado a lado conserva os valores por fonte. As fichas apresentam relações declaradas pelo Zenodo e identificam a falta de suporte nesta integração OpenAIRE. É possível importar CSVs locais ou públicos do Zenodo e consultar o perfil, conservando o original. A limpeza permite selecionar colunas, remover duplicados e tratar vazios com pré-visualização, confirmação e original preservado. Divisão e exportação continuam nas issues seguintes.
 
 Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets` e `/api/sources/zenodo/datasets`. Usar `q`, `page` e `page_size` na pesquisa; acrescentar o identificador da fonte para a ficha. São consultas reais, sujeitas a timeout e quotas externas. Ver os registos das [issues #11](docs/issues/11-conector-openaire.md) e [#12](docs/issues/12-conector-zenodo.md).
 
@@ -71,6 +71,7 @@ Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets
 - [Visita guiada da comparação](docs/visita-comparacao.md)
 - [Visita guiada das relações](docs/visita-relacoes.md)
 - [Visita guiada da importação e perfil](docs/visita-perfil-csv.md)
+- [Visita guiada da limpeza](docs/visita-limpeza.md)
 - [Registo detalhado das issues trabalhadas](docs/issues/README.md)
 
 - [Âmbito e hipóteses](docs/ambito.md)

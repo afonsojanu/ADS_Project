@@ -87,3 +87,9 @@ sequenceDiagram
 ```
 
 Comparação usa a seleção persistente e as mesmas fichas normalizadas, sem uma segunda cópia divergente dos metadados. O frontend não mantém segredos de serviços externos.
+
+## Limpeza — implementada na issue #23
+
+`POST /api/preparations/{id}/cleaning/preview` recebe `columns`, `drop_duplicates`, `missing_policy` (`keep`, `drop`, `constant`) e `constant`. Devolve plano, relatório, SHA-256 do original e revisão da limpeza, sem guardar alterações.
+
+`POST /api/preparations/{id}/cleaning/confirm` recebe `plan`, `expected_sha256` do resultado e `expected_revision`. Recalcula e verifica o resultado; conflitos de checksum/revisão recebem 409. Uma confirmação sem linhas recebe 422. Propriedade e validade são verificadas, e originais nunca são substituídos. Parâmetros, ordem e índices das linhas de origem ficam associados à preparação.

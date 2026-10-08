@@ -39,3 +39,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial pe
 
 - [#22 — Importação e perfil de CSV](22-importacao-perfil-csv.md)
 - [Visita guiada do perfil](../visita-perfil-csv.md)
+
+- [#23 — Limpeza configurável](23-limpeza-configuravel.md)

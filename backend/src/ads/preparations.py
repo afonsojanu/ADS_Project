@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import json
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -13,6 +14,7 @@ from sqlalchemy import delete, func, select, text
 from starlette.concurrency import run_in_threadpool
 
 from ads.collections import Owner, Session
+from ads.csv_cleaning import CleaningConfirmation, CleaningPlan, clean_csv
 from ads.csv_profile import profile_csv
 from ads.models import AnonymousSession, Preparation, PreparationAsset
 
@@ -101,10 +103,11 @@ async def expire_preparations(session: Session):
     ).all()
     for value in values:
         value.status = "expired"
-        profile = value.provenance.get("profile", {})
         value.provenance = {
-            **value.provenance,
-            "profile": {**profile, "sample": [], "sample_removed_on_expiry": True},
+            key: {**item, "sample": [], "sample_removed_on_expiry": True}
+            if key.endswith("profile") and isinstance(item, dict)
+            else item
+            for key, item in value.provenance.items()
         }
         value.original_path = None
         value.output_path = None
@@ -375,3 +378,99 @@ async def delete_preparation(identifier: UUID, session: Session, owner_id: Owner
     await session.delete(value)
     await session.commit()
     return Response(status_code=204)
+
+
+async def cleaning_result(identifier, plan, request, session, owner_id):
+    value = await owned_preparation(identifier, session, owner_id, require_assets=True)
+    asset = await session.get(PreparationAsset, (identifier, "original"))
+    if asset is None:
+        raise HTTPException(410, "O original já não está disponível.")
+    if hashlib.sha256(asset.content).hexdigest() != value.provenance["sha256"]:
+        raise HTTPException(409, "A integridade do original não foi confirmada.")
+    content, report, lineage = await run_in_threadpool(
+        clean_csv,
+        asset.content,
+        value.parameters["separator"],
+        plan,
+        request.app.state.settings.max_upload_bytes,
+    )
+    return value, content, report, lineage
+
+
+@router.post("/{identifier}/cleaning/preview")
+async def preview_cleaning(
+    identifier: UUID, plan: CleaningPlan, request: Request, session: Session, owner_id: Owner
+):
+    async with request.app.state.preparation_slots:
+        value, _, report, _ = await cleaning_result(identifier, plan, request, session, owner_id)
+        return {
+            "plan": plan.model_dump(),
+            "report": report,
+            "original_sha256": value.provenance["sha256"],
+            "revision": value.provenance.get("cleaning_revision", 0),
+        }
+
+
+@router.post("/{identifier}/cleaning/confirm")
+async def confirm_cleaning(
+    identifier: UUID,
+    payload: CleaningConfirmation,
+    request: Request,
+    session: Session,
+    owner_id: Owner,
+):
+    async with request.app.state.preparation_slots:
+        value, content, report, lineage = await cleaning_result(
+            identifier, payload.plan, request, session, owner_id
+        )
+        if report["result_sha256"] != payload.expected_sha256:
+            raise HTTPException(
+                409, "O resultado não coincide com a pré-visualização. Reveja o plano."
+            )
+        if not report["result_rows"]:
+            raise HTTPException(422, "Não ficaram linhas após a limpeza. Reveja as opções.")
+        await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
+        value = await session.scalar(
+            select(Preparation)
+            .where(Preparation.id == identifier, Preparation.owner_id == owner_id)
+            .execution_options(populate_existing=True)
+            .with_for_update()
+        )
+        if value is None:
+            raise HTTPException(404, "Preparação não encontrada.")
+        if value.expires_at <= datetime.now(UTC):
+            raise HTTPException(410, "A preparação expirou durante a operação.")
+        if value.provenance.get("cleaning_revision", 0) != payload.expected_revision:
+            raise HTTPException(409, "A limpeza foi alterada noutra aba. Atualize a preparação.")
+        await session.execute(
+            delete(PreparationAsset).where(
+                PreparationAsset.preparation_id == identifier, PreparationAsset.kind != "original"
+            )
+        )
+        lineage_bytes = json.dumps(lineage, separators=(",", ":")).encode()
+        total = await session.scalar(
+            select(func.coalesce(func.sum(func.octet_length(PreparationAsset.content)), 0))
+        )
+        if total + len(content) + len(lineage_bytes) > MAX_STORAGE:
+            raise HTTPException(503, "O armazenamento temporário atingiu o limite.")
+        session.add_all(
+            [
+                PreparationAsset(preparation_id=identifier, kind="cleaned", content=content),
+                PreparationAsset(preparation_id=identifier, kind="lineage", content=lineage_bytes),
+            ]
+        )
+        value.parameters = {
+            "separator": value.parameters["separator"],
+            "encoding": value.parameters["encoding"],
+            "cleaning": payload.plan.model_dump(),
+        }
+        summary = {key: item for key, item in report.items() if key != "profile"}
+        value.provenance = {
+            **value.provenance,
+            "cleaning_revision": payload.expected_revision + 1,
+            "cleaned_profile": report["profile"],
+            "cleaning_report": summary,
+        }
+        value.status = "profiled"
+        await session.commit()
+        return describe(value)

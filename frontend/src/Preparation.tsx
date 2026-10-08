@@ -6,9 +6,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Cleaning from "./Cleaning";
 import { type Source } from "./metadata";
 
-interface Profile {
+export interface Profile {
   row_count: number;
   column_count: number;
   duplicate_rows: number;
@@ -38,9 +39,27 @@ export interface Prepared {
     sha256: string;
     size_bytes: number;
     profile: Profile;
+    cleaned_profile?: Profile;
+    cleaning_report?: {
+      original_rows: number;
+      result_rows: number;
+      removed_duplicates: number;
+      removed_missing_rows: number;
+      filled_cells: number;
+      result_sha256: string;
+    };
     doi?: string | null;
   };
-  parameters: { separator: string; encoding: string };
+  parameters: {
+    separator: string;
+    encoding: string;
+    cleaning?: {
+      columns: string[];
+      drop_duplicates: boolean;
+      missing_policy: "keep" | "drop" | "constant";
+      constant: string;
+    };
+  };
 }
 interface Summary {
   id: string;
@@ -65,6 +84,7 @@ interface State {
   local: (file: File, separator: string, license: string) => Promise<void>;
   remote: (separator: string) => Promise<void>;
   remove: () => Promise<void>;
+  update: (value: Prepared) => void;
 }
 const Context = createContext<State | null>(null);
 export function usePreparation() {
@@ -72,7 +92,10 @@ export function usePreparation() {
   if (!value) throw new Error("Preparation provider missing");
   return value;
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function preparationRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: { "X-ADS-Request": "1", ...init.headers },
@@ -96,8 +119,10 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const revision = useRef(0);
+  const active = useRef<string | null>(null);
   const changing = useRef(false);
   function retain(value: Prepared) {
+    active.current = value.id;
     setCurrent(value);
     localStorage.setItem("ads_preparation", value.id);
     setValues((old) => [
@@ -113,14 +138,16 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const version = revision.current;
     const controller = new AbortController();
-    request<Summary[]>("/api/preparations", { signal: controller.signal })
+    preparationRequest<Summary[]>("/api/preparations", {
+      signal: controller.signal,
+    })
       .then(async (result) => {
         if (controller.signal.aborted || version !== revision.current) return;
         setValues(result);
         const stored = localStorage.getItem("ads_preparation");
         const active = result.find((v) => v.id === stored) ?? result[0];
         if (active) {
-          const value = await request<Prepared>(
+          const value = await preparationRequest<Prepared>(
             `/api/preparations/${active.id}`,
             { signal: controller.signal },
           );
@@ -161,6 +188,9 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
         candidate,
         busy,
         error,
+        update: (value) => {
+          if (active.current === value.id) retain(value);
+        },
         choose: (value) => {
           setCandidate(value);
           document
@@ -169,7 +199,9 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
         },
         select: (id) =>
           change(async () =>
-            retain(await request<Prepared>(`/api/preparations/${id}`)),
+            retain(
+              await preparationRequest<Prepared>(`/api/preparations/${id}`),
+            ),
           ),
         local: (file, separator, license) =>
           change(async () => {
@@ -182,18 +214,21 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
             });
             if (license.trim()) params.set("license", license.trim());
             retain(
-              await request<Prepared>(`/api/preparations?${params}`, {
-                method: "POST",
-                headers: { "Content-Type": "text/csv" },
-                body: file,
-              }),
+              await preparationRequest<Prepared>(
+                `/api/preparations?${params}`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "text/csv" },
+                  body: file,
+                },
+              ),
             );
           }),
         remote: (separator) =>
           change(async () => {
             if (!candidate) return;
             retain(
-              await request<Prepared>("/api/preparations/zenodo", {
+              await preparationRequest<Prepared>("/api/preparations/zenodo", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -209,10 +244,11 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
         remove: () =>
           change(async () => {
             if (!current) return;
-            await request(`/api/preparations/${current.id}`, {
+            await preparationRequest(`/api/preparations/${current.id}`, {
               method: "DELETE",
             });
             setValues((old) => old.filter((v) => v.id !== current.id));
+            active.current = null;
             setCurrent(null);
             localStorage.removeItem("ads_preparation");
           }),
@@ -506,6 +542,14 @@ export default function Preparation() {
               </tbody>
             </table>
           </div>
+          {state.current.status !== "expired" && (
+            <Cleaning
+              key={state.current.id}
+              current={state.current}
+              onApplied={state.update}
+              disabled={state.busy}
+            />
+          )}
           {!confirm ? (
             <button
               className="secondary-action"
