@@ -3,6 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -11,6 +12,8 @@ from sqlalchemy import text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ads.config import Settings
+from ads.connectors.base import SourceError
+from ads.connectors.routes import router as source_router
 from ads.database import create_engine
 
 logger = logging.getLogger(__name__)
@@ -28,9 +31,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.engine = create_engine(config)
         app.state.settings = config
+        app.state.upstream = httpx.AsyncClient(
+            timeout=config.upstream_timeout_seconds, follow_redirects=False
+        )
         try:
             yield
         finally:
+            await app.state.upstream.aclose()
             await app.state.engine.dispose()
 
     app = FastAPI(
@@ -40,6 +47,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
+    app.include_router(source_router)
+
+    @app.exception_handler(SourceError)
+    async def source_error(request: Request, exc: SourceError):
+        return JSONResponse(
+            status_code=exc.status,
+            content={
+                "code": exc.code,
+                "source": exc.source,
+                "message": "Não foi possível consultar esta fonte.",
+                "request_id": request.state.request_id,
+            },
+        )
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):

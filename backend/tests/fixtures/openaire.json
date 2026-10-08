@@ -1,0 +1,213 @@
+{
+  "header": {
+    "numFound": 126017,
+    "maxScore": 4.810218,
+    "queryTime": 182,
+    "page": 1,
+    "pageSize": 2
+  },
+  "results": [
+    {
+      "authors": [
+        {
+          "id": null,
+          "fullName": "Arias, Sabrina B.",
+          "name": "Sabrina B.",
+          "surname": "Arias",
+          "rank": 1,
+          "pid": null
+        },
+        {
+          "id": null,
+          "fullName": "Blair, Christopher W.",
+          "name": "Christopher W.",
+          "surname": "Blair",
+          "rank": 2,
+          "pid": {
+            "id": {
+              "scheme": "orcid_pending",
+              "value": "0000-0001-5774-5976"
+            },
+            "provenance": null
+          }
+        }
+      ],
+      "type": "dataset",
+      "subjects": [
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "Climate; Climate Change; Public Opinion; Migration"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "Social Sciences"
+          },
+          "provenance": null
+        }
+      ],
+      "mainTitle": "Replication Data for: In the Eye of the Storm: Hurricanes, Climate Migration, and Climate Attitudes",
+      "descriptions": [
+        "Abstract: Climate disasters raise the salience of climate change's negative consequences, including climate-induced migration. Policy action to address climate displacement is especially contentious in the U.S., where weak support for tackling climate change intersects with high opposition to migration. Do climate disasters foster receptivity toward climate migrants and broader willingness to combat climate change? To study this question, we leverage the occurrence of Hurricane Ian during fielding of a pre-registered survey in autumn 2022. Hurricane exposure increased concern about and support for policies to address climate migration. Hurricane exposure also increased support for climate action and belief in anthropogenic climate change. Effects of hurricane exposure cross-cut partisanship, education, age, and other important correlates of climate attitudes, but decay within six months. Together, these results suggest that climate disasters may briefly increase favorability toward climate migrants and climate policy action, but are unlikely to durably mobilize support even in severely-impacted areas."
+      ],
+      "bestAccessRight": {
+        "code": "c_abf2",
+        "label": "OPEN",
+        "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+      },
+      "version": null,
+      "id": "doi_________::49947e5d1a303ddc1a24a0284b4eb671",
+      "pids": [
+        {
+          "scheme": "doi",
+          "value": "10.7910/dvn/xptmgf"
+        }
+      ],
+      "instances": [
+        {
+          "pids": [
+            {
+              "scheme": "doi",
+              "value": "10.7910/dvn/xptmgf"
+            }
+          ],
+          "license": "CC 0",
+          "accessRight": {
+            "code": "c_abf2",
+            "label": "OPEN",
+            "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/",
+            "openAccessRoute": null
+          },
+          "type": "Dataset",
+          "urls": [
+            "https://dx.doi.org/10.7910/dvn/xptmgf"
+          ],
+          "publicationDate": "2024-01-01",
+          "refereed": "nonPeerReviewed",
+          "hostedBy": {
+            "key": "re3data_____::eb2df13ed4d743c1c15ea7353525124a",
+            "value": "Harvard Dataverse"
+          },
+          "collectedFrom": {
+            "key": "openaire____::9e3be59865b2c1c335d32dae2fe7b254",
+            "value": "Datacite"
+          }
+        }
+      ],
+      "links": []
+    },
+    {
+      "authors": [
+        {
+          "id": null,
+          "fullName": "South African Environmental Observation Network",
+          "name": null,
+          "surname": null,
+          "rank": 1,
+          "pid": null
+        },
+        {
+          "id": null,
+          "fullName": "South African Weather Services",
+          "name": null,
+          "surname": null,
+          "rank": 2,
+          "pid": null
+        }
+      ],
+      "type": "dataset",
+      "subjects": [
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "climate variability"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "climate services infrastructure"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "climate change"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "climate risk"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "keyword",
+            "value": "modulators"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "FOS",
+            "value": "01 natural sciences"
+          },
+          "provenance": null
+        },
+        {
+          "subject": {
+            "scheme": "FOS",
+            "value": "0105 earth and related environmental sciences"
+          },
+          "provenance": null
+        }
+      ],
+      "mainTitle": "Climate Risk Report of South Africa",
+      "descriptions": [
+        "The Climate Risk Report was developed by the South African Environmental Observation Network (SAEON) in collaboration with the South African Weather Service (SAWS). The report was commissioned by the Presidential Climate Commission (PCC) and the African Climate Foundation. The Climate Risk Report assesses South Africa's climate risk by evaluating both climate variability and long-term climate change while also reviewing the country’s climate services infrastructure. The report provides an updated synthesis of climate variability modulators based on current literature, analyses observed climate trends and projections and discusses their potential impacts. This report serves as a critical resource for understanding climate risks and informing adaptation and mitigation strategies."
+      ],
+      "bestAccessRight": null,
+      "version": null,
+      "id": "doi_________::bcb17467d1e3b612a4004e6a67b52778",
+      "pids": [
+        {
+          "scheme": "doi",
+          "value": "10.15493/sarva.24092023"
+        }
+      ],
+      "instances": [
+        {
+          "pids": [
+            {
+              "scheme": "doi",
+              "value": "10.15493/sarva.24092023"
+            }
+          ],
+          "type": "Dataset",
+          "urls": [
+            "https://dx.doi.org/10.15493/sarva.24092023"
+          ],
+          "publicationDate": "2025-01-01",
+          "refereed": "nonPeerReviewed",
+          "hostedBy": {
+            "key": "openaire____::55045bd2a65019fd8e6741a755395c8c",
+            "value": "Unknown Repository"
+          },
+          "collectedFrom": {
+            "key": "openaire____::9e3be59865b2c1c335d32dae2fe7b254",
+            "value": "Datacite"
+          }
+        }
+      ],
+      "links": null
+    }
+  ]
+}
