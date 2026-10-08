@@ -23,6 +23,8 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 
 ## Schemas e erros
 
+Implementados nas issues #11 e #12: `GET /api/sources/{openaire|zenodo}/datasets?q=...&page=1&page_size=20` e `GET /api/sources/{openaire|zenodo}/datasets/{identifier}`. São consultas independentes por fonte, sem deduplicação ou persistência. `SourcePage` contém total declarado pela fonte, página e `has_next`; `SourceDataset` conserva metadados e `raw`. Não representam ainda o contrato federado `/api/datasets`. Pesquisa por offset limitada a 10 000 resultados; para OpenAIRE usar identificador Graph, para Zenodo um inteiro positivo.
+
 Dataset: `id`, `title`, `description`, `doi`, `version`, `authors[]`, `subjects[]`, `license`, `access`, `sources[]`, `distributions[]`. Campos desconhecidos são `null`/listas vazias conforme schema e não strings que se confundam com valores reais. A interface traduz ausência para texto legível.
 
 Erro: `code`, `message`, `request_id` e detalhes seguros opcionais. Validação usa 422; tamanho 413; sem autorização 401/403; recurso invisível/inexistente 404; limite de fonte 429 ou aviso parcial; erro externo 502/503. Não devolver stack traces, tokens nem caminhos internos. Paginação não pode anunciar um total global exato enquanto a agregação não o consegue provar.

@@ -16,6 +16,7 @@ class SourceDataset(BaseModel):
     license: str | None = None
     access: str | None = None
     landing_urls: list[str] = Field(default_factory=list)
+    distributions: list[dict[str, Any]] = Field(default_factory=list)
     relations: list[dict[str, Any]] = Field(default_factory=list)
     raw: dict[str, Any]
 
@@ -25,6 +26,7 @@ class SourcePage(BaseModel):
     page: int
     page_size: int
     total: int
+    total_relation: str = "eq"
     has_next: bool
     items: list[SourceDataset]
 

@@ -14,3 +14,8 @@ Documentação das issues #1–#10. Não inclui implementação nem atualizaçã
 | [#8](https://github.com/afonsojanu/ADS_Project/issues/8) | [Aplicação e ambiente local](08-ambiente-local.md) | Em Produção |
 | [#9](https://github.com/afonsojanu/ADS_Project/issues/9) | [Schema e migrações](09-persistencia.md) | Em Produção |
 | [#10](https://github.com/afonsojanu/ADS_Project/issues/10) | [CI e verificações](10-integracao-continua.md) | Em Produção |
+# Integrações seguintes
+
+- [#11 — Conector OpenAIRE Graph](11-conector-openaire.md)
+- [#12 — Conector Zenodo](12-conector-zenodo.md)
+- [Visita guiada dos conectores](../visita-conectores.md)

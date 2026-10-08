@@ -1,0 +1,21 @@
+{
+  "capturedAt": "2026-10-08T20:07:04.188Z",
+  "baseURL": "http://127.0.0.1:8011",
+  "context": "API local com consultas reais às fontes; sem respostas simuladas.",
+  "captures": [
+    {
+      "source": "openaire",
+      "id": "doi_________::49947e5d1a303ddc1a24a0284b4eb671",
+      "status": 200,
+      "title": "Replication Data for: In the Eye of the Storm: Hurricanes, Climate Migration, and Climate Attitudes",
+      "doi": "10.7910/dvn/xptmgf"
+    },
+    {
+      "source": "zenodo",
+      "id": "23077368",
+      "status": 200,
+      "title": "Monthly water storage levels, Victoria",
+      "doi": "10.5281/zenodo.23077368"
+    }
+  ]
+}

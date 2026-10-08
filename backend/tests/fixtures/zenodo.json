@@ -1,0 +1,809 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "id": 23077368,
+        "doi": "10.5281/zenodo.23077368",
+        "conceptdoi": "10.5281/zenodo.23077367",
+        "metadata": {
+          "title": "Monthly water storage levels, Victoria",
+          "doi": "10.5281/zenodo.23077368",
+          "publication_date": "2025-10-31",
+          "description": "<p>The volume held in each of about 65 Victorian reservoirs at the end of every month since January 2010, in megalitres, one row per reservoir and month. Updated monthly.</p><p>This is the 2025-10-31 version of this dataset on publicdata.au, with 12,474 rows and 3 fields. The same version is kept at <a href=\"https://publicdata.au/d/vic-water-storage-levels/v/2025-10-31/\">https://publicdata.au/d/vic-water-storage-levels/v/2025-10-31/</a> in 8 formats, with every earlier version and a query API. Each Zenodo version of this record is one publicdata.au version.</p><p>The data is published by Department of Energy, Environment and Climate Action under CC BY 4.0, <a href=\"https://creativecommons.org/licenses/by/4.0/\">https://creativecommons.org/licenses/by/4.0/</a>. The licence requires this attribution:</p><blockquote>Department of Energy, Environment and Climate Action, Victorian Government, Regional, Melbourne and all Victoria monthly water storage levels, sourced 1 October 2026, https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels, licensed under CC BY 4.0.</blockquote><p>This is an independent republication. The publisher has not endorsed this site.</p><p>The rows are in data.parquet, data.csv, data.json and data.xlsx. schema.json describes the fields, and publicdata.json names the version, licence, attribution and the SHA-256 of the publisher's file.</p>",
+          "access_right": "open",
+          "creators": [
+            {
+              "name": "Department of Energy, Environment and Climate Action",
+              "affiliation": null
+            }
+          ],
+          "contributors": [
+            {
+              "name": "National Digital",
+              "affiliation": null,
+              "type": "DataCurator"
+            }
+          ],
+          "keywords": [
+            "Australia",
+            "government open data",
+            "publicdata.au",
+            "dam levels",
+            "water storage",
+            "reservoir levels",
+            "Melbourne water storage",
+            "Victoria",
+            "DEECA",
+            "water supply",
+            "Victorian water storage levels",
+            "Melbourne dam levels history",
+            "Victoria reservoir levels monthly",
+            "Regional Melbourne and all Victoria monthly water storage levels"
+          ],
+          "related_identifiers": [
+            {
+              "identifier": "https://publicdata.au/d/vic-water-storage-levels/v/2025-10-31/",
+              "relation": "isIdenticalTo",
+              "resource_type": "dataset",
+              "scheme": "url"
+            },
+            {
+              "identifier": "https://publicdata.au/d/vic-water-storage-levels/",
+              "relation": "isVersionOf",
+              "resource_type": "dataset",
+              "scheme": "url"
+            },
+            {
+              "identifier": "https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels",
+              "relation": "isDerivedFrom",
+              "resource_type": "dataset",
+              "scheme": "url"
+            }
+          ],
+          "version": "2025-10-31",
+          "language": "eng",
+          "resource_type": {
+            "title": "Dataset",
+            "type": "dataset"
+          },
+          "license": {
+            "id": "cc-by-4.0"
+          },
+          "relations": {
+            "version": [
+              {
+                "index": 0,
+                "is_last": true,
+                "parent": {
+                  "pid_type": "recid",
+                  "pid_value": "23077367"
+                }
+              }
+            ]
+          },
+          "notes": "Cite as: Department of Energy, Environment and Climate Action, Victorian Government, Regional, Melbourne and all Victoria monthly water storage levels, sourced 1 October 2026, https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels, licensed under CC BY 4.0. Serialised and versioned by National Digital at publicdata.au, https://publicdata.au/d/vic-water-storage-levels/v/2025-10-31/"
+        },
+        "files": [
+          {
+            "id": "eae7b583-e4af-415c-a62d-4a9b74d7fbb3",
+            "key": "schema.json",
+            "size": 585,
+            "checksum": "md5:be1e66ec14221437c5ae821babac74d7",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/schema.json/content"
+            }
+          },
+          {
+            "id": "2dfb2366-ba4d-4301-8c74-e2005338a0a2",
+            "key": "data.json",
+            "size": 939174,
+            "checksum": "md5:5ea299e49cc695252879ffda1c4a8498",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/data.json/content"
+            }
+          },
+          {
+            "id": "d1a63145-3dfc-46ec-ab47-a39ba2548ea5",
+            "key": "data.xlsx",
+            "size": 242821,
+            "checksum": "md5:b62f96c0e034783605cc3748775d8738",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/data.xlsx/content"
+            }
+          },
+          {
+            "id": "25dd7c71-dc5f-419b-9a8e-7e43e66dd270",
+            "key": "publicdata.json",
+            "size": 2864,
+            "checksum": "md5:72977c65857b5d56aac4a98a87031943",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/publicdata.json/content"
+            }
+          },
+          {
+            "id": "8eb10329-bc26-4be3-bad1-28b2069aa760",
+            "key": "data.csv",
+            "size": 392118,
+            "checksum": "md5:dba5ab3588e197d085440c5a5bf0d2e1",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/data.csv/content"
+            }
+          },
+          {
+            "id": "a8161a19-ed7e-454f-bd7f-e04beea3c6d3",
+            "key": "data.parquet",
+            "size": 67591,
+            "checksum": "md5:c0ef9743e773151a4f130264e63d5dca",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077368/files/data.parquet/content"
+            }
+          }
+        ]
+      },
+      {
+        "id": 23077384,
+        "doi": "10.5281/zenodo.23077384",
+        "conceptdoi": "10.5281/zenodo.23077383",
+        "metadata": {
+          "title": "Water storages and their capacity, Victoria",
+          "doi": "10.5281/zenodo.23077384",
+          "publication_date": "2025-10-31",
+          "description": "<p>The reservoirs in Victoria&#x27;s monthly storage report with their supply system, total capacity in megalitres and the water corporation&#x27;s page. About 65 storages, updated with the monthly report.</p><p>This is the 2025-10-31 version of this dataset on publicdata.au, with 66 rows and 5 fields. The same version is kept at <a href=\"https://publicdata.au/d/vic-water-storages/v/2025-10-31/\">https://publicdata.au/d/vic-water-storages/v/2025-10-31/</a> in 8 formats, with every earlier version and a query API. Each Zenodo version of this record is one publicdata.au version.</p><p>The data is published by Department of Energy, Environment and Climate Action under CC BY 4.0, <a href=\"https://creativecommons.org/licenses/by/4.0/\">https://creativecommons.org/licenses/by/4.0/</a>. The licence requires this attribution:</p><blockquote>Department of Energy, Environment and Climate Action, Victorian Government, Regional, Melbourne and all Victoria monthly water storage levels, sourced 1 October 2026, https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels, licensed under CC BY 4.0.</blockquote><p>This is an independent republication. The publisher has not endorsed this site.</p><p>The rows are in data.parquet, data.csv, data.json and data.xlsx. schema.json describes the fields, and publicdata.json names the version, licence, attribution and the SHA-256 of the publisher's file.</p>",
+          "access_right": "open",
+          "creators": [
+            {
+              "name": "Department of Energy, Environment and Climate Action",
+              "affiliation": null
+            }
+          ],
+          "contributors": [
+            {
+              "name": "National Digital",
+              "affiliation": null,
+              "type": "DataCurator"
+            }
+          ],
+          "keywords": [
+            "Australia",
+            "government open data",
+            "publicdata.au",
+            "reservoirs",
+            "dam capacity",
+            "water storages",
+            "Victoria",
+            "DEECA",
+            "water supply",
+            "Victorian dams list",
+            "Melbourne water storages capacity",
+            "Victoria reservoir capacity"
+          ],
+          "related_identifiers": [
+            {
+              "identifier": "https://publicdata.au/d/vic-water-storages/v/2025-10-31/",
+              "relation": "isIdenticalTo",
+              "resource_type": "dataset",
+              "scheme": "url"
+            },
+            {
+              "identifier": "https://publicdata.au/d/vic-water-storages/",
+              "relation": "isVersionOf",
+              "resource_type": "dataset",
+              "scheme": "url"
+            },
+            {
+              "identifier": "https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels",
+              "relation": "isDerivedFrom",
+              "resource_type": "dataset",
+              "scheme": "url"
+            }
+          ],
+          "version": "2025-10-31",
+          "language": "eng",
+          "resource_type": {
+            "title": "Dataset",
+            "type": "dataset"
+          },
+          "license": {
+            "id": "cc-by-4.0"
+          },
+          "relations": {
+            "version": [
+              {
+                "index": 0,
+                "is_last": true,
+                "parent": {
+                  "pid_type": "recid",
+                  "pid_value": "23077383"
+                }
+              }
+            ]
+          },
+          "notes": "Cite as: Department of Energy, Environment and Climate Action, Victorian Government, Regional, Melbourne and all Victoria monthly water storage levels, sourced 1 October 2026, https://discover.data.vic.gov.au/dataset/regional-melbourne-and-all-victoria-monthly-water-storage-levels, licensed under CC BY 4.0. Serialised and versioned by National Digital at publicdata.au, https://publicdata.au/d/vic-water-storages/v/2025-10-31/"
+        },
+        "files": [
+          {
+            "id": "99b7d21e-f76b-41b0-80b7-948a85477239",
+            "key": "data.json",
+            "size": 14570,
+            "checksum": "md5:51086123720cc78fc142fe498d42a2d4",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/data.json/content"
+            }
+          },
+          {
+            "id": "7d37e613-8220-443a-9087-2b741f8df2c7",
+            "key": "data.csv",
+            "size": 7932,
+            "checksum": "md5:369fc7f1720de3a71294d13138fe31af",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/data.csv/content"
+            }
+          },
+          {
+            "id": "3b42e3d7-14a0-4793-96d7-7bb1266490ca",
+            "key": "data.xlsx",
+            "size": 10920,
+            "checksum": "md5:f9250a863f7fff22e1713365eba04d4f",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/data.xlsx/content"
+            }
+          },
+          {
+            "id": "69ac2afc-dafc-418f-999e-18cbabd6f871",
+            "key": "schema.json",
+            "size": 637,
+            "checksum": "md5:7f95f62d82f20dbf2e55eb518f4d5084",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/schema.json/content"
+            }
+          },
+          {
+            "id": "4b08e34b-c64f-40d3-afe9-058fcd518cdd",
+            "key": "publicdata.json",
+            "size": 2830,
+            "checksum": "md5:c8213a1891e85c170efd9d7d952f339d",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/publicdata.json/content"
+            }
+          },
+          {
+            "id": "1da252e5-53d3-4dfb-8465-c8f7293cfa0a",
+            "key": "data.parquet",
+            "size": 9278,
+            "checksum": "md5:129c58ef8504b4148efc51fd79c80fee",
+            "links": {
+              "self": "https://zenodo.org/api/records/23077384/files/data.parquet/content"
+            }
+          }
+        ]
+      }
+    ],
+    "total": 25920
+  },
+  "aggregations": {
+    "publication_date": {
+      "buckets": [
+        {
+          "key": "2000",
+          "doc_count": 115,
+          "label": "2000",
+          "is_selected": false
+        },
+        {
+          "key": "2001",
+          "doc_count": 105,
+          "label": "2001",
+          "is_selected": false
+        },
+        {
+          "key": "2002",
+          "doc_count": 140,
+          "label": "2002",
+          "is_selected": false
+        },
+        {
+          "key": "2003",
+          "doc_count": 134,
+          "label": "2003",
+          "is_selected": false
+        },
+        {
+          "key": "2004",
+          "doc_count": 150,
+          "label": "2004",
+          "is_selected": false
+        },
+        {
+          "key": "2005",
+          "doc_count": 180,
+          "label": "2005",
+          "is_selected": false
+        },
+        {
+          "key": "2006",
+          "doc_count": 206,
+          "label": "2006",
+          "is_selected": false
+        },
+        {
+          "key": "2007",
+          "doc_count": 240,
+          "label": "2007",
+          "is_selected": false
+        },
+        {
+          "key": "2008",
+          "doc_count": 377,
+          "label": "2008",
+          "is_selected": false
+        },
+        {
+          "key": "2009",
+          "doc_count": 454,
+          "label": "2009",
+          "is_selected": false
+        },
+        {
+          "key": "2010",
+          "doc_count": 513,
+          "label": "2010",
+          "is_selected": false
+        },
+        {
+          "key": "2011",
+          "doc_count": 601,
+          "label": "2011",
+          "is_selected": false
+        },
+        {
+          "key": "2012",
+          "doc_count": 783,
+          "label": "2012",
+          "is_selected": false
+        },
+        {
+          "key": "2013",
+          "doc_count": 963,
+          "label": "2013",
+          "is_selected": false
+        },
+        {
+          "key": "2014",
+          "doc_count": 1300,
+          "label": "2014",
+          "is_selected": false
+        },
+        {
+          "key": "2015",
+          "doc_count": 1391,
+          "label": "2015",
+          "is_selected": false
+        },
+        {
+          "key": "2016",
+          "doc_count": 1831,
+          "label": "2016",
+          "is_selected": false
+        },
+        {
+          "key": "2017",
+          "doc_count": 2433,
+          "label": "2017",
+          "is_selected": false
+        },
+        {
+          "key": "2018",
+          "doc_count": 3619,
+          "label": "2018",
+          "is_selected": false
+        },
+        {
+          "key": "2019",
+          "doc_count": 4153,
+          "label": "2019",
+          "is_selected": false
+        },
+        {
+          "key": "2020",
+          "doc_count": 4868,
+          "label": "2020",
+          "is_selected": false
+        },
+        {
+          "key": "2021",
+          "doc_count": 7647,
+          "label": "2021",
+          "is_selected": false
+        },
+        {
+          "key": "2022",
+          "doc_count": 8683,
+          "label": "2022",
+          "is_selected": false
+        },
+        {
+          "key": "2023",
+          "doc_count": 10362,
+          "label": "2023",
+          "is_selected": false
+        },
+        {
+          "key": "2024",
+          "doc_count": 13971,
+          "label": "2024",
+          "is_selected": false
+        },
+        {
+          "key": "2025",
+          "doc_count": 22522,
+          "label": "2025",
+          "is_selected": false
+        },
+        {
+          "key": "2026",
+          "doc_count": 24288,
+          "label": "2026",
+          "is_selected": false
+        }
+      ],
+      "label": "Publication date"
+    },
+    "access_status": {
+      "buckets": [
+        {
+          "key": "open",
+          "doc_count": 104943,
+          "label": "Open",
+          "is_selected": false
+        },
+        {
+          "key": "restricted",
+          "doc_count": 7216,
+          "label": "Restricted",
+          "is_selected": false
+        },
+        {
+          "key": "embargoed",
+          "doc_count": 383,
+          "label": "Embargoed",
+          "is_selected": false
+        }
+      ],
+      "label": "Access status"
+    },
+    "resource_type": {
+      "buckets": [
+        {
+          "key": "publication",
+          "doc_count": 69633,
+          "label": "Publication",
+          "is_selected": false,
+          "inner": {
+            "buckets": [
+              {
+                "key": "publication-article",
+                "doc_count": 41065,
+                "label": "Journal article",
+                "is_selected": false
+              },
+              {
+                "key": "publication-report",
+                "doc_count": 3887,
+                "label": "Report",
+                "is_selected": false
+              },
+              {
+                "key": "publication-taxonomictreatment",
+                "doc_count": 3328,
+                "label": "Taxonomic treatment",
+                "is_selected": false
+              },
+              {
+                "key": "publication-conferencepaper",
+                "doc_count": 2807,
+                "label": "Conference paper",
+                "is_selected": false
+              },
+              {
+                "key": "publication-deliverable",
+                "doc_count": 2632,
+                "label": "Project deliverable",
+                "is_selected": false
+              },
+              {
+                "key": "publication-preprint",
+                "doc_count": 2225,
+                "label": "Preprint",
+                "is_selected": false
+              },
+              {
+                "key": "publication-section",
+                "doc_count": 1736,
+                "label": "Book chapter",
+                "is_selected": false
+              },
+              {
+                "key": "publication-book",
+                "doc_count": 1245,
+                "label": "Book",
+                "is_selected": false
+              },
+              {
+                "key": "publication-other",
+                "doc_count": 1057,
+                "label": "Other",
+                "is_selected": false
+              },
+              {
+                "key": "publication-journal",
+                "doc_count": 957,
+                "label": "Journal",
+                "is_selected": false
+              }
+            ]
+          }
+        },
+        {
+          "key": "dataset",
+          "doc_count": 25920,
+          "label": "Dataset",
+          "is_selected": true,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "software",
+          "doc_count": 6300,
+          "label": "Software",
+          "is_selected": false,
+          "inner": {
+            "buckets": [
+              {
+                "key": "software-computationalnotebook",
+                "doc_count": 309,
+                "label": "Computational notebook",
+                "is_selected": false
+              }
+            ]
+          }
+        },
+        {
+          "key": "image",
+          "doc_count": 3648,
+          "label": "Image",
+          "is_selected": false,
+          "inner": {
+            "buckets": [
+              {
+                "key": "image-figure",
+                "doc_count": 3369,
+                "label": "Figure",
+                "is_selected": false
+              },
+              {
+                "key": "image-diagram",
+                "doc_count": 43,
+                "label": "Diagram",
+                "is_selected": false
+              },
+              {
+                "key": "image-other",
+                "doc_count": 35,
+                "label": "Other",
+                "is_selected": false
+              },
+              {
+                "key": "image-photo",
+                "doc_count": 21,
+                "label": "Photo",
+                "is_selected": false
+              },
+              {
+                "key": "image-drawing",
+                "doc_count": 18,
+                "label": "Drawing",
+                "is_selected": false
+              },
+              {
+                "key": "image-plot",
+                "doc_count": 10,
+                "label": "Plot",
+                "is_selected": false
+              }
+            ]
+          }
+        },
+        {
+          "key": "presentation",
+          "doc_count": 2878,
+          "label": "Presentation",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "other",
+          "doc_count": 1497,
+          "label": "Other",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "poster",
+          "doc_count": 1306,
+          "label": "Poster",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "model",
+          "doc_count": 427,
+          "label": "Model",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "video",
+          "doc_count": 362,
+          "label": "Video/Audio",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        },
+        {
+          "key": "lesson",
+          "doc_count": 340,
+          "label": "Lesson",
+          "is_selected": false,
+          "inner": {
+            "buckets": []
+          }
+        }
+      ],
+      "label": "Resource types"
+    },
+    "subject": {
+      "buckets": [
+        {
+          "key": "Biodiversity",
+          "doc_count": 14503,
+          "label": "Biodiversity",
+          "is_selected": false
+        },
+        {
+          "key": "Taxonomy",
+          "doc_count": 13282,
+          "label": "Taxonomy",
+          "is_selected": false
+        },
+        {
+          "key": "Animalia",
+          "doc_count": 7335,
+          "label": "Animalia",
+          "is_selected": false
+        },
+        {
+          "key": "Arthropoda",
+          "doc_count": 3989,
+          "label": "Arthropoda",
+          "is_selected": false
+        },
+        {
+          "key": "climate change",
+          "doc_count": 3075,
+          "label": "climate change",
+          "is_selected": false
+        },
+        {
+          "key": "Chordata",
+          "doc_count": 2630,
+          "label": "Chordata",
+          "is_selected": false
+        },
+        {
+          "key": "Insecta",
+          "doc_count": 2382,
+          "label": "Insecta",
+          "is_selected": false
+        },
+        {
+          "key": "Climate change",
+          "doc_count": 1942,
+          "label": "Climate change",
+          "is_selected": false
+        },
+        {
+          "key": "Climate Change",
+          "doc_count": 1873,
+          "label": "Climate Change",
+          "is_selected": false
+        },
+        {
+          "key": "Climate",
+          "doc_count": 1584,
+          "label": "Climate",
+          "is_selected": false
+        }
+      ],
+      "label": "Subjects"
+    },
+    "file_type": {
+      "buckets": [
+        {
+          "key": "pdf",
+          "doc_count": 64401,
+          "label": "PDF",
+          "is_selected": false
+        },
+        {
+          "key": "zip",
+          "doc_count": 14621,
+          "label": "ZIP",
+          "is_selected": false
+        },
+        {
+          "key": "csv",
+          "doc_count": 6256,
+          "label": "CSV",
+          "is_selected": false
+        },
+        {
+          "key": "html",
+          "doc_count": 6096,
+          "label": "HTML",
+          "is_selected": false
+        },
+        {
+          "key": "txt",
+          "doc_count": 5736,
+          "label": "TXT",
+          "is_selected": false
+        },
+        {
+          "key": "xlsx",
+          "doc_count": 5661,
+          "label": "XLSX",
+          "is_selected": false
+        },
+        {
+          "key": "docx",
+          "doc_count": 3339,
+          "label": "DOCX",
+          "is_selected": false
+        },
+        {
+          "key": "png",
+          "doc_count": 3200,
+          "label": "PNG",
+          "is_selected": false
+        },
+        {
+          "key": "md",
+          "doc_count": 2550,
+          "label": "MD",
+          "is_selected": false
+        },
+        {
+          "key": "cdf",
+          "doc_count": 2233,
+          "label": "CDF",
+          "is_selected": false
+        }
+      ],
+      "label": "File type"
+    }
+  },
+  "links": {
+    "self": "https://zenodo.org/api/records?page=1&q=climate&resource_type=dataset&size=2&sort=bestmatch",
+    "next": "https://zenodo.org/api/records?page=2&q=climate&resource_type=dataset&size=2&sort=bestmatch"
+  }
+}
