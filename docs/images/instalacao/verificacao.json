@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-10-08T23:03:09.397094+00:00",
+  "checkout_commit": "e68d73c1c42232fd604264bcc94ced03a7d6ff40",
+  "clean_checkout": true,
+  "ready": true,
+  "persistence_after_restart": true,
+  "backup_restore_separate_database": true,
+  "restored_collections": 2,
+  "migration": "0004_preparation_annotations (head)",
+  "url": "http://127.0.0.1:5181",
+  "project": "ads-clean-validation",
+  "backup_bytes": 25463
+}
