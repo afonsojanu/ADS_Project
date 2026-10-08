@@ -1,58 +1,53 @@
-# Arquitetura
+# Arquitetura implementada
 
-A aplicação usa um monólito modular. A interface não consulta diretamente as fontes externas: a API coordena conectores, normalização e persistência. A preparação é separada da pesquisa porque trata ficheiros e tem limites diferentes.
+A aplicação é um monólito modular: uma API coordena fontes, coleções e preparação, enquanto a interface apresenta os mesmos contratos. O desenho evita microserviços porque a carga e a operação local não justificam coordenação distribuída.
+
+![Visão de contexto e contentores](arquitetura.svg)
 
 ## Contexto
 
 ```mermaid
 flowchart LR
-  U[Estudante / investigador] --> A[ADS_Project]
-  A --> O[OpenAIRE Graph: datasets e relações]
-  A --> Z[Zenodo: registos e distribuições]
-  A --> R[re3data: catálogo de repositórios]
+ U[Estudante ou investigador] --> A[ADS_Project]
+ A --> O[OpenAIRE Graph: metadados de datasets]
+ A --> Z[Zenodo: metadados e CSV públicos]
+ A --> R[re3data: catálogo de repositórios]
 ```
 
 ## Contentores
 
 ```mermaid
 flowchart LR
-  B[Navegador] --> W[React / TypeScript]
-  W -->|HTTP JSON /api| API[FastAPI]
-  API --> DB[(PostgreSQL)]
-  API --> FS[(Conteúdo privado BYTEA limitado)]
-  FS --> DB
-  API -->|HTTPS| EXT[OpenAIRE / Zenodo / re3data]
+ B[Navegador] --> W[React e TypeScript no Nginx]
+ W -->|Mesma origem HTTP /api| API[FastAPI e Python]
+ API --> DB[(PostgreSQL: metadados JSONB e conteúdos BYTEA)]
+ API -->|HTTPS limitado| EXT[OpenAIRE / Zenodo / re3data]
+ API --> C[Validador Croissant local e RDFLib]
 ```
 
-## Componentes
+## Componentes e dependências
 
 ```mermaid
 flowchart TB
-  Routes[Rotas e validação] --> Search[Serviço de pesquisa]
-  Routes --> Collections[Serviço de coleções]
-  Routes --> Prep[Serviço de preparação]
-  Routes --> Annotation[Anotação e exportação]
-  Search --> Adapters[Conectores externos]
-  Adapters --> Normalization[Modelo comum / proveniência]
-  Collections --> Repo[Repositórios de persistência]
-  Prep --> Repo
-  Prep --> Files[Armazenamento privado e limites]
-  Annotation --> Repo
-  Annotation --> Files
+ UI[Pesquisa, fichas, coleções e formulários] --> Routes[Rotas FastAPI e schemas Pydantic]
+ Routes --> Discovery[Discovery: cache, coordenação e agregação]
+ Discovery --> Connectors[Adaptadores OpenAIRE / Zenodo / re3data]
+ Routes --> Collections[Coleções e verificação da sessão]
+ Routes --> Preparation[Preparação e revisões]
+ Preparation --> Pure[Funções puras: perfil, limpeza e divisão]
+ Routes --> Annotation[Anotação versionada]
+ Routes --> Export[Exportação e validação]
+ Export --> Pure
+ Collections --> DB[SQLAlchemy e transações PostgreSQL]
+ Preparation --> DB
+ Annotation --> DB
+ Export --> DB
 ```
 
-## Responsabilidades
+Os conectores adaptam protocolos externos ao modelo SourceDataset; Discovery funciona como fachada de pesquisa, preservando origem e falhas parciais. As rotas fazem validação e orquestração transacional. Perfil, limpeza e divisão são funções independentes de HTTP e da base de dados, utilizadas também na reprodução exportada. Não existe uma camada Repository abstrata ou uma fila distribuída: o código usa SQLAlchemy diretamente e duas posições de processamento por processo.
 
-- Rotas: schemas, erros HTTP, limites e identificação da sessão; sem regras científicas no controlador.
-- Conectores: protocolo, paginação, timeout e tradução específica; não decidem operações de preparação.
-- Pesquisa: coordenação, cache, deduplicação e aviso de resultados parciais.
-- Coleções: seleção e isolamento; não descarrega ficheiros automaticamente.
-- Preparação: importação, perfil e pipeline reproduzível; original imutável.
-- Anotação/exportação: dicionário, rótulos, relatório e validação da descrição Croissant.
-- Persistência: transações e restrições; metadados externos guardados com origem/data.
+## Fronteiras e falhas
 
-## Falhas e fronteiras
+O navegador não recebe tokens externos. A API valida a sessão em cada acesso privado e não considera UUID uma autorização. A pesquisa tem cache limitada e prazo de 15 s por fonte; 429 impõe espera. O download CSV remoto aceita apenas endpoints Zenodo validados, sem redirecionamentos. O SDK recebe ficheiros locais privados e não consulta URLs livres do utilizador.
 
-O backend deve impor timeout e tentativas limitadas; o frontend mostra a fonte que falhou. Cada fonte mantém a sua paginação até existir uma estratégia federada comprovada. Um erro não é uma pesquisa sem resultados. Ficheiros nunca ficam numa pasta pública. A API e os serviços externos são fronteiras de confiança; URLs recebidas não podem ser descarregadas sem validação.
-
-Nesta etapa os componentes representam o desenho alvo, não funcionalidades já implementadas. O README distingue o que está executável do planeamento.
+A importação/limpeza/divisão guardam conteúdo e metadados na mesma transação, com revisões otimistas para impedir confirmação sobre um estado antigo. A exportação copia um snapshot, liberta a transação antes do processamento pesado e verifica novamente proprietário, prazo e revisões antes de responder.

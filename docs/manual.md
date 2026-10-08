@@ -1,0 +1,31 @@
+# Manual de utilização
+
+## Descobrir e escolher
+
+Pesquisar um tema, escolher a fonte e combinar os filtros disponíveis. Licença específica e formato só são suportados pelo Zenodo nesta integração; a aplicação indica essa condição. Os totais pertencem a cada fonte, não representam um total global sem duplicados. Quando uma fonte falha, os resultados da outra continuam visíveis.
+
+Abrir Ver ficha para consultar descrição, autores, DOI/versão, licença, distribuições e origem. Metadados públicos não implicam autorização para descarregar ou reutilizar os dados. Relações mostram o tipo, direção e fonte declarados; não são deduzidas da semelhança entre títulos. OpenAIRE nesta integração não fornece relações científicas entre datasets.
+
+Criar uma coleção, guardar opções e selecionar entre dois e quatro datasets para comparar. A ficha guardada é um snapshot identificado como tal. A coleção pertence à sessão do navegador; a aplicação não tem contas de utilizador ou partilha de coleções.
+
+## Preparar CSV
+
+Escolher um CSV local UTF-8 ou uma distribuição CSV pública do Zenodo. Indicar a licença local quando conhecida e confirmar as condições de reutilização. O perfil apresenta amostra, dimensões, duplicados, vazios e tipos inferidos. Apenas o campo vazio é ausência; textos como NA e espaços conservam-se.
+
+Na limpeza, escolher colunas, deduplicação e tratamento dos vazios. Pré-visualizar e confirmar. A ordem é seleção de colunas, deduplicação e tratamento dos vazios. O original fica intacto. Alterar a limpeza invalida partições e exige rever as anotações.
+
+Na divisão, indicar alvo e tarefa. Classificação requer pelo menos duas classes e regressão requer números finitos. Escolher aleatório, estratificado, por grupos ou cronológico. Grupos e timestamps iguais nunca atravessam partições; as proporções são aproximadas sobre unidades indivisíveis. Algumas amostras pequenas não permitem três partições válidas e são rejeitadas com erro.
+
+A imputação média/mediana e a normalização aprendem parâmetros apenas no treino e aplicam-nos à validação/teste. Não transformar o alvo. Para séries temporais, avaliar o horizonte de previsão e eventual intervalo de separação; a aplicação não o decide automaticamente.
+
+## Documentar e exportar
+
+Preencher finalidade, autoria, limitações e enviesamentos, confirmar tipo/papel/significado das colunas e, em classificação, os significados de todas as classes. Guardar uma versão. Autoria das anotações não substitui autoria da publicação. Após alterar a limpeza ou divisão, rever e guardar uma nova anotação.
+
+Validar e descarregar o ZIP. Contém original, limpeza, treino/validação/teste, índices das linhas, dicionário, relatório, proveniência, licença, Croissant e DCAT. Erros impedem exportação; avisos ficam no pacote. A reprodução usa a versão major/minor de Python indicada no relatório e compara o original e os CSV preparados com os SHA-256 esperados, além dos índices e relatório da divisão.
+
+O leitor CSV do SDK Croissant pode inferir NA como ausente ou alterar a interpretação de números. Para consumo num treino, definir explicitamente tipos e política de ausentes. A validação de descrição não prova a qualidade científica do dataset.
+
+## Recuperar e eliminar
+
+Reabrir no mesmo navegador enquanto a sessão existe. Preparações expiradas conservam contagens, operações e proveniência, mas já não oferecem os ficheiros ou amostras. Eliminar a preparação remove os seus conteúdos e versões de anotação; eliminar uma coleção não elimina datasets de outras coleções.

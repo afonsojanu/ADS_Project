@@ -4,6 +4,12 @@ Aplicação para descobrir datasets de ciência aberta, comparar os seus metadad
 
 Projeto da cadeira de Arquitetura e Desenho de Software.
 
+## Demonstração
+
+Abrir a aplicação em [127.0.0.1:5180](http://127.0.0.1:5180). O [guião](docs/apresentacao.md) cobre os pontos do enunciado e inclui alternativa com CSV local. [Manual de utilização](docs/manual.md), [operação e backup](docs/operacao-local.md), [relatório](docs/relatorio.md) e [rastreabilidade](docs/rastreabilidade.md).
+
+A documentação interativa da API fica em [/api/docs](http://127.0.0.1:5180/api/docs) e o contrato JSON em [/api/openapi.json](http://127.0.0.1:5180/api/openapi.json), na mesma instalação Docker.
+
 ## Planeamento
 
 - [Issues](https://github.com/afonsojanu/ADS_Project/issues)
@@ -16,7 +22,7 @@ O desenvolvimento é organizado por issue, com uma branch própria e commits que
 Precisa de Docker com Compose. Na raiz do repositório:
 
 ```sh
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
 
 Abrir [localhost:5180](http://localhost:5180). A API está acessível pelo mesmo endereço em `/api/health` e `/api/ready`. PostgreSQL fica na rede privada do projeto; os volumes são persistentes. Não usar `docker compose down -v` se quiser conservar os dados.
@@ -43,7 +49,7 @@ npm ci
 npm run dev
 ```
 
-A interface usa a porta 5180 e encaminha `/api` para a API na porta 8010. O exemplo de configuração está em `backend/.env.example`; os valores por defeito servem apenas para execução local. A documentação executável da API está em [localhost:8010/docs](http://localhost:8010/docs).
+A interface usa a porta 5180 e encaminha `/api` para a API na porta 8010. O exemplo de configuração está em `backend/.env.example`; os valores por defeito servem apenas para execução local. A documentação executável da API está em [localhost:8010/api/docs](http://localhost:8010/api/docs).
 
 ## Verificações
 
@@ -82,3 +88,22 @@ Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets
 - [Contratos e sequências](docs/arquitetura/contratos.md)
 - [Decisões e implantação](docs/arquitetura/decisoes.md)
 - [APIs e normas](docs/fontes.md)
+
+## Limites da primeira versão
+
+A preparação aceita CSV UTF-8, até 20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Os ficheiros e amostras expiram ao fim de 24 horas por defeito; as sessões e coleções duram 30 dias. A divisão supervisionada suporta aleatório, estratificado, grupos ou tempo; não combina automaticamente estes métodos nem define um intervalo de previsão. A aplicação prepara dados e não treina modelos.
+
+Croissant é validado com o SDK oficial e todas as linhas são lidas; a inferência CSV do SDK pode interpretar NA, zeros iniciais ou inteiros grandes de outra forma. O pacote regista essa limitação. Os CSV e a reprodução independente são a referência dos valores preparados. DCAT é um mapeamento RDF verificado; FAIR não é apresentado como certificação. Licença ausente continua desconhecida.
+
+## Verificação final
+
+Regressão local: 101 testes API/persistência, cinco testes unitários da interface e 52 percursos desktop/mobile passaram. O ensaio Docker de checkout limpo confirmou saúde, migração, persistência e recuperação de backup numa base separada. [Detalhes](docs/rastreabilidade.md). A experiência por outro membro do grupo continua por validar; não foi registada como execução humana.
+
+## Visitas das etapas finais
+
+- [Divisão para treino](docs/visita-divisao.md)
+- [Anotação](docs/visita-anotacao.md)
+- [Exportação](docs/visita-exportacao.md)
+- [Segurança](docs/visita-seguranca.md)
+- [Usabilidade](docs/visita-usabilidade.md)
+- [Instalação limpa](docs/visita-instalacao.md)

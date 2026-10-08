@@ -48,4 +48,4 @@ Reabre a sua coleção, consulta preparações e anotações anteriores, exporta
 
 ## Estado da verificação
 
-Todos os requisitos estão inicialmente por validar. A issue #29 regista evidências do percurso completo; documentação e código iniciais não significam cumprimento funcional.
+A [matriz de rastreabilidade](rastreabilidade.md) liga RF01–RF12 e RQ01–RQ08 aos testes, medições e visitas reais. A regressão integrada passou. O ensaio humano de usabilidade e execução por outro membro continua por validar; não é substituído por verificações automáticas.

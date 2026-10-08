@@ -1,36 +1,32 @@
-# Domínio e persistência
+# Domínio e persistência implementados
 
 ```mermaid
 erDiagram
-  DATASET ||--o{ DISTRIBUICAO : disponibiliza
-  DATASET ||--o{ REFERENCIA_FONTE : preserva
-  COLECAO ||--o{ ITEM_COLECAO : contem
-  DATASET ||--o{ ITEM_COLECAO : selecionado
-  DATASET ||--o{ RELACAO : origem
-  REPOSITORIO ||--o{ REFERENCIA_FONTE : descreve
-  DISTRIBUICAO ||--o{ PREPARACAO : utiliza
-  COLECAO ||--o{ PREPARACAO : organiza
-  DATASET ||--o{ ANOTACAO : documenta
+ DATASET ||--o{ SOURCE_REFERENCE : tem
+ REPOSITORY o|--o{ SOURCE_REFERENCE : referencia
+ DATASET ||--o{ DISTRIBUTION : disponibiliza
+ DATASET ||--o{ RELATION : origem
+ DATASET ||--o{ COLLECTION_ITEM : selecionado
+ COLLECTION ||--o{ COLLECTION_ITEM : contem
+ COLLECTION o|--o{ PREPARATION : organiza
+ DISTRIBUTION o|--o{ PREPARATION : utiliza
+ PREPARATION ||--o{ PREPARATION_ASSET : guarda
+ PREPARATION ||--o{ PREPARATION_ANNOTATION : documenta
+ DATASET ||--o{ ANNOTATION : previsto
 ```
 
-| Entidade | Conteúdo e restrições |
+| Entidade | Utilização atual |
 | --- | --- |
-| Dataset | UUID local, título, descrição, DOI normalizado opcional, versão, autores, temas, licença e direitos opcionais; campos desconhecidos não têm valores inventados. |
-| ReferênciaFonte | Dataset, serviço, ID externo, metadados originais JSON, data de recolha, URL de origem. Única por serviço/ID externo. |
-| Distribuição | Dataset, ID externo opcional, nome, URL, formato, tamanho/checksum opcionais e acesso. Nunca inferir acesso a partir de metadados públicos. |
-| Repositório | ID re3data opcional, nome, URL, áreas e política de acesso. |
-| Coleção | UUID, proprietário/sessão, nome, criação e atualização. |
-| ItemColeção | Coleção + dataset únicos; pode guardar notas de seleção. |
-| Relação | Dataset origem, identificador destino, tipo, fonte e metadados opcionais; destino pode ser externo e não resolvido. |
-| Preparação | Coleção/distribuição opcionais para CSV local, proprietário, estado, parâmetros, original, resultado, erro e datas. Caminhos internos não são devolvidos ao navegador. |
-| Anotação | Dataset, proprietário, tarefa, coluna alvo, campos/rótulos, autoria, origem, limitações e versão. |
+| AnonymousSession | Hash do token, criação e expiração. owner_id das coleções/preparações é verificado na aplicação, não uma FK para sessões. |
+| Dataset / SourceReference | Identidade local e snapshot da origem com metadados JSONB; referência única por fonte/ID. |
+| Collection / CollectionItem | Coleções por sessão; par coleção/dataset único e transações protegidas contra duplicação. |
+| Preparation | Estado, prazo, parâmetros, relatórios/proveniência e revisões. CSV local não exige dataset guardado. |
+| PreparationAsset | PK composta preparação/tipo e conteúdo BYTEA: original, limpeza, índices e partições. FK com cascade. |
+| PreparationAnnotation | PK preparação/versão, conteúdo JSONB e data; versões imutáveis e origem separada da anotação local. |
+| Repository / Distribution / Relation / Annotation | Tabelas do modelo inicial. Nesta versão o catálogo é consultado/cacheado; distribuições e relações são apresentadas a partir dos snapshots, e as anotações do pipeline usam PreparationAnnotation. Estas tabelas não são descritas como fluxos operacionais preenchidos. |
 
-## Identidade e versões
+O UUID local identifica um registo; fonte/ID externo identifica a referência. DOI equivalente e mesma versão permitem agregação. Título nunca é identidade; versões e DOIs diferentes não se juntam por semelhança. Comparação conserva campos por fonte e torna conflitos explícitos.
 
-O UUID local identifica o registo na aplicação. Serviço + ID externo identifica uma referência. DOI equivalente pode sugerir união de referências apenas se a versão for compatível. DOI de conceito e DOI de versão são distintos; não deduplicar indiscriminadamente. Sem identificadores fiáveis, manter registos separados e assinalar possível correspondência. Nunca usar título como chave única.
+SQLAlchemy define restrições e Alembic regista quatro migrações. JSONB conserva metadados variáveis; BYTEA simplifica confirmação atómica e eliminação dentro dos limites definidos. As relações opcionais coleção/distribuição da preparação não são preenchidas automaticamente pelo fluxo CSV atual. Caminhos legados permanecem nulos e não são expostos ao navegador.
 
-## Persistência
-
-PostgreSQL e JSONB para campos variáveis das fontes; relações e identificadores relevantes em colunas indexadas. Migrações Alembic são a única forma documentada de evoluir o schema. As operações de coleção são transacionais. Eliminar uma coleção elimina os seus itens, não os datasets de outras coleções. Guardar timestamps com timezone UTC.
-
-A política de acesso deverá aplicar o proprietário a todas as consultas de coleções, preparações e anotações. Um UUID imprevisível é um identificador, não uma autorização. Os dados de demonstração não contêm informação pessoal.
+A expiração remove conteúdos e amostras, conservando contagens/operações enquanto a sessão for válida. A remoção da preparação elimina assets e versões de anotação. A limpeza de sessões inválidas remove preparações; coleções expiradas são removidas durante nova admissão. A aplicação local não fornece autenticação, colaboração entre contas ou partilha de cookies.

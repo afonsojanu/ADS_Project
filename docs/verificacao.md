@@ -24,3 +24,7 @@ Verificação local em macOS arm64, Node 26, Python 3.12 e contentores Linux:
 - Compose construiu e arrancou os três serviços com healthchecks; migração aplicada automaticamente e schema sem diferenças para o modelo.
 
 Estes resultados referem-se à fundação. Pesquisa integrada e preparação continuam por implementar. A validação GitHub Actions deve ser consultada na execução associada a cada commit.
+
+## Validação integrada — 8/9 de outubro de 2026
+
+Foram implementadas as funcionalidades de descoberta e preparação. A regressão local passou 101 testes API/persistência, cinco testes frontend e 52 percursos desktop/mobile. O percurso integrado executa a preparação pela interface até ao ZIP validado. Axe e teclado verificam estados observados sem alegar certificação integral. O checkout limpo confirmou migrações, prontidão, persistência e recuperação de backup. Ver rastreabilidade.md e os registos das issues 28–30 para resultados e limites.

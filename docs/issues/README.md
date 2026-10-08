@@ -47,3 +47,15 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#25 — Dicionário e anotação](25-anotacao-dicionario.md)
 
 - [#26 — Exportação normalizada](26-exportacao-normalizada.md)
+
+- [#18 — Usabilidade e acessibilidade](18-usabilidade-acessibilidade.md)
+
+- [#27 — Segurança e retenção](27-seguranca-retencao.md)
+
+- [#28 — Desempenho e falhas externas](28-desempenho-resiliencia.md)
+
+- [#29 — Validação integrada](29-validacao-integrada.md)
+
+- [#30 — Demonstração Docker](30-demonstracao-docker.md)
+
+- [#31 — Documentação final](31-documentacao-final.md)
