@@ -936,3 +936,39 @@ footer {
   font-family: monospace;
   font-size: 13px;
 }
+
+.cleaning {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid #dbe4d6;
+}
+.cleaning > label {
+  display: block;
+  margin: 16px 0 8px;
+}
+.cleaning .rights-choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.cleaning .rights-choice input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+}
+.cleaning select,
+.cleaning input:not([type="checkbox"]) {
+  min-height: 48px;
+  border: 1px solid #b7c9bd;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  color: #263c34;
+  font: inherit;
+  max-width: 100%;
+}
+.cleaning > button {
+  display: block;
+  margin-top: 18px;
+}
