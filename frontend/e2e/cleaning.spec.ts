@@ -13,7 +13,7 @@ test("previews cleaning and restores confirmed configuration", async ({
   await section
     .getByRole("button", { name: "Importar e apresentar perfil" })
     .click();
-  const cleaning = section.locator(".cleaning");
+  const cleaning = section.locator("section[aria-labelledby='cleaning-title']");
   await cleaning.getByRole("checkbox", { name: "id", exact: true }).uncheck();
   await cleaning
     .getByRole("checkbox", { name: /Remover linhas duplicadas/ })
