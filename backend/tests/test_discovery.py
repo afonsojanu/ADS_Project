@@ -2,9 +2,11 @@ import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi.testclient import TestClient
 
 from ads.connectors.base import SourceDataset, SourceError, SourcePage
 from ads.discovery import Discovery, aggregate, normalize_doi
+from ads.main import create_app
 
 
 def record(source="openaire", id="1", doi="10.1234/example", version=None, **kwargs):
@@ -88,3 +90,42 @@ async def test_concurrent_requests_share_upstream_and_cache_expires():
     discovery.cache[key] = (0, timestamp, data)
     await discovery.fetch(*key)
     assert mock.await_count == 2
+
+
+def test_search_api_validation_and_total_failure():
+    app = create_app()
+    with TestClient(app) as client:
+        for connector in app.state.discovery.connectors.values():
+            connector.search = AsyncMock(
+                side_effect=SourceError("source", "SOURCE_RATE_LIMIT", 429)
+            )
+        assert client.get("/api/datasets?q=%20").status_code == 422
+        assert client.get("/api/datasets?q=x&source=unknown").status_code == 422
+        assert client.get("/api/datasets?q=x&page=10000").status_code == 422
+        result = client.get("/api/datasets?q=climate")
+        assert result.status_code == 503
+        assert result.json()["code"] == "ALL_SOURCES_UNAVAILABLE"
+        assert len(result.json()["sources"]) == 2
+
+
+async def test_cancelled_waiter_does_not_leave_completed_task_inflight():
+    discovery = Discovery(None)
+    started = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def respond(*args):
+        started.set()
+        await finish.wait()
+        return SourcePage(source="zenodo", page=1, page_size=12, total=0, has_next=False, items=[])
+
+    discovery.connectors["zenodo"].search = AsyncMock(side_effect=respond)
+    waiter = asyncio.create_task(discovery.fetch("zenodo", "cancelled", 1, 12))
+    await started.wait()
+    upstream = next(iter(discovery.inflight.values()))
+    waiter.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await waiter
+    finish.set()
+    await upstream
+    assert not discovery.inflight
+    assert len(discovery.cache) == 1

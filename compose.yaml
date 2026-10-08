@@ -20,6 +20,7 @@ services:
       ADS_DATABASE_PORT: 5432
       ADS_DATABASE_PASSWORD: ${ADS_POSTGRES_PASSWORD:-ads_local}
       ADS_ENVIRONMENT: development
+      ADS_OPENAIRE_TOKEN: ${ADS_OPENAIRE_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy

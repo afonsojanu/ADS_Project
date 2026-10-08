@@ -1,0 +1,37 @@
+{
+  "capturedAt": "2026-10-08T20:22:45.018Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "records": [
+    {
+      "file": "01-pesquisa-desktop.png",
+      "context": "Pesquisa real OpenAIRE e Zenodo.",
+      "complete": true,
+      "sources": [
+        {
+          "source": "openaire",
+          "page": 1,
+          "total": 126019,
+          "total_relation": "eq",
+          "has_next": true,
+          "cached": false,
+          "fetched_at": 1791490956.1059844,
+          "error": null
+        },
+        {
+          "source": "zenodo",
+          "page": 1,
+          "total": 25921,
+          "total_relation": "eq",
+          "has_next": true,
+          "cached": false,
+          "fetched_at": 1791490956.1864603,
+          "error": null
+        }
+      ]
+    },
+    {
+      "file": "05-falha-simulada.png",
+      "context": "Timeout OpenAIRE simulado apenas no navegador; registos Zenodo conservados da resposta real."
+    }
+  ]
+}

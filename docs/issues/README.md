@@ -1,6 +1,6 @@
-# Issues trabalhadas — primeira etapa
+# Issues trabalhadas
 
-Documentação das issues #1–#10. Não inclui implementação nem atualização das restantes issues.
+Registos apenas das issues efetivamente trabalhadas. A documentação inicial permanece em revisão pelo grupo; etapas de software integradas estão disponíveis na demonstração local.
 
 | Issue | Documento | Estado |
 | --- | --- | --- |
@@ -14,8 +14,13 @@ Documentação das issues #1–#10. Não inclui implementação nem atualizaçã
 | [#8](https://github.com/afonsojanu/ADS_Project/issues/8) | [Aplicação e ambiente local](08-ambiente-local.md) | Em Produção |
 | [#9](https://github.com/afonsojanu/ADS_Project/issues/9) | [Schema e migrações](09-persistencia.md) | Em Produção |
 | [#10](https://github.com/afonsojanu/ADS_Project/issues/10) | [CI e verificações](10-integracao-continua.md) | Em Produção |
-# Integrações seguintes
+
+## Integrações e descoberta
 
 - [#11 — Conector OpenAIRE Graph](11-conector-openaire.md)
 - [#12 — Conector Zenodo](12-conector-zenodo.md)
 - [Visita guiada dos conectores](../visita-conectores.md)
+- [#13 — Catálogo de repositórios re3data](13-catalogo-re3data.md)
+- [#14 — Agregação, identidade e cache](14-agregacao-datasets.md)
+- [#15 — Pesquisa federada na aplicação](15-pesquisa-federada.md)
+- [Visita guiada da descoberta](../visita-descoberta.md)

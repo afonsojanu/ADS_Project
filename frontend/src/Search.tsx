@@ -1,0 +1,296 @@
+import { useEffect, useState } from "react";
+import { safeLink } from "./Repositories";
+
+interface Source {
+  source: string;
+  external_id: string;
+  title: string | null;
+  description: string | null;
+  doi: string | null;
+  access: string | null;
+  landing_urls: string[];
+}
+interface Dataset {
+  id: string;
+  title: string | null;
+  description: string | null;
+  doi: string | null;
+  version: string | null;
+  license: string | null;
+  access: string | null;
+  conflicts: string[];
+  possible_matches: string[];
+  sources: Source[];
+}
+interface SourceStatus {
+  source: string;
+  total: number | null;
+  total_relation: string | null;
+  has_next: boolean;
+  cached: boolean;
+  error: string | null;
+}
+interface SearchResult {
+  items: Dataset[];
+  sources: SourceStatus[];
+  complete: boolean;
+  returned_count: number;
+}
+
+function plainText(value: string | null): string {
+  if (!value) return "Descrição não disponibilizada.";
+  return (
+    new DOMParser().parseFromString(value, "text/html").body.textContent ?? ""
+  );
+}
+function sourceName(source: string): string {
+  return source === "openaire" ? "OpenAIRE" : "Zenodo";
+}
+
+export default function Search() {
+  const [query, setQuery] = useState("");
+  const [source, setSource] = useState("all");
+  const [request, setRequest] = useState<{
+    q: string;
+    source: string;
+    page: number;
+  } | null>(null);
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!request) return;
+    const controller = new AbortController();
+    let disposed = false;
+    const timer = setTimeout(() => controller.abort(), 20000);
+    setLoading(true);
+    setError("");
+    setResult(null);
+    const params = new URLSearchParams({
+      q: request.q,
+      source: request.source,
+      page: String(request.page),
+      page_size: "12",
+    });
+    fetch(`/api/datasets?${params}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok)
+          throw new Error(
+            response.status === 503
+              ? "As fontes selecionadas estão indisponíveis. Tente novamente mais tarde."
+              : "Não foi possível concluir a pesquisa. Tente novamente.",
+          );
+        return response.json() as Promise<SearchResult>;
+      })
+      .then((data) => {
+        if (!disposed && !controller.signal.aborted) setResult(data);
+      })
+      .catch((reason) => {
+        if (!disposed)
+          setError(
+            controller.signal.aborted
+              ? "A pesquisa demorou demasiado. Tente novamente."
+              : reason instanceof Error
+                ? reason.message
+                : "Não foi possível concluir a pesquisa.",
+          );
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (!disposed) setLoading(false);
+      });
+    return () => {
+      disposed = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [request, retry]);
+  return (
+    <section className="workspace" id="pesquisa" aria-labelledby="search-title">
+      <p className="eyebrow">DESCOBERTA DE DATASETS</p>
+      <h2 id="search-title">O próximo projeto começa aqui.</h2>
+      <p>
+        Pesquise metadados de investigação no OpenAIRE e no Zenodo. Cada
+        resultado conserva a sua origem.
+      </p>
+      <form
+        className="search-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (query.trim()) setRequest({ q: query.trim(), source, page: 1 });
+          else setError("Introduza um termo de pesquisa.");
+        }}
+      >
+        <label htmlFor="dataset-query">O que procura?</label>
+        <div>
+          <input
+            id="dataset-query"
+            value={query}
+            maxLength={200}
+            required
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Por exemplo, climate, saúde ou transportes"
+          />
+          <label className="source-choice" htmlFor="dataset-source">
+            Fonte
+            <select
+              id="dataset-source"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            >
+              <option value="all">OpenAIRE e Zenodo</option>
+              <option value="openaire">OpenAIRE</option>
+              <option value="zenodo">Zenodo</option>
+            </select>
+          </label>
+          <button type="submit">Pesquisar datasets</button>
+        </div>
+      </form>
+      {!request && !error && (
+        <p>
+          Introduza um tema para começar. Os dados serão consultados nas fontes
+          selecionadas.
+        </p>
+      )}
+      {loading && <p role="status">A pesquisar datasets…</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          {request && (
+            <button onClick={() => setRetry(retry + 1)}>
+              Tentar novamente
+            </button>
+          )}
+        </div>
+      )}
+      {result && request && (
+        <>
+          <div className="result-summary" aria-live="polite">
+            <h3>Resultados para “{request.q}”</h3>
+            <p>
+              {result.returned_count} datasets nesta página · página{" "}
+              {request.page}
+            </p>
+            <p>
+              Até 12 registos por fonte e página, agregados quando a identidade
+              é compatível. Os totais abaixo pertencem a cada fonte e podem
+              incluir o mesmo dataset.
+            </p>
+            <div className="source-statuses">
+              {result.sources.map((status) => (
+                <p
+                  key={status.source}
+                  className={status.error ? "source-warning" : ""}
+                >
+                  <strong>{sourceName(status.source)}</strong>:{" "}
+                  {status.error
+                    ? "não foi possível consultar esta fonte; os outros resultados continuam disponíveis."
+                    : `${status.total_relation === "gte" ? "pelo menos " : ""}${status.total?.toLocaleString("pt-PT")} registos na fonte${status.cached ? " · consulta em cache (até 5 minutos)" : ""}`}
+                </p>
+              ))}
+            </div>
+          </div>
+          {!result.complete && (
+            <p role="status">Pesquisa parcial. Uma das fontes não respondeu.</p>
+          )}
+          {!result.items.length && (
+            <p>
+              {result.complete
+                ? "Não foram encontrados datasets nesta página. Experimente outro termo."
+                : "Não há resultados nesta página das fontes que responderam. A pesquisa está incompleta."}
+            </p>
+          )}
+          <div className="dataset-grid">
+            {result.items.map((item) => (
+              <article className="detail-card dataset-card" key={item.id}>
+                <div className="dataset-tags">
+                  {item.sources.map((ref) => (
+                    <span key={`${ref.source}:${ref.external_id}`}>
+                      {sourceName(ref.source)}
+                    </span>
+                  ))}
+                </div>
+                <h3>
+                  {item.title ??
+                    item.sources.find((s) => s.title)?.title ??
+                    "Título não disponibilizado"}
+                </h3>
+                <p className="dataset-description">
+                  {plainText(
+                    item.description ??
+                      item.sources.find((s) => s.description)?.description ??
+                      null,
+                  ).slice(0, 320)}
+                </p>
+                <dl>
+                  <dt>Identificador</dt>
+                  <dd>
+                    {item.doi ??
+                      item.sources.map((s) => s.external_id).join(" · ")}
+                  </dd>
+                  <dt>Acesso</dt>
+                  <dd>
+                    {item.conflicts.includes("access")
+                      ? "As fontes indicam condições diferentes"
+                      : (item.access ?? "Não disponibilizado")}
+                  </dd>
+                  <dt>Licença</dt>
+                  <dd>
+                    {item.conflicts.includes("license")
+                      ? "As fontes indicam licenças diferentes"
+                      : (item.license ?? "Não disponibilizada")}
+                  </dd>
+                </dl>
+                {!!item.conflicts.length && (
+                  <p className="metadata-note">
+                    Há diferenças entre metadados das fontes. Consulte os
+                    registos originais antes de decidir.
+                  </p>
+                )}
+                {!!item.possible_matches.length && (
+                  <p className="metadata-note">
+                    Existe outro resultado com título igual nesta página. Os
+                    registos foram mantidos separados.
+                  </p>
+                )}
+                <div className="dataset-links">
+                  {item.sources.map((ref) => {
+                    const url = ref.landing_urls.map(safeLink).find(Boolean);
+                    return url ? (
+                      <a
+                        key={`${ref.source}:${ref.external_id}`}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Consultar origem · {sourceName(ref.source)}
+                        <span className="sr-only">
+                          : {ref.title ?? ref.external_id} (nova janela)
+                        </span>
+                      </a>
+                    ) : null;
+                  })}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="pagination">
+            <button
+              disabled={request.page === 1}
+              onClick={() => setRequest({ ...request, page: request.page - 1 })}
+            >
+              Resultados anteriores
+            </button>
+            <button
+              disabled={!result.sources.some((s) => s.has_next)}
+              onClick={() => setRequest({ ...request, page: request.page + 1 })}
+            >
+              Resultados seguintes
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

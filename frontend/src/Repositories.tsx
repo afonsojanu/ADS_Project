@@ -110,7 +110,16 @@ export default function Repositories() {
         </div>
       </form>
       {loading && <p role="status">A consultar o catálogo…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          {detailId && (
+            <button onClick={() => setDetailId(null)}>
+              Voltar aos repositórios
+            </button>
+          )}
+        </div>
+      )}
       {!loading && !error && selected && (
         <article className="detail-card">
           <button onClick={() => setDetailId(null)}>
