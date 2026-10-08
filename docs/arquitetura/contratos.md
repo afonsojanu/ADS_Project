@@ -1,0 +1,74 @@
+# Contratos da API e sequências
+
+Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável em `/docs` mostra apenas endpoints já implementados. Alterações ao contrato devem atualizar este documento e os tipos do frontend.
+
+| Método / caminho | Entrada | Resposta |
+| --- | --- | --- |
+| GET /api/health | — | Estado do processo e versão. Não implica disponibilidade das APIs externas. |
+| GET /api/ready | — | 200 quando PostgreSQL responde; 503 quando não está pronto. |
+| GET /api/datasets | q, fonte, filtros, cursor/página, page_size | Resultados, paginação por fonte, avisos e completude. |
+| GET /api/datasets/{id} | UUID local ou referência externa validada | Metadados normalizados, referências, distribuições e campos ausentes. |
+| GET /api/datasets/{id}/relations | página/cursor | Relações com tipo, destino e fonte. |
+| GET /api/repositories | pesquisa / página | Repositórios re3data; capacidades limitadas à API verificada. |
+| POST /api/collections | nome | Coleção da sessão, 201. |
+| GET /api/collections | sessão | Coleções visíveis à sessão. |
+| PATCH /api/collections/{id} | nome | Coleção atualizada. |
+| DELETE /api/collections/{id} | sessão | 204. |
+| POST /api/collections/{id}/items | dataset_id | Seleção idempotente; sem duplicados. |
+| DELETE /api/collections/{id}/items/{dataset_id} | sessão | 204. |
+| POST /api/preparations | multipart CSV ou distribuição validada | 201 com ID, estado e perfil; 413/422 para entradas inválidas. |
+| POST /api/preparations/{id}/run | operações, tarefa, alvo, proporções, semente | Resultado ou estado consultável se execução assíncrona for necessária. |
+| PUT /api/datasets/{id}/annotation | dicionário, classes, autoria, origem | Anotação versionada e isolada. |
+| GET /api/preparations/{id}/export | sessão | Pacote autorizado, ou 410 se os ficheiros expiraram. |
+
+## Schemas e erros
+
+Dataset: `id`, `title`, `description`, `doi`, `version`, `authors[]`, `subjects[]`, `license`, `access`, `sources[]`, `distributions[]`. Campos desconhecidos são `null`/listas vazias conforme schema e não strings que se confundam com valores reais. A interface traduz ausência para texto legível.
+
+Erro: `code`, `message`, `request_id` e detalhes seguros opcionais. Validação usa 422; tamanho 413; sem autorização 401/403; recurso invisível/inexistente 404; limite de fonte 429 ou aviso parcial; erro externo 502/503. Não devolver stack traces, tokens nem caminhos internos. Paginação não pode anunciar um total global exato enquanto a agregação não o consegue provar.
+
+```mermaid
+sequenceDiagram
+  actor U as Utilizador
+  participant UI as Interface
+  participant API as API
+  participant S as Pesquisa
+  participant O as OpenAIRE
+  participant Z as Zenodo
+  U->>UI: Tema e filtros
+  UI->>API: GET /api/datasets
+  API->>S: Validar e pesquisar
+  par Fonte OpenAIRE
+    S->>O: Consulta paginada
+    O-->>S: Resultados ou falha
+  and Fonte Zenodo
+    S->>Z: Consulta paginada
+    Z-->>S: Resultados ou falha
+  end
+  S-->>API: Modelo comum, proveniência e avisos
+  API-->>UI: Resultado completo/parcial
+```
+
+```mermaid
+sequenceDiagram
+  actor U as Utilizador
+  participant UI as Interface
+  participant API as API
+  participant P as Preparação
+  participant F as Ficheiros privados
+  U->>UI: Importar CSV
+  UI->>API: Upload limitado
+  API->>P: Validar ficheiro e sessão
+  P->>F: Preservar original
+  P-->>UI: Perfil
+  U->>UI: Configurar operações e divisão
+  UI->>API: Executar
+  API->>P: Aplicar pipeline
+  P->>P: Dividir e ajustar parâmetros só no treino
+  P->>F: Guardar partições e documentação
+  U->>UI: Exportar
+  UI->>API: Pedido autorizado
+  API-->>UI: Pacote validado
+```
+
+Comparação usa a seleção persistente e as mesmas fichas normalizadas, sem uma segunda cópia divergente dos metadados. O frontend não mantém segredos de serviços externos.
