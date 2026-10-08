@@ -63,7 +63,9 @@ def test_invalid_target_and_duplicates(content):
 
 def test_no_transform_preserves_large_integer_text():
     content = b"x,y\n9007199254740993,1\n2,2\n3,3\n"
-    assets, _, _ = split_csv(content, [0, 1, 2], plan(numeric_columns=["x"], train=34, validation=33, test=33), 10000)
+    assets, _, _ = split_csv(
+        content, [0, 1, 2], plan(numeric_columns=["x"], train=34, validation=33, test=33), 10000
+    )
     assert any("9007199254740993" in v.decode() for v in assets.values())
 
 
