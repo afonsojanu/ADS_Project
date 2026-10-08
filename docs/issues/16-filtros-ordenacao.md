@@ -2,7 +2,7 @@
 
 A pesquisa permite escolher fonte, tema, acesso e ordenação. Ao escolher Zenodo, ficam disponíveis licença específica e formato de ficheiro. Os filtros são enviados à API externa antes da paginação; não se filtra apenas a página atual como se fosse o universo completo. Os critérios submetidos permanecem visíveis e acompanham a paginação. “Limpar filtros” limpa o formulário para a próxima pesquisa.
 
-OpenAIRE usa `subjects`, `accessRightLabel` e `sortBy`. Valores de tema e acesso são delimitados e escapados como literais; a validação real identificou a exigência de aspas nos valores com espaços. Zenodo usa consulta composta com `keywords`, `access_right`, `license.identifier` e `filetype`; os valores dos filtros são escapados. A cache inclui todos os filtros e ordenação na chave.
+OpenAIRE usa `subjects`, `accessRightLabel` e `sortBy`. Valores de tema e acesso são delimitados e escapados como literais; a validação real identificou a exigência de aspas nos valores com espaços. Zenodo usa consulta composta com `keywords`, `access_right`, `license.identifier` e `filetype`; os valores dos filtros são escapados. O texto de pesquisa Zenodo é tratado como literal, sem sintaxe avançada que permita contornar filtros. A cache inclui todos os filtros e ordenação na chave.
 
 ## Evidências
 

@@ -1,27 +1,7 @@
 import { useEffect, useState } from "react";
-import { safeLink } from "./Repositories";
+import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
+import DatasetDetail from "./DatasetDetail";
 
-interface Source {
-  source: string;
-  external_id: string;
-  title: string | null;
-  description: string | null;
-  doi: string | null;
-  access: string | null;
-  landing_urls: string[];
-}
-interface Dataset {
-  id: string;
-  title: string | null;
-  description: string | null;
-  doi: string | null;
-  version: string | null;
-  license: string | null;
-  access: string | null;
-  conflicts: string[];
-  possible_matches: string[];
-  sources: Source[];
-}
 interface SourceStatus {
   source: string;
   total: number | null;
@@ -35,16 +15,6 @@ interface SearchResult {
   sources: SourceStatus[];
   complete: boolean;
   returned_count: number;
-}
-
-function plainText(value: string | null): string {
-  if (!value) return "Descrição não disponibilizada.";
-  return (
-    new DOMParser().parseFromString(value, "text/html").body.textContent ?? ""
-  );
-}
-function sourceName(source: string): string {
-  return source === "openaire" ? "OpenAIRE" : "Zenodo";
 }
 
 export default function Search() {
@@ -68,6 +38,7 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<Dataset | null>(null);
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -76,6 +47,7 @@ export default function Search() {
     setLoading(true);
     setError("");
     setResult(null);
+    setSelected(null);
     const params = new URLSearchParams({
       q: request.q,
       source: request.source,
@@ -265,7 +237,19 @@ export default function Search() {
           )}
         </div>
       )}
-      {result && request && (
+      {selected && (
+        <DatasetDetail
+          dataset={selected}
+          onClose={() => {
+            const id = selected.id;
+            setSelected(null);
+            requestAnimationFrame(() =>
+              document.getElementById(`view-${id}`)?.focus(),
+            );
+          }}
+        />
+      )}
+      {result && request && !selected && (
         <>
           <div className="result-summary" aria-live="polite">
             <h3>Resultados para “{request.q}”</h3>
@@ -337,6 +321,18 @@ export default function Search() {
                     item.sources.find((s) => s.title)?.title ??
                     "Título não disponibilizado"}
                 </h3>
+                <button
+                  id={`view-${item.id}`}
+                  onClick={() => setSelected(item)}
+                >
+                  Ver ficha
+                  <span className="sr-only">
+                    :{" "}
+                    {item.title ??
+                      item.sources.find((s) => s.title)?.title ??
+                      item.id}
+                  </span>
+                </button>
                 <p className="dataset-description">
                   {plainText(
                     item.description ??

@@ -31,6 +31,7 @@ async def test_openaire_filters_are_global_and_quoted():
 async def test_zenodo_filters_are_global_and_literals_escaped():
     def respond(request):
         params = request.url.params
+        assert params["q"].startswith('"climate" AND ')
         assert 'license.identifier:"cc-by-4.0"' in params["q"]
         assert 'filetype:"csv"' in params["q"]
         assert 'access_right:"open"' in params["q"]
@@ -79,3 +80,17 @@ async def test_filter_variants_do_not_share_cache():
     await discovery.fetch("zenodo", "test", 1, 1, SearchFilters(format="json"))
     await discovery.fetch("zenodo", "test", 1, 1, SearchFilters(format="csv"))
     assert discovery.connectors["zenodo"].search.await_count == 2
+
+
+async def test_search_text_cannot_escape_filter_conjunction():
+    def respond(request):
+        assert (
+            request.url.params["q"]
+            == '"climate) OR access_right:restricted OR (climate" AND access_right:"open"'
+        )
+        return httpx.Response(200, json=json.loads((FIXTURES / "zenodo.json").read_text()))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        await ZenodoConnector(client).search(
+            "climate) OR access_right:restricted OR (climate", 1, 2, SearchFilters(access="open")
+        )

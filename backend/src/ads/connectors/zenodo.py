@@ -55,7 +55,7 @@ class ZenodoConnector:
         def literal(value):
             return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-        clauses = [f"({query})"]
+        clauses = [literal(query)]
         for field, value in (
             ("keywords", filters.subject),
             ("license.identifier", filters.license),
@@ -64,7 +64,7 @@ class ZenodoConnector:
         ):
             if value:
                 clauses.append(f"{field}:{literal(value)}")
-        query = " AND ".join(clauses) if len(clauses) > 1 else query
+        query = " AND ".join(clauses)
         data = await fetch_json(
             self.client,
             "zenodo",
