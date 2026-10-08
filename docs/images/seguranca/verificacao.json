@@ -1,0 +1,13 @@
+{
+  "captured_at": "2026-10-08T22:48:34.896Z",
+  "invalid_upload_status": 422,
+  "cache_control": "private, no-store",
+  "session_cookie": {
+    "httpOnly": true,
+    "sameSite": "Strict"
+  },
+  "limits": {
+    "max_upload_bytes": 20971520,
+    "temporary_retention_hours": 24
+  }
+}

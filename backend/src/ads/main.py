@@ -25,6 +25,7 @@ from ads.discovery import router as discovery_router
 from ads.exports import router as exports_router
 from ads.preparations import cleanup_loop
 from ads.preparations import router as preparations_router
+from ads.processing import SessionAdmission
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.upstream, token.get_secret_value() if token else None
         )
         app.state.preparation_slots = asyncio.Semaphore(2)
+        app.state.session_admission = SessionAdmission()
         cleanup = asyncio.create_task(cleanup_loop(app))
         try:
             yield
@@ -92,6 +94,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def request_context(request: Request, call_next):
         request.state.request_id = str(uuid4())
         response = await call_next(request)
+        token = getattr(request.state, "new_session_token", None)
+        if token:
+            response.set_cookie(
+                "ads_session",
+                token,
+                httponly=True,
+                samesite="strict",
+                max_age=2592000,
+                secure=config.environment == "production",
+            )
+        if request.url.path.startswith(("/api/collections", "/api/preparations", "/api/datasets/")):
+            response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -119,6 +133,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "details": [{"field": list(e["loc"]), "type": e["type"]} for e in exc.errors()],
             },
         )
+
+    @app.get("/api/preparation-limits", tags=["Preparação de dados"])
+    async def preparation_limits():
+        return {
+            "max_upload_bytes": config.max_upload_bytes,
+            "temporary_retention_hours": config.temporary_retention_hours,
+        }
 
     @app.get("/api/health", response_model=HealthResponse, tags=["Estado"])
     async def health():

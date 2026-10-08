@@ -12,6 +12,7 @@ from ads.collections import Owner, Session
 from ads.exporting import NAMES, build_package
 from ads.models import AnonymousSession, Preparation, PreparationAnnotation, PreparationAsset
 from ads.preparations import owned_preparation
+from ads.processing import preparation_slot
 
 router = APIRouter(prefix="/api/preparations", tags=["Exportação"])
 
@@ -27,7 +28,7 @@ class ExportRequest(BaseModel):
 async def export_preparation(
     identifier: UUID, payload: ExportRequest, request: Request, session: Session, owner_id: Owner
 ):
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
         await owned_preparation(identifier, session, owner_id, require_assets=True)
         value = await session.scalar(
