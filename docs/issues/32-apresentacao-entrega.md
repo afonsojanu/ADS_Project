@@ -9,3 +9,5 @@ Não foi fornecida grelha adicional, prazo, plataforma ou obrigação de submiss
 [Guião completo](../apresentacao.md). [Exemplo com proveniência](../../demo/README.md).
 
 O ensaio local da versão 1.0.0 passou sem pedidos às fontes externas; o ZIP foi validado e a reprodução terminou com todas as partições/checksums coincidentes. [Capturas do ensaio](../visita-demonstracao.md). 102 testes API/persistência passaram na versão 1.0.0.
+
+O percurso de preparação foi também ensaiado por teclado em desktop e mobile: autorização, importação, limpeza, escolha do alvo por letra/Tab, escrita do dicionário e exportação. O seletor nativo é confirmado com Tab; os ficheiros são fornecidos pela API do teste porque o seletor pertence ao sistema operativo. Ambos os percursos passaram.
