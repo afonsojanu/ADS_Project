@@ -32,7 +32,7 @@
 
 ## Registo de execução
 
-Regressão integrada local: 101 testes da API/persistência passaram com PostgreSQL dedicado, cinco testes unitários da interface e 52 percursos de navegador passaram. Tipos, build e formatação passaram. Os avisos de descontinuação das bibliotecas são registados; não representam testes ignorados.
+Regressão integrada local: 102 testes da API/persistência passaram com PostgreSQL dedicado, cinco testes unitários da interface e 52 percursos de navegador passaram. Tipos, build e formatação passaram. Os avisos de descontinuação das bibliotecas são registados; não representam testes ignorados.
 
 Os testes de rotina usam fixtures e respostas controladas, sem consultar serviços externos. As visitas guiadas consultaram as fontes reais; não são a mesma execução do CI. O percurso completo novo importa, limpa, divide, anota, valida e descarrega pela interface, verifica original e recuperação após reload, em desktop/mobile. Axe verifica também os formulários com partições e anotações guardadas.
 

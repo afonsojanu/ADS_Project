@@ -1,0 +1,17 @@
+{
+  "title": "Monthly water storage levels, Victoria",
+  "doi": "10.5281/zenodo.23077368",
+  "record_url": "https://zenodo.org/records/23077368",
+  "version": "2025-10-31",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "original_filename": "data.csv",
+  "local_filename": "victoria-water-storage.csv",
+  "sha256": "7b227b23f706b08531c54903c4e2c2a6ca6f00270c0d4cb2c6420aa8edfe41a8",
+  "bytes": 392118,
+  "source": "Zenodo; distribuição importada durante a visita guiada real",
+  "modifications": "Nenhuma; bytes do CSV original conservados",
+  "authors": [
+    "Department of Energy, Environment and Climate Action"
+  ]
+}

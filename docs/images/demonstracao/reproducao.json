@@ -1,0 +1,18 @@
+{
+  "application_version": "1.0.0",
+  "records_read": {
+    "test": 1914,
+    "train": 8592,
+    "validation": 1848
+  },
+  "warnings": [
+    "[Metadata(Armazenamento mensal de água em reservatórios de Victoria)] Property \"http://mlcommons.org/croissant/citeAs\" is recommended, but does not exist.",
+    "[Metadata(Armazenamento mensal de água em reservatórios de Victoria)] Property \"https://schema.org/datePublished\" is recommended, but does not exist."
+  ],
+  "reproduction_exit_code": 0,
+  "reproduction_message": "Preparação reproduzida; todas as partições e checksums coincidem.",
+  "zip_sha256": "8fd6b72f8c60061d9bc5893c2909c24103c594270926614a0d03fd1755220076",
+  "original_sha256": "7b227b23f706b08531c54903c4e2c2a6ca6f00270c0d4cb2c6420aa8edfe41a8",
+  "source_mode": "local CSV with documented Zenodo provenance",
+  "external_source_requests": 0
+}

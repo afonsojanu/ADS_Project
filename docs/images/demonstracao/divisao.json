@@ -1,0 +1,49 @@
+{
+  "parameters": {
+    "split": {
+      "mode": "temporal",
+      "seed": 42,
+      "task": "regression",
+      "test": 15,
+      "train": 70,
+      "target": "storage_ml",
+      "imputation": "none",
+      "validation": 15,
+      "standardize": false,
+      "numeric_columns": [],
+      "partition_column": "month_end",
+      "expected_split_revision": 0,
+      "expected_cleaning_revision": 1
+    },
+    "cleaning": {
+      "columns": [
+        "reservoir",
+        "month_end",
+        "storage_ml"
+      ],
+      "constant": "",
+      "missing_policy": "drop",
+      "drop_duplicates": false
+    },
+    "encoding": "utf-8-sig",
+    "separator": ","
+  },
+  "report": {
+    "counts": {
+      "test": 1914,
+      "train": 8592,
+      "validation": 1848
+    },
+    "fitted": {},
+    "sha256": {
+      "test": "e20e8cbe1ab7b5f6ac20371182d21776c1a27c60a48ace000b92b7b182949619",
+      "train": "efca68c2987aed1bd0311a50479977696799f763b06e27e01c9e4e2c8763f453",
+      "validation": "a8a7a347fac48669a7a2a6b685aafc80c2a1e08051e9d09c8639926631994074"
+    },
+    "classes": {},
+    "rounding": "floor with at least one unit per partition; test receives remainder",
+    "fit_scope": "train only",
+    "fraction_scope": "unique timestamps",
+    "temporal_scope": "Equal timestamps stay together; naive ISO times interpreted as UTC. No prediction-horizon gap is inferred."
+  }
+}
