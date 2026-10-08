@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     allowed_hosts: list[str] = ["localhost", "127.0.0.1", "backend", "testserver"]
     upstream_timeout_seconds: float = Field(default=10, gt=0, le=15)
+    openaire_token: SecretStr | None = None
     max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
     temporary_retention_hours: int = Field(default=24, gt=0)
 
