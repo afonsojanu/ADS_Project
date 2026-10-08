@@ -66,6 +66,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="ADS_Project API",
         description="Descoberta, comparação e preparação de datasets de ciência aberta.",
         version="0.1.0",
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redoc_url=None,
         lifespan=lifespan,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)

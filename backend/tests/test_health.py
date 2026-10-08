@@ -33,9 +33,17 @@ def test_untrusted_host_is_rejected():
 
 def test_openapi_describes_implemented_routes_only():
     with TestClient(create_app()) as client:
-        paths = client.get("/openapi.json").json()["paths"]
+        paths = client.get("/api/openapi.json").json()["paths"]
         assert "/api/health" in paths
         assert "/api/ready" in paths
         assert "/api/datasets" in paths
         assert "/api/collections" in paths
         assert "/api/preparations" in paths
+
+
+def test_documented_api_contract_is_accessible_at_proxy_paths():
+    client = TestClient(create_app())
+    response = client.get("/api/openapi.json")
+    assert response.status_code == 200
+    assert "/api/preparations/{identifier}/export" in response.json()["paths"]
+    assert client.get("/api/docs").status_code == 200
