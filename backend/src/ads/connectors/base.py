@@ -31,6 +31,8 @@ class SourceDataset(BaseModel):
     landing_urls: list[str] = Field(default_factory=list)
     distributions: list[dict[str, Any]] = Field(default_factory=list)
     relations: list[dict[str, Any]] = Field(default_factory=list)
+    relations_supported: bool = False
+    relations_warning: str | None = None
     raw: dict[str, Any]
 
 

@@ -1,3 +1,4 @@
+import Relations from "./Relations";
 import { useEffect, useRef, useState } from "react";
 import {
   type Dataset,
@@ -124,6 +125,7 @@ export default function DatasetDetail({
               <dt>Acesso declarado</dt>
               <dd>{ref.access ?? "Não disponibilizado"}</dd>
             </dl>
+            <Relations source={ref} />
             <h4>Distribuições</h4>
             {ref.distributions?.length ? (
               <ul className="distribution-list">

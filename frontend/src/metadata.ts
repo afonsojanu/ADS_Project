@@ -10,6 +10,14 @@ export interface Source {
   license?: string | null;
   authors?: string[];
   subjects?: string[];
+  relations_supported?: boolean;
+  relations_warning?: string | null;
+  relations?: {
+    identifier: string;
+    relation: string | null;
+    scheme: string | null;
+    resource_type: string | null;
+  }[];
   distributions?: {
     name?: string | null;
     format?: string | null;

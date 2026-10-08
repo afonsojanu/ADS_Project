@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from ads.connectors.base import SourceError
 from ads.connectors.openaire import OpenAIREConnector, map_dataset
+from ads.connectors.openaire import map_dataset as map_openaire
 from ads.connectors.zenodo import ZenodoConnector
 from ads.connectors.zenodo import map_dataset as map_zenodo
 from ads.main import create_app
@@ -173,3 +174,40 @@ async def test_malformed_nested_metadata_is_safe_error():
     ) as client:
         with pytest.raises(SourceError, match="SOURCE_INVALID_RESPONSE"):
             await ZenodoConnector(client).search("x", 1, 20)
+
+
+def test_openaire_project_links_are_not_scientific_relations():
+    record = {"id": "example", "links": [{"identifier": "project", "relation": "fundedBy"}]}
+    item = map_openaire(record)
+    assert item.relations == []
+    assert not item.relations_supported
+    assert item.raw["links"] == record["links"]
+
+
+def test_zenodo_relations_preserve_direction_and_unknown_fields():
+    item = map_zenodo(
+        {
+            "id": 1,
+            "metadata": {
+                "related_identifiers": [
+                    {"identifier": "10.1234/target", "relation": "isDerivedFrom", "scheme": "doi"},
+                    {"identifier": "unresolved-id", "relation": {"bad": "shape"}},
+                    {"identifier": 123},
+                ]
+            },
+        }
+    )
+    assert item.relations_supported
+    assert item.relations[0]["relation"] == "isDerivedFrom"
+    assert item.relations[0]["identifier"] == "10.1234/target"
+    assert item.relations[1]["relation"] is None
+    assert len(item.relations) == 2
+
+
+def test_malformed_relation_metadata_is_not_reported_as_known_absence():
+    malformed = map_zenodo({"id": 1, "metadata": {"related_identifiers": {"bad": "shape"}}})
+    assert malformed.relations == []
+    assert malformed.relations_warning
+    absent = map_zenodo({"id": 1, "metadata": {}})
+    assert absent.relations == []
+    assert absent.relations_warning is None

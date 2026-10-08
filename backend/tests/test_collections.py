@@ -89,10 +89,15 @@ async def test_collections_persist_selection_and_enforce_session_isolation(colle
         recovered = await first.get(path)
         assert recovered.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
         assert (await first.get(f"/api/datasets/{dataset_id}")).status_code == 200
+        relations = await first.get(f"/api/datasets/{dataset_id}/relations")
+        assert relations.status_code == 200
+        assert relations.json()["items"][0]["relation"] == "isIdenticalTo"
+        assert relations.json()["items"][0]["source"] == "zenodo"
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get("/api/collections")).json() == []
             assert (await other.get(path)).status_code == 404
             assert (await other.get(f"/api/datasets/{dataset_id}")).status_code == 404
+            assert (await other.get(f"/api/datasets/{dataset_id}/relations")).status_code == 404
             assert (await other.delete(path, headers={"X-ADS-Request": "1"})).status_code == 404
         renamed = await first.patch(path, headers={"X-ADS-Request": "1"}, json={"name": "Renamed"})
         assert renamed.json()["name"] == "Renamed"
