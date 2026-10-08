@@ -8,7 +8,7 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 | GET /api/ready | — | 200 quando PostgreSQL responde; 503 quando não está pronto. |
 | GET /api/datasets | q, fonte, filtros, cursor/página, page_size | Resultados, paginação por fonte, avisos e completude. |
 | GET /api/datasets/{id} | UUID local guardado numa coleção da sessão | Metadados normalizados, referências, distribuições e campos ausentes. |
-| GET /api/datasets/{id}/relations | página/cursor | Relações com tipo, destino e fonte. |
+| GET /api/datasets/{id}/relations | UUID guardado / sessão | Relações declaradas, tipo, destino, proveniência e avisos; sem paginação adicional. |
 | GET /api/repositories | pesquisa / página | Repositórios re3data; capacidades limitadas à API verificada. |
 | POST /api/collections | nome | Coleção da sessão, 201. |
 | GET /api/collections | sessão | Coleções visíveis à sessão. |

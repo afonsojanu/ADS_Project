@@ -344,3 +344,25 @@ async def saved_dataset(identifier: UUID, session: Session, owner_id: Owner):
     if value is None:
         raise HTTPException(404, "Dataset não encontrado nesta sessão.")
     return await snapshot(session, value)
+
+
+@dataset_router.get("/{identifier}/relations")
+async def saved_relations(identifier: UUID, session: Session, owner_id: Owner):
+    dataset = await saved_dataset(identifier, session, owner_id)
+    return {
+        "dataset_id": dataset.id,
+        "metadata_scope": "Relações declaradas nos metadados guardados.",
+        "items": [
+            {**relation, "source": source.source, "source_id": source.external_id}
+            for source in dataset.sources
+            for relation in source.relations
+        ],
+        "warnings": [
+            {"source": source.source, "message": source.relations_warning}
+            for source in dataset.sources
+            if source.relations_warning
+        ],
+        "unsupported_sources": [
+            source.source for source in dataset.sources if not source.relations_supported
+        ],
+    }

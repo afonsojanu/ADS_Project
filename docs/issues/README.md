@@ -33,3 +33,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial pe
 
 - [#20 — Comparação lado a lado](20-comparacao-datasets.md)
 - [Visita guiada da comparação](../visita-comparacao.md)
+
+- [#21 — Relações científicas declaradas](21-relacoes-cientificas.md)
+- [Visita guiada das relações](../visita-relacoes.md)

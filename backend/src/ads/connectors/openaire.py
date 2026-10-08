@@ -36,7 +36,6 @@ def map_dataset(record: dict) -> SourceDataset:
         license=next((i["license"] for i in instances if i.get("license")), None),
         access=(record.get("bestAccessRight") or {}).get("label"),
         landing_urls=list(dict.fromkeys(u for i in instances for u in i.get("urls") or [])),
-        relations=record.get("links") or [],
         raw=record,
     )
 

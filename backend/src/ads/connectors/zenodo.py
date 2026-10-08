@@ -12,6 +12,37 @@ from ads.connectors.base import (
 BASE = "https://zenodo.org/api/records"
 
 
+def map_relations(values) -> list[dict]:
+    if not isinstance(values, list):
+        return []
+    return [
+        {
+            key: item.get(key) if isinstance(item.get(key), str) else None
+            for key in ("identifier", "relation", "scheme", "resource_type")
+        }
+        for item in values
+        if isinstance(item, dict)
+        and isinstance(item.get("identifier"), str)
+        and item["identifier"].strip()
+    ]
+
+
+def relations_warning(values) -> str | None:
+    if values is None:
+        return None
+    if not isinstance(values, list) or any(
+        not isinstance(item, dict)
+        or not isinstance(item.get("identifier"), str)
+        or not item["identifier"].strip()
+        for item in values
+    ):
+        return (
+            "Algumas relações não puderam ser interpretadas; "
+            "a ausência de relações não está comprovada."
+        )
+    return None
+
+
 def map_dataset(record: dict) -> SourceDataset:
     metadata = record.get("metadata") or {}
     access = metadata.get("access_right")
@@ -37,7 +68,9 @@ def map_dataset(record: dict) -> SourceDataset:
             }
             for f in record.get("files") or []
         ],
-        relations=metadata.get("related_identifiers") or [],
+        relations=map_relations(metadata.get("related_identifiers")),
+        relations_supported=True,
+        relations_warning=relations_warning(metadata.get("related_identifiers")),
         raw=record,
     )
 
