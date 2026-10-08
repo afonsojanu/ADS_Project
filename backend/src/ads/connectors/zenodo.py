@@ -45,7 +45,7 @@ class ZenodoConnector:
         data = await fetch_json(
             self.client,
             "zenodo",
-            f"{BASE}/",
+            BASE,
             params={"q": query, "resource_type": "dataset", "page": page, "size": page_size},
         )
         try:

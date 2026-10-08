@@ -86,7 +86,7 @@ async def test_zenodo_real_fixture_and_detail():
     record = payload["hits"]["hits"][0]
 
     def respond(request):
-        if request.url.path.endswith("/records/"):
+        if request.url.path.endswith("/records"):
             assert request.url.params["resource_type"] == "dataset"
             return httpx.Response(200, json=payload)
         return httpx.Response(200, json=record)
