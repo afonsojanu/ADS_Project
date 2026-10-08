@@ -36,4 +36,5 @@ def test_openapi_describes_implemented_routes_only():
         paths = client.get("/openapi.json").json()["paths"]
         assert "/api/health" in paths
         assert "/api/ready" in paths
-        assert "/api/datasets" not in paths
+        assert "/api/datasets" in paths
+        assert "/api/collections" not in paths
