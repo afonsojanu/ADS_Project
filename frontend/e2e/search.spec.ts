@@ -117,12 +117,16 @@ test("filtros são enviados à fonte e mantidos ao mudar de página", async ({
   });
   await page.goto("/#pesquisa");
   await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toBeDisabled();
-  await page.getByRole("combobox", { name: "Fonte", exact: true }).selectOption("zenodo");
+  await page
+    .getByRole("combobox", { name: "Fonte", exact: true })
+    .selectOption("zenodo");
   await page.getByLabel("Formato de ficheiro (Zenodo)").selectOption("csv");
   await page
     .getByLabel("Licença específica (Zenodo)")
     .selectOption("cc-by-4.0");
-  await page.getByRole("combobox", { name: "Acesso", exact: true }).selectOption("open");
+  await page
+    .getByRole("combobox", { name: "Acesso", exact: true })
+    .selectOption("open");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await expect(page.getByText(/Critérios aplicados: Zenodo/)).toContainText(
