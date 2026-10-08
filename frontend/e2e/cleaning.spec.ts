@@ -4,13 +4,11 @@ test("previews cleaning and restores confirmed configuration", async ({
 }) => {
   await page.goto("/");
   const section = page.locator("#preparacao");
-  await section
-    .getByLabel("CSV local", { exact: true })
-    .setInputFiles({
-      name: "limpeza.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("id,value,label\n1,2,A\n2,,B\n1,2,A\n3,4,A\n"),
-    });
+  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "limpeza.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("id,value,label\n1,2,A\n2,,B\n1,2,A\n3,4,A\n"),
+  });
   await section.getByRole("checkbox", { name: /Li as condições/ }).check();
   await section
     .getByRole("button", { name: "Importar e apresentar perfil" })
