@@ -61,6 +61,9 @@ Disponíveis: documentação inicial de arquitetura, página de apresentação d
 
 ## Documentação
 
+- [Visita guiada com screenshots](docs/visita-guiada.md)
+- [Registo detalhado das issues #1–#10](docs/issues/README.md)
+
 - [Âmbito e hipóteses](docs/ambito.md)
 - [Requisitos e aceitação](docs/requisitos.md)
 - [Planeamento e recuperação de versões](docs/planeamento.md)
