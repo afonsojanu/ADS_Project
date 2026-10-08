@@ -17,6 +17,8 @@ from ads.connectors.re3data import Re3dataConnector
 from ads.connectors.re3data import router as repository_router
 from ads.connectors.routes import router as source_router
 from ads.database import create_engine
+from ads.discovery import Discovery
+from ads.discovery import router as discovery_router
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +39,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timeout=config.upstream_timeout_seconds, follow_redirects=False
         )
         app.state.repositories = Re3dataConnector(app.state.upstream)
+        token = config.openaire_token
+        app.state.discovery = Discovery(
+            app.state.upstream, token.get_secret_value() if token else None
+        )
         try:
             yield
         finally:
+            await app.state.discovery.close()
             await app.state.upstream.aclose()
             await app.state.engine.dispose()
 
@@ -52,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
     app.include_router(source_router)
     app.include_router(repository_router)
+    app.include_router(discovery_router)
 
     @app.exception_handler(SourceError)
     async def source_error(request: Request, exc: SourceError):

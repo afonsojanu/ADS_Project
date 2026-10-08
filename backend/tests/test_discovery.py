@@ -1,0 +1,91 @@
+import asyncio
+import time
+from unittest.mock import AsyncMock
+
+import pytest
+
+from ads.connectors.base import SourceDataset, SourceError, SourcePage
+from ads.discovery import Discovery, aggregate, normalize_doi
+
+
+def record(source="openaire", id="1", doi="10.1234/example", version=None, **kwargs):
+    return SourceDataset(
+        source=source,
+        external_id=id,
+        doi=doi,
+        version=version,
+        title=kwargs.pop("title", "Example"),
+        raw={"id": id},
+        **kwargs,
+    )
+
+
+def test_doi_equivalence_merges_provenance_and_preserves_conflicts():
+    items = aggregate(
+        [
+            record(license="CC0"),
+            record("zenodo", "2", "https://doi.org/10.1234/EXAMPLE", license="CC-BY"),
+        ]
+    )
+    assert len(items) == 1 and len(items[0].sources) == 2
+    assert items[0].license is None and "license" in items[0].conflicts
+    assert items[0].sources[0].raw == {"id": "1"}
+    assert items[0].doi == "10.1234/example"
+
+
+def test_versions_and_unidentified_records_stay_separate():
+    items = aggregate(
+        [
+            record(version="v1"),
+            record("zenodo", "2", version="v2"),
+            record("zenodo", "3", doi=None),
+            record("zenodo", "4", doi=None),
+        ]
+    )
+    assert len(items) == 4
+    assert all(len(i.possible_matches) == 3 for i in items)
+    assert len({i.id for i in items}) == 4
+    assert items[0].id == aggregate([record(version="v1")])[0].id
+
+
+@pytest.mark.parametrize("value", [None, "bad", "https://evil.example/10.1234/x"])
+def test_invalid_doi_not_identity(value):
+    assert normalize_doi(value) is None
+
+
+async def test_partial_failure_cache_and_no_global_total():
+    discovery = Discovery(None)
+    good = AsyncMock(
+        return_value=SourcePage(
+            source="zenodo", page=1, page_size=12, total=1, has_next=False, items=[record("zenodo")]
+        )
+    )
+    discovery.connectors["zenodo"].search = good
+    discovery.connectors["openaire"].search = AsyncMock(
+        side_effect=SourceError("openaire", "SOURCE_TIMEOUT")
+    )
+    first = await discovery.search("test", 1, 12, ["openaire", "zenodo"])
+    second = await discovery.search("test", 1, 12, ["openaire", "zenodo"])
+    assert not first.complete and len(first.items) == 1
+    assert first.sources[0].error == "SOURCE_TIMEOUT"
+    assert second.sources[1].cached
+    assert good.await_count == 1
+    assert "total" not in first.model_dump()
+
+
+async def test_concurrent_requests_share_upstream_and_cache_expires():
+    discovery = Discovery(None)
+
+    async def respond(*args):
+        await asyncio.sleep(0)
+        return SourcePage(source="zenodo", page=1, page_size=12, total=0, has_next=False, items=[])
+
+    mock = AsyncMock(side_effect=respond)
+    discovery.connectors["zenodo"].search = mock
+    await asyncio.gather(*(discovery.fetch("zenodo", "test", 1, 12) for _ in range(3)))
+    assert mock.await_count == 1
+    key = ("zenodo", "test", 1, 12)
+    _, timestamp, data = discovery.cache[key]
+    discovery.cache[key] = (time.monotonic() - 301, timestamp, data)
+    await discovery.fetch(*key)
+    assert mock.await_count == 2
