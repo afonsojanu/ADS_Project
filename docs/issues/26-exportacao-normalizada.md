@@ -21,3 +21,6 @@ O CSV real Zenodo 23077368 foi exportado, validado integralmente e reproduzido: 
 [Visita guiada](../visita-exportacao.md). Branch issue/26-exportacao-normalizada.
 
 Fontes: [especificação Croissant](https://docs.mlcommons.org/croissant/docs/croissant-spec.html), [biblioteca oficial](https://github.com/mlcommons/croissant/tree/main/python/mlcroissant), [DCAT 3](https://www.w3.org/TR/vocab-dcat-3/). O contexto vem do exemplo Titanic oficial, acrescido dos termos equivalentProperty e samplingRate definidos no SDK 1.1.1, e língua portuguesa.
+
+
+O SDK mlcroissant 1.1.1 usa a inferência CSV do pandas. A validação confirma estrutura, extração e contagens; não garante que a interpretação de cada valor seja idêntica aos CSV. Textos como `NA`, zeros iniciais e inteiros grandes exigem tipos explícitos e configuração do leitor. `validation.json` regista esta limitação. Os bytes dos CSV e a reprodução independente continuam a ser a referência dos dados preparados.

@@ -73,6 +73,8 @@ def test_validated_bundle_and_standalone_reproduction(tmp_path, monkeypatch):
     args = example()
     content, validation = build_package(**args)
     assert validation["static_valid"] and validation["dynamic_valid"]
+    assert validation["csv_interpretation"]["lossless_value_roundtrip"] is False
+    assert "record counts" in validation["validation_scope"]
     assert validation["records_read"] == {"train": 21, "validation": 4, "test": 5}
     assert build_package(**args)[0] == content
     with zipfile.ZipFile(io.BytesIO(content)) as archive:

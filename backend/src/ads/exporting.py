@@ -160,6 +160,16 @@ def validate_croissant(document, assets):
             "specification": "Croissant 1.0",
             "static_valid": True,
             "dynamic_valid": True,
+            "validation_scope": "structure, extraction, declared types and record counts",
+            "csv_interpretation": {
+                "reader": "pandas.read_csv defaults in mlcroissant",
+                "lossless_value_roundtrip": False,
+                "limitations": [
+                    "NA-like text may be interpreted as missing",
+                    "numeric inference may remove leading zeros or reduce integer precision",
+                ],
+                "authoritative_values": "partition CSV bytes and standalone reproduction",
+            },
             "records_read": counts,
             "warnings": warnings,
         }
@@ -308,7 +318,13 @@ def build_package(
         "LICENSE_SOURCE.txt, croissant.json, dcat.ttl e validation.json. Croissant "
         "foi validado e todas as linhas foram lidas com mlcroissant. DCAT é um "
         "mapeamento RDF com sintaxe e distribuições verificadas, não uma certificação"
-        " universal. Avisos do validador ficam em validation.json.\n\nReprodução sem "
+        " universal. Avisos do validador ficam em validation.json. O leitor CSV do SDK "
+        "usa inferência do pandas: textos como NA podem ser tratados como ausentes e "
+        "números podem perder zeros iniciais ou precisão. A leitura pelo SDK verifica "
+        "extração e contagens, sem garantir equivalência de cada valor. Para treinar, "
+        "ler os CSV com tipos explícitos do dicionário e desativar a inferência de "
+        "ausentes quando necessário. Os CSV e a reprodução preservam os valores da "
+        "preparação confirmada.\n\nReprodução sem "
         "dependências externas: usar a versão major/minor de Python indicada em "
         "report.json e executar python reproduce.py. Os resultados são escritos em "
         "reproduced/ e todos os checksums e índices são comparados.\n\nLicença ausente "
