@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 
 from ads.connectors.base import SourceError
 from ads.connectors.openaire import OpenAIREConnector, map_dataset
+from ads.connectors.zenodo import ZenodoConnector
+from ads.connectors.zenodo import map_dataset as map_zenodo
 from ads.main import create_app
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -77,3 +79,97 @@ def test_source_route_validates_and_returns_safe_error():
         assert response.json()["request_id"]
         assert "private" not in response.text
         app.state.upstream = original
+
+
+async def test_zenodo_real_fixture_and_detail():
+    payload = json.loads((FIXTURES / "zenodo.json").read_text())
+    record = payload["hits"]["hits"][0]
+
+    def respond(request):
+        if request.url.path.endswith("/records"):
+            assert request.url.params["resource_type"] == "dataset"
+            return httpx.Response(200, json=payload)
+        return httpx.Response(200, json=record)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = ZenodoConnector(client)
+        page = await connector.search("climate", 1, 2)
+        detail = await connector.detail(record["id"])
+    assert len(page.items) == 2 and page.has_next
+    assert detail.doi == "10.5281/zenodo.23077368"
+    assert detail.version == "2025-10-31"
+    assert detail.license == "cc-by-4.0"
+    assert detail.relations
+    assert any(f["name"] == "data.csv" for f in detail.distributions)
+
+
+def test_zenodo_restricted_file_and_missing_license():
+    item = map_zenodo(
+        {
+            "id": 1,
+            "metadata": {"access_right": "restricted"},
+            "files": [{"key": "private.csv", "links": {"self": "secret"}}],
+        }
+    )
+    assert item.license is None
+    assert item.distributions[0]["download_url"] is None
+    assert item.distributions[0]["access"] == "restricted"
+
+
+async def test_zenodo_refuses_non_dataset_and_errors():
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
+                200, json={"id": 1, "metadata": {"resource_type": {"type": "publication"}}}
+            )
+        )
+    ) as client:
+        with pytest.raises(SourceError, match="SOURCE_NOT_FOUND"):
+            await ZenodoConnector(client).detail(1)
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(503))
+    ) as client:
+        with pytest.raises(SourceError, match="SOURCE_UNAVAILABLE"):
+            await ZenodoConnector(client).search("x", 1, 20)
+
+
+def test_zenodo_route_detail_and_validation():
+    app = create_app()
+    with TestClient(app) as client:
+        original = app.state.upstream
+        app.state.upstream = httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200,
+                    json={
+                        "id": 1,
+                        "metadata": {"resource_type": {"type": "dataset"}, "title": "Dataset"},
+                    },
+                )
+            )
+        )
+        assert client.get("/api/sources/zenodo/datasets/1").json()["title"] == "Dataset"
+        assert client.get("/api/sources/zenodo/datasets/0").status_code == 422
+        app.state.upstream = original
+
+
+async def test_zenodo_pagination_cap_and_inexact_total():
+    payload = {
+        "hits": {"total": {"value": 20000, "relation": "gte"}, "hits": []},
+        "links": {"next": "https://zenodo.org/api/records/?page=501"},
+    }
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+    ) as client:
+        result = await ZenodoConnector(client).search("x", 500, 20)
+    assert not result.has_next
+    assert result.total_relation == "gte"
+
+
+async def test_malformed_nested_metadata_is_safe_error():
+    payload = {"hits": {"total": 1, "hits": [{"metadata": "invalid"}]}}
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+    ) as client:
+        with pytest.raises(SourceError, match="SOURCE_INVALID_RESPONSE"):
+            await ZenodoConnector(client).search("x", 1, 20)

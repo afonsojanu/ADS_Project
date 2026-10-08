@@ -59,7 +59,7 @@ class OpenAIREConnector:
                 has_next=page * page_size < min(total, 10000),
                 items=items,
             )
-        except (KeyError, TypeError, ValueError) as exc:
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise SourceError("openaire", "SOURCE_INVALID_RESPONSE") from exc
 
     async def detail(self, identifier: str) -> SourceDataset:
@@ -70,5 +70,5 @@ class OpenAIREConnector:
             if data.get("type") != "dataset":
                 raise SourceError("openaire", "SOURCE_NOT_FOUND", 404)
             return map_dataset(data)
-        except (KeyError, TypeError, ValueError) as exc:
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise SourceError("openaire", "SOURCE_INVALID_RESPONSE") from exc
