@@ -13,6 +13,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ads.config import Settings
 from ads.connectors.base import SourceError
+from ads.connectors.re3data import Re3dataConnector
+from ads.connectors.re3data import router as repository_router
 from ads.connectors.routes import router as source_router
 from ads.database import create_engine
 
@@ -34,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.upstream = httpx.AsyncClient(
             timeout=config.upstream_timeout_seconds, follow_redirects=False
         )
+        app.state.repositories = Re3dataConnector(app.state.upstream)
         try:
             yield
         finally:
@@ -48,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
     app.include_router(source_router)
+    app.include_router(repository_router)
 
     @app.exception_handler(SourceError)
     async def source_error(request: Request, exc: SourceError):

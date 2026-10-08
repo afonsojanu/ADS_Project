@@ -570,3 +570,75 @@ footer {
     transition: none !important;
   }
 }
+.workspace {
+  padding: 64px 0;
+  border-top: 1px solid #d9e2d5;
+}
+.workspace h2 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 12px 0 20px;
+}
+.search-form {
+  margin: 28px 0;
+}
+.search-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.search-form > div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.search-form input {
+  flex: 1;
+  min-width: 160px;
+  border: 1px solid #b3c5b9;
+  border-radius: 8px;
+  padding: 14px;
+  font: inherit;
+}
+.workspace button {
+  background: #174b40;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font: inherit;
+  cursor: pointer;
+}
+.workspace button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.catalogue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+}
+.detail-card {
+  border: 1px solid #d9e2d5;
+  border-radius: 14px;
+  padding: 24px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.detail-card h3 {
+  margin: 0 0 16px;
+}
+.detail-card dt {
+  font-weight: 600;
+  margin-top: 16px;
+}
+.detail-card dd {
+  margin: 6px 0;
+}
+.detail-card a {
+  text-decoration: underline;
+}
+.pagination {
+  display: flex;
+  gap: 16px;
+  margin-top: 24px;
+}
