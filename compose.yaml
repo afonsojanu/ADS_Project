@@ -16,7 +16,9 @@ services:
   backend:
     build: ./backend
     environment:
-      ADS_DATABASE_URL: postgresql+asyncpg://ads:${ADS_POSTGRES_PASSWORD:-ads_local}@db:5432/ads
+      ADS_DATABASE_HOST: db
+      ADS_DATABASE_PORT: 5432
+      ADS_DATABASE_PASSWORD: ${ADS_POSTGRES_PASSWORD:-ads_local}
       ADS_ENVIRONMENT: development
     depends_on:
       db:

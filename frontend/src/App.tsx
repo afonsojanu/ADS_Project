@@ -48,7 +48,9 @@ export default function App() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     getHealth(controller.signal)
-      .then(() => setStatus("online"))
+      .then((health) =>
+        setStatus(health.status === "ready" ? "online" : "offline"),
+      )
       .catch(() => {
         if (active) setStatus("offline");
       })

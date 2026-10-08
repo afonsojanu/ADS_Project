@@ -4,7 +4,7 @@ export interface Health {
 }
 
 export async function getHealth(signal?: AbortSignal): Promise<Health> {
-  const response = await fetch("/api/health", { signal });
+  const response = await fetch("/api/ready", { signal });
   if (!response.ok) throw new Error("Não foi possível contactar o serviço.");
   const value: unknown = await response.json();
   if (
