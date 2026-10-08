@@ -162,6 +162,10 @@ export default function Annotation({
         fonte são conservados separadamente. Os tipos inferidos são uma sugestão
         que deves confirmar.
       </p>
+      <p>
+        A exportação atual exige uma divisão de classificação ou regressão. Uma
+        tarefa não supervisionada pode ser documentada neste dicionário.
+      </p>
       <fieldset disabled={blocked}>
         <legend>Finalidade e contexto</legend>
         {(["title", "purpose", "author", "limitations", "biases"] as const).map(

@@ -9,6 +9,7 @@ import {
 import Cleaning from "./Cleaning";
 import Split from "./Split";
 import Annotation from "./Annotation";
+import Export from "./Export";
 import { type Source } from "./metadata";
 
 export interface Profile {
@@ -584,6 +585,11 @@ export default function Preparation() {
             )}
           <Annotation
             key={`annotation-${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}`}
+            current={state.current}
+            disabled={state.busy}
+          />
+          <Export
+            key={`export-${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}-${state.current.provenance.split_revision ?? 0}`}
             current={state.current}
             disabled={state.busy}
           />

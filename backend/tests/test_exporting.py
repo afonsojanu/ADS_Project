@@ -1,0 +1,182 @@
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import zipfile
+
+import httpx
+import pytest
+from fastapi import HTTPException
+
+from ads.csv_cleaning import CleaningPlan, clean_csv
+from ads.csv_split import SplitPlan, split_csv
+from ads.exporting import build_package, validate_values
+
+
+def example():
+    source = ("x,y\n" + "\n".join(f"{i},{i * 2}" for i in range(30))).encode()
+    cleaning = CleaningPlan(columns=["x", "y"])
+    cleaned, _, lineage = clean_csv(source, ",", cleaning, 100000)
+    plan = SplitPlan(target="y", expected_cleaning_revision=1)
+    assets, split_report, membership = split_csv(cleaned, lineage, plan, 100000)
+    assets.update(original=source, cleaned=cleaned, split_lineage=json.dumps(membership).encode())
+    annotation = {
+        "title": "Observações",
+        "task": "regression",
+        "target": "y",
+        "purpose": "Estudar medições",
+        "author": "Grupo ADS",
+        "limitations": "Amostra pequena",
+        "biases": "Cobertura limitada",
+        "fields": [
+            {
+                "name": name,
+                "meaning": "Medição " + name,
+                "datatype": "integer",
+                "role": "target" if name == "y" else "feature",
+                "unit": "",
+            }
+            for name in ("x", "y")
+        ],
+        "labels": {},
+    }
+    provenance = {
+        "sha256": hashlib.sha256(source).hexdigest(),
+        "cleaning_revision": 1,
+        "split_revision": 1,
+        "split_report": split_report,
+        "license": None,
+    }
+    return {
+        "identifier": "00000000-0000-0000-0000-000000000001",
+        "parameters": {
+            "separator": ",",
+            "cleaning": cleaning.model_dump(),
+            "split": plan.model_dump(),
+        },
+        "provenance": provenance,
+        "annotation": annotation,
+        "annotation_version": 1,
+        "assets": assets,
+        "limit": 100000,
+    }
+
+
+def test_validated_bundle_and_standalone_reproduction(tmp_path, monkeypatch):
+    import requests
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("A validação local não pode usar a rede")
+
+    monkeypatch.setattr(requests.sessions.Session, "request", no_network)
+    args = example()
+    content, validation = build_package(**args)
+    assert validation["static_valid"] and validation["dynamic_valid"]
+    assert validation["csv_interpretation"]["lossless_value_roundtrip"] is False
+    assert "record counts" in validation["validation_scope"]
+    assert validation["records_read"] == {"train": 21, "validation": 4, "test": 5}
+    assert build_package(**args)[0] == content
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        assert all(not n.startswith("/") and ".." not in n.split("/") for n in archive.namelist())
+        assert archive.read("original.csv") == args["assets"]["original"]
+        assert "license" not in json.loads(archive.read("croissant.json"))
+        assert "desconhecida" in archive.read("LICENSE_SOURCE.txt").decode()
+        archive.extractall(tmp_path)
+    result = subprocess.run(
+        [sys.executable, str(tmp_path / "reproduce.py")], capture_output=True, text=True, timeout=15
+    )
+    assert result.returncode == 0, result.stderr
+    for name in ("cleaned", "train", "validation", "test"):
+        assert (tmp_path / "reproduced" / (name + ".csv")).read_bytes() == args["assets"][name]
+    (tmp_path / "original.csv").write_bytes(b"alterado")
+    assert (
+        subprocess.run(
+            [sys.executable, str(tmp_path / "reproduce.py")], capture_output=True, timeout=15
+        ).returncode
+        != 0
+    )
+
+
+def test_invalid_declared_type_is_rejected_before_claiming_validation():
+    args = example()
+    args["annotation"]["fields"][0]["datatype"] = "boolean"
+    with pytest.raises(HTTPException) as error:
+        validate_values(args["assets"], args["annotation"]["fields"])
+    assert error.value.status_code == 422
+
+
+async def test_export_private_versioned_and_original_preserved(collection_app):
+    args = example()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+    ) as client:
+        headers = {"X-ADS-Request": "1"}
+        created = await client.post(
+            "/api/preparations?name=export.csv&rights_confirmed=true",
+            content=args["assets"]["original"],
+            headers=headers,
+        )
+        path = f"/api/preparations/{created.json()['id']}"
+        plan = args["parameters"]["cleaning"]
+        preview = (await client.post(path + "/cleaning/preview", json=plan, headers=headers)).json()
+        assert (
+            await client.post(
+                path + "/cleaning/confirm",
+                json={
+                    "plan": plan,
+                    "expected_sha256": preview["report"]["result_sha256"],
+                    "expected_revision": 0,
+                },
+                headers=headers,
+            )
+        ).status_code == 200
+        assert (
+            await client.post(path + "/split", json=args["parameters"]["split"], headers=headers)
+        ).status_code == 200
+        assert (
+            await client.put(
+                path + "/annotations",
+                json={"expected_version": 0, "content": args["annotation"]},
+                headers=headers,
+            )
+        ).status_code == 200
+        request = {
+            "expected_cleaning_revision": 1,
+            "expected_split_revision": 1,
+            "expected_annotation_version": 1,
+        }
+        result = await client.post(path + "/export", json=request, headers=headers)
+        assert result.status_code == 200, result.text if result.status_code != 200 else ""
+        assert result.headers["X-ADS-Croissant-Validated"] == "1"
+        assert result.headers["Cache-Control"] == "private, no-store"
+        with zipfile.ZipFile(io.BytesIO(result.content)) as archive:
+            assert archive.read("original.csv") == args["assets"]["original"]
+        reclean = await client.post(
+            path + "/cleaning/confirm",
+            json={
+                "plan": plan,
+                "expected_sha256": preview["report"]["result_sha256"],
+                "expected_revision": 1,
+            },
+            headers=headers,
+        )
+        assert reclean.status_code == 200
+        new_split = {**args["parameters"]["split"], "expected_cleaning_revision": 2}
+        assert (
+            await client.post(path + "/split", json=new_split, headers=headers)
+        ).status_code == 200
+        request["expected_cleaning_revision"] = 2
+        assert (
+            await client.post(path + "/export", json=request, headers=headers)
+        ).status_code == 422
+        request["expected_annotation_version"] = 2
+        assert (
+            await client.post(path + "/export", json=request, headers=headers)
+        ).status_code == 409
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+        ) as other:
+            assert (
+                await other.post(path + "/export", json=request, headers=headers)
+            ).status_code == 404

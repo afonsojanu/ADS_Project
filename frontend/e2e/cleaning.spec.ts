@@ -27,8 +27,10 @@ test("previews cleaning and restores confirmed configuration", async ({
   await expect(cleaning).toContainText("4 → 2 linhas");
   await expect(cleaning).toContainText("Nenhuma alteração foi guardada ainda.");
   await cleaning.getByRole("button", { name: "Confirmar limpeza" }).click();
+  await expect(cleaning).toHaveCount(1);
   await expect(cleaning).toContainText("Limpeza guardada: 4 → 2 linhas");
   await page.reload();
+  await expect(cleaning).toHaveCount(1);
   await expect(cleaning).toContainText("Limpeza guardada: 4 → 2 linhas");
   await expect(
     cleaning.getByRole("checkbox", { name: "id", exact: true }),

@@ -22,6 +22,7 @@ from ads.connectors.routes import router as source_router
 from ads.database import create_engine
 from ads.discovery import Discovery
 from ads.discovery import router as discovery_router
+from ads.exports import router as exports_router
 from ads.preparations import cleanup_loop
 from ads.preparations import router as preparations_router
 
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dataset_router)
     app.include_router(preparations_router)
     app.include_router(annotations_router)
+    app.include_router(exports_router)
 
     @app.exception_handler(SourceError)
     async def source_error(request: Request, exc: SourceError):
