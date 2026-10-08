@@ -1,0 +1,23 @@
+{
+  "python": "3.12.15",
+  "platform": "Linux-6.12.65-linuxkit-aarch64-with-glibc2.41",
+  "limits": {
+    "cpus": 2,
+    "memory_bytes": 4294967296
+  },
+  "fixture": {
+    "kind": "synthetic text CSV",
+    "bytes": 20971520,
+    "sha256": "62ea41cc6de1eaaa51cdd93535488a1944d5920700d7a76dcbe7bfa2396b90e6",
+    "rows": 9532,
+    "columns": 100
+  },
+  "seconds": [
+    1.3728770420420915,
+    0.9989851259742863,
+    1.0397646669880487
+  ],
+  "peak_rss_kib": 246568,
+  "goal_seconds": 10,
+  "passed": true
+}

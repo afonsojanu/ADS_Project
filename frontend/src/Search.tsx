@@ -10,6 +10,7 @@ interface SourceStatus {
   has_next: boolean;
   cached: boolean;
   error: string | null;
+  retry_after_seconds?: number | null;
 }
 interface SearchResult {
   items: Dataset[];
@@ -291,7 +292,11 @@ export default function Search() {
                 >
                   <strong>{sourceName(status.source)}</strong>:{" "}
                   {status.error
-                    ? "não foi possível consultar esta fonte; os outros resultados continuam disponíveis."
+                    ? status.error === "SOURCE_RATE_LIMIT"
+                      ? `limite de pedidos atingido; aguarde ${status.retry_after_seconds ?? 60} segundos. Os outros resultados continuam disponíveis.`
+                      : status.error === "SOURCE_TIMEOUT"
+                        ? "a fonte excedeu o tempo de resposta; os outros resultados continuam disponíveis."
+                        : "não foi possível consultar esta fonte; os outros resultados continuam disponíveis."
                     : `${status.total_relation === "gte" ? "pelo menos " : ""}${status.total?.toLocaleString("pt-PT")} registos na fonte${status.cached ? " · consulta em cache (até 5 minutos)" : ""}`}
                 </p>
               ))}
