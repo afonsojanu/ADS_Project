@@ -10,7 +10,13 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ads.connectors.base import SourceDataset, SourceError, SourcePage
+from ads.connectors.base import (
+    DEFAULT_FILTERS,
+    SearchFilters,
+    SourceDataset,
+    SourceError,
+    SourcePage,
+)
 from ads.connectors.openaire import OpenAIREConnector
 from ads.connectors.zenodo import ZenodoConnector
 
@@ -108,8 +114,17 @@ class Discovery:
         self.cache: OrderedDict[tuple, tuple[float, float, SourcePage]] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Task] = {}
 
-    async def fetch(self, source: str, query: str, page: int, size: int):
+    async def fetch(
+        self,
+        source: str,
+        query: str,
+        page: int,
+        size: int,
+        filters: SearchFilters = DEFAULT_FILTERS,
+    ):
         key = (source, query, page, size)
+        if filters != SearchFilters():
+            key += (filters,)
         cached = self.cache.get(key)
         if cached and time.monotonic() - cached[0] < 300:
             self.cache.move_to_end(key)
@@ -123,9 +138,10 @@ class Discovery:
         return await asyncio.shield(self.inflight[key])
 
     async def load(self, key):
-        source, query, page, size = key
+        source, query, page, size = key[:4]
+        filters = key[4] if len(key) > 4 else SearchFilters()
         try:
-            result = await self.connectors[source].search(query, page, size)
+            result = await self.connectors[source].search(query, page, size, filters)
             fetched_at = time.time()
             self.cache[key] = (time.monotonic(), fetched_at, result)
             self.cache.move_to_end(key)
@@ -135,9 +151,16 @@ class Discovery:
         finally:
             self.inflight.pop(key, None)
 
-    async def search(self, query: str, page: int, size: int, sources: list[str]) -> SearchResult:
+    async def search(
+        self,
+        query: str,
+        page: int,
+        size: int,
+        sources: list[str],
+        filters: SearchFilters = DEFAULT_FILTERS,
+    ) -> SearchResult:
         responses = await asyncio.gather(
-            *(self.fetch(s, query, page, size) for s in sources), return_exceptions=True
+            *(self.fetch(s, query, page, size, filters) for s in sources), return_exceptions=True
         )
         statuses = []
         records = []
@@ -186,6 +209,11 @@ async def search(
     page: Annotated[int, Query(ge=1, le=10000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 12,
     source: Literal["all", "openaire", "zenodo"] = "all",
+    subject: Annotated[str, Query(max_length=200)] = "",
+    license: Annotated[str, Query(max_length=100, pattern=r"^[a-zA-Z0-9._-]*$")] = "",
+    access: Literal["", "open", "closed", "restricted", "embargoed"] = "",
+    format: Literal["", "csv", "tsv", "json", "parquet", "xlsx"] = "",
+    sort: Literal["relevance", "newest", "oldest"] = "relevance",
 ):
     if not q.strip():
         from fastapi import HTTPException
@@ -196,7 +224,18 @@ async def search(
 
         raise HTTPException(422, "Limite de paginação por fonte atingido.")
     sources = ["openaire", "zenodo"] if source == "all" else [source]
-    result = await request.app.state.discovery.search(q.strip(), page, page_size, sources)
+    if source != "zenodo" and (license or format):
+        from fastapi import HTTPException
+
+        raise HTTPException(422, "Para filtrar licença específica ou formato, selecione Zenodo.")
+    filters = SearchFilters(
+        subject=subject.strip(),
+        license=license.strip().lower(),
+        access=access,
+        format=format,
+        sort=sort,
+    )
+    result = await request.app.state.discovery.search(q.strip(), page, page_size, sources, filters)
     if all(s.error for s in result.sources):
         return JSONResponse(
             status_code=503,
