@@ -8,6 +8,7 @@ import {
 } from "react";
 import Cleaning from "./Cleaning";
 import Split from "./Split";
+import Annotation from "./Annotation";
 import { type Source } from "./metadata";
 
 export interface Profile {
@@ -581,6 +582,11 @@ export default function Preparation() {
                 disabled={state.busy}
               />
             )}
+          <Annotation
+            key={`${state.current.id}-${state.current.provenance.cleaning_revision ?? 0}`}
+            current={state.current}
+            disabled={state.busy}
+          />
           {!confirm ? (
             <button
               className="secondary-action"

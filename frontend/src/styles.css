@@ -972,3 +972,20 @@ footer {
   display: block;
   margin-top: 18px;
 }
+
+.cleaning textarea {
+  display: block;
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.7rem;
+  font: inherit;
+  margin: 0.35rem 0 1rem;
+}
+.cleaning pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

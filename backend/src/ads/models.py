@@ -183,3 +183,13 @@ class PreparationAsset(Base):
     )
     kind: Mapped[str] = mapped_column(String(32), primary_key=True)
     content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class PreparationAnnotation(Base):
+    __tablename__ = "preparation_annotations"
+    preparation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("preparations.id", ondelete="CASCADE"), primary_key=True
+    )
+    version: Mapped[int] = mapped_column(primary_key=True)
+    content: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
