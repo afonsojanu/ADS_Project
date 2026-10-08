@@ -1,0 +1,38 @@
+name: ads-project
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ads
+      POSTGRES_USER: ads
+      POSTGRES_PASSWORD: ${ADS_POSTGRES_PASSWORD:-ads_local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ads -d ads"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  backend:
+    build: ./backend
+    environment:
+      ADS_DATABASE_URL: postgresql+asyncpg://ads:${ADS_POSTGRES_PASSWORD:-ads_local}@db:5432/ads
+      ADS_ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    init: true
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5180:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres_data:

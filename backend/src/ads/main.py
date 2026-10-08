@@ -1,0 +1,99 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy import text
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from ads.config import Settings
+from ads.database import create_engine
+
+logger = logging.getLogger(__name__)
+
+
+class HealthResponse(BaseModel):
+    status: str
+    version: str
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.engine = create_engine(config)
+        app.state.settings = config
+        try:
+            yield
+        finally:
+            await app.state.engine.dispose()
+
+    app = FastAPI(
+        title="ADS_Project API",
+        description="Descoberta, comparação e preparação de datasets de ciência aberta.",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        request.state.request_id = str(uuid4())
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "code": f"HTTP_{exc.status_code}",
+                "message": str(exc.detail),
+                "request_id": request.state.request_id,
+            },
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "code": "VALIDATION_ERROR",
+                "message": "Os parâmetros enviados não são válidos.",
+                "request_id": request.state.request_id,
+                "details": [{"field": list(e["loc"]), "type": e["type"]} for e in exc.errors()],
+            },
+        )
+
+    @app.get("/api/health", response_model=HealthResponse, tags=["Estado"])
+    async def health():
+        return HealthResponse(status="ok", version=app.version)
+
+    @app.get("/api/ready", response_model=HealthResponse, tags=["Estado"])
+    async def ready():
+        async def check():
+            async with app.state.engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+
+        try:
+            await asyncio.wait_for(check(), timeout=3)
+        except Exception:
+            logger.warning("Base de dados indisponível na verificação de prontidão")
+            return JSONResponse(
+                status_code=503,
+                content={"status": "unavailable", "version": app.version},
+            )
+        return HealthResponse(status="ready", version=app.version)
+
+    return app
+
+
+app = create_app()
