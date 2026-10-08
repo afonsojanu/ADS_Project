@@ -53,6 +53,8 @@ As migrações são aplicadas automaticamente no arranque Docker. Para verificar
 
 Na pasta `frontend`: `npm run build` e `npm test`. Os testes de rotina não consultam serviços externos.
 
+Com a aplicação em execução, `npx playwright install chromium` e `npm run test:e2e` na pasta `frontend` verificam o arranque e a interface em computador e telemóvel. Ver [verificação e CI](docs/verificacao.md) para os comandos completos.
+
 ## Estado atual
 
 Disponíveis: documentação inicial de arquitetura, página de apresentação das fontes, API de saúde/prontidão e ambiente local. Pesquisa integrada, coleções, comparação, relações e preparação de datasets estão planeadas nas issues e ainda não são funcionalidades disponíveis nesta etapa.
