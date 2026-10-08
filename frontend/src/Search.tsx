@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
+import { SaveDataset } from "./Collections";
 
 interface SourceStatus {
   source: string;
@@ -372,6 +373,7 @@ export default function Search() {
                   </p>
                 )}
                 <div className="dataset-links">
+                  <SaveDataset dataset={item} />
                   {item.sources.map((ref) => {
                     const url = ref.landing_urls.map(safeLink).find(Boolean);
                     return url ? (

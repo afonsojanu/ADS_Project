@@ -27,3 +27,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial pe
 - [#16 — Filtros globais e ordenação](16-filtros-ordenacao.md)
 - [#17 — Ficha interna com proveniência](17-ficha-dataset.md)
 - [Visita guiada dos filtros e fichas](../visita-metadados.md)
+
+- [#19 — Seleção e coleções persistentes](19-colecoes-selecao.md)
+- [Visita guiada das coleções](../visita-colecoes.md)

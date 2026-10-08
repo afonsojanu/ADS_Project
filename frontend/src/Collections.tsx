@@ -1,0 +1,452 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
+import { type Dataset, sourceName } from "./metadata";
+import DatasetDetail from "./DatasetDetail";
+
+export interface Collection {
+  id: string;
+  name: string;
+  item_count: number;
+}
+export interface CollectionDetail extends Collection {
+  items: Dataset[];
+  metadata_scope: string;
+}
+
+export async function collectionRequest<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+      : AbortSignal.timeout(20000),
+    headers: { "Content-Type": "application/json", "X-ADS-Request": "1" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(
+      error.message ?? "Não foi possível guardar a alteração. Tente novamente.",
+    );
+  }
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+interface State {
+  collections: Collection[];
+  activeId: string;
+  detail: CollectionDetail | null;
+  busy: boolean;
+  error: string;
+  feedback: string;
+  setActiveId: (id: string) => void;
+  refresh: () => Promise<boolean>;
+  create: (name: string) => Promise<boolean>;
+  rename: (name: string) => Promise<boolean>;
+  remove: () => Promise<boolean>;
+  removeItem: (id: string) => Promise<boolean>;
+  save: (dataset: Dataset) => Promise<boolean>;
+}
+const Context = createContext<State | null>(null);
+export function useCollections() {
+  const value = useContext(Context);
+  if (!value) throw new Error("Collections provider missing");
+  return value;
+}
+
+export function CollectionsProvider({ children }: { children: ReactNode }) {
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [activeId, setActiveId] = useState(
+    () => localStorage.getItem("ads_collection") ?? "",
+  );
+  const [detail, setDetail] = useState<CollectionDetail | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const revision = useRef(0);
+  const mutation = useRef(0);
+  const changing = useRef(false);
+  const [reload, setReload] = useState(0);
+  async function refresh() {
+    const values = await collectionRequest<Collection[]>("/api/collections");
+    setCollections(values);
+    setReload((current) => current + 1);
+    setActiveId((current) =>
+      values.some((c) => c.id === current) ? current : (values[0]?.id ?? ""),
+    );
+  }
+  useEffect(() => {
+    const version = mutation.current;
+    let disposed = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    collectionRequest<Collection[]>(
+      "/api/collections",
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((values) => {
+        if (disposed || version !== mutation.current) return;
+        setCollections(values);
+        setActiveId((current) =>
+          values.some((c) => c.id === current)
+            ? current
+            : (values[0]?.id ?? ""),
+        );
+      })
+      .catch(() => {
+        if (!disposed && version === mutation.current)
+          setError(
+            "Não foi possível carregar as coleções. Pode tentar novamente.",
+          );
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      disposed = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => {
+    const version = ++revision.current;
+    localStorage.setItem("ads_collection", activeId);
+    setDetail(null);
+    if (!activeId) return;
+    const controller = new AbortController();
+    let disposed = false;
+    const timer = setTimeout(() => controller.abort(), 10000);
+    collectionRequest<CollectionDetail>(
+      `/api/collections/${activeId}`,
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((value) => {
+        if (!disposed && version === revision.current) setDetail(value);
+      })
+      .catch(() => {
+        if (!disposed && version === revision.current)
+          setError("Não foi possível abrir esta coleção.");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      disposed = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [activeId, reload]);
+  async function change(action: () => Promise<void>) {
+    if (changing.current) return false;
+    changing.current = true;
+    ++mutation.current;
+    ++revision.current;
+    setBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      await action();
+      return true;
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível guardar a alteração.",
+      );
+      return false;
+    } finally {
+      changing.current = false;
+      setBusy(false);
+    }
+  }
+  function update(value: Collection) {
+    setCollections((current) =>
+      current.map((c) => (c.id === value.id ? value : c)),
+    );
+  }
+  return (
+    <Context.Provider
+      value={{
+        collections,
+        activeId,
+        detail,
+        busy,
+        error,
+        feedback,
+        setActiveId,
+        refresh: () =>
+          change(async () => {
+            await refresh();
+            setFeedback("Coleções atualizadas.");
+          }),
+        create: (name) =>
+          change(async () => {
+            const value = await collectionRequest<Collection>(
+              "/api/collections",
+              "POST",
+              { name },
+            );
+            setCollections((current) => [...current, value]);
+            setActiveId(value.id);
+            setFeedback("Coleção criada.");
+          }),
+        rename: (name) =>
+          change(async () => {
+            const value = await collectionRequest<Collection>(
+              `/api/collections/${activeId}`,
+              "PATCH",
+              { name },
+            );
+            update(value);
+            setDetail((current) => (current ? { ...current, ...value } : null));
+            setFeedback("Nome atualizado.");
+          }),
+        remove: () =>
+          change(async () => {
+            await collectionRequest(`/api/collections/${activeId}`, "DELETE");
+            setDetail(null);
+            await refresh();
+            setFeedback("Coleção eliminada.");
+          }),
+        removeItem: (id) =>
+          change(async () => {
+            await collectionRequest(
+              `/api/collections/${activeId}/items/${id}`,
+              "DELETE",
+            );
+            const value = await collectionRequest<CollectionDetail>(
+              `/api/collections/${activeId}`,
+            );
+            setDetail(value);
+            update(value);
+            setFeedback("Dataset retirado da coleção.");
+          }),
+        save: (dataset) =>
+          change(async () => {
+            let saved = 0;
+            for (const ref of dataset.sources) {
+              try {
+                const value = await collectionRequest<CollectionDetail>(
+                  `/api/collections/${activeId}/items`,
+                  "POST",
+                  { source: ref.source, external_id: ref.external_id },
+                );
+                setDetail(value);
+                update(value);
+                saved++;
+              } catch (reason) {
+                if (saved)
+                  throw new Error(
+                    "Dataset guardado, mas não foi possível guardar todas as referências. Pode tentar novamente.",
+                  );
+                throw reason;
+              }
+            }
+            setFeedback("Dataset guardado na coleção.");
+          }),
+      }}
+    >
+      {children}
+    </Context.Provider>
+  );
+}
+
+export function SaveDataset({ dataset }: { dataset: Dataset }) {
+  const state = useCollections();
+  const active = state.collections.find((c) => c.id === state.activeId);
+  return active ? (
+    <button disabled={state.busy} onClick={() => state.save(dataset)}>
+      Guardar em {active.name}
+      <span className="sr-only">: {dataset.title ?? dataset.id}</span>
+    </button>
+  ) : (
+    <a href="#colecoes">Criar uma coleção para guardar este dataset</a>
+  );
+}
+
+export default function Collections() {
+  const state = useCollections();
+  const [name, setName] = useState("");
+  const [rename, setRename] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [selected, setSelected] = useState<Dataset | null>(null);
+  useEffect(() => {
+    setRename(
+      state.collections.find((c) => c.id === state.activeId)?.name ?? "",
+    );
+    setConfirm(false);
+    setSelected(null);
+  }, [state.activeId, state.collections]);
+  return (
+    <section
+      className="workspace"
+      id="colecoes"
+      aria-labelledby="collections-title"
+    >
+      <p className="eyebrow">AS SUAS ESCOLHAS</p>
+      <h2 id="collections-title">Coleções de datasets.</h2>
+      <p>
+        As coleções ficam guardadas para esta sessão no mesmo navegador. Guarde
+        opções durante a pesquisa e volte a consultá-las.
+      </p>
+      <p className="filter-note">
+        Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias.
+        Limpar cookies ou mudar de navegador não recupera estas coleções.
+      </p>
+      <form
+        className="search-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim())
+            state.create(name.trim()).then((success) => {
+              if (success) setName("");
+            });
+        }}
+      >
+        <label htmlFor="collection-name">Nova coleção</label>
+        <div>
+          <input
+            id="collection-name"
+            value={name}
+            required
+            maxLength={256}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Por exemplo, dados de clima"
+          />
+          <button disabled={state.busy}>Criar coleção</button>
+        </div>
+      </form>
+      {state.error && (
+        <div role="alert">
+          <p>{state.error}</p>
+          <button disabled={state.busy} onClick={() => state.refresh()}>
+            Tentar carregar coleções
+          </button>
+        </div>
+      )}
+      {state.feedback && <p role="status">{state.feedback}</p>}
+      {!state.collections.length && (
+        <p>Ainda não tem coleções. Crie uma para começar a guardar datasets.</p>
+      )}
+      {!!state.collections.length && (
+        <>
+          <label className="collection-choice" htmlFor="active-collection">
+            Coleção selecionada
+          </label>
+          <select
+            id="active-collection"
+            value={state.activeId}
+            disabled={state.busy}
+            onChange={(e) => state.setActiveId(e.target.value)}
+          >
+            {state.collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · {c.item_count} datasets
+              </option>
+            ))}
+          </select>
+          <form
+            className="search-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (rename.trim()) state.rename(rename.trim());
+            }}
+          >
+            <label htmlFor="rename-collection">Nome da coleção</label>
+            <div>
+              <input
+                id="rename-collection"
+                value={rename}
+                required
+                maxLength={256}
+                onChange={(e) => setRename(e.target.value)}
+              />
+              <button disabled={state.busy}>Renomear coleção</button>
+            </div>
+          </form>
+          {!confirm ? (
+            <button
+              className="secondary-action"
+              disabled={state.busy}
+              onClick={() => setConfirm(true)}
+            >
+              Eliminar coleção
+            </button>
+          ) : (
+            <div className="metadata-note">
+              <p>Eliminar esta coleção e retirar todos os seus itens?</p>
+              <button
+                disabled={state.busy}
+                onClick={() => {
+                  state.remove();
+                  setConfirm(false);
+                }}
+              >
+                Confirmar eliminação
+              </button>{" "}
+              <button onClick={() => setConfirm(false)}>Cancelar</button>
+            </div>
+          )}
+        </>
+      )}
+      {selected ? (
+        <DatasetDetail
+          dataset={selected}
+          refresh={false}
+          onClose={() => setSelected(null)}
+        />
+      ) : (
+        state.detail && (
+          <>
+            <p>{state.detail.metadata_scope}</p>
+            {!state.detail.items.length && (
+              <p>
+                Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
+                {state.detail.name}”.
+              </p>
+            )}
+            <div className="catalogue-grid">
+              {state.detail.items.map((item) => (
+                <article className="detail-card" key={item.id}>
+                  <h3>
+                    {item.title ??
+                      item.sources.find((s) => s.title)?.title ??
+                      "Título não disponibilizado"}
+                  </h3>
+                  <p>{item.doi ?? "DOI não disponibilizado"}</p>
+                  <p>
+                    {item.sources.map((s) => sourceName(s.source)).join(" · ")}
+                  </p>
+                  <div className="collection-actions">
+                    <button onClick={() => setSelected(item)}>
+                      Ver ficha guardada
+                      <span className="sr-only">: {item.title ?? item.id}</span>
+                    </button>
+                    <button
+                      disabled={state.busy}
+                      className="secondary-action"
+                      onClick={() => state.removeItem(item.id)}
+                    >
+                      Retirar dataset
+                      <span className="sr-only">: {item.title ?? item.id}</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )
+      )}
+    </section>
+  );
+}

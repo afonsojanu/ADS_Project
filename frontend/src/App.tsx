@@ -13,6 +13,7 @@ import {
 import { getHealth } from "./api";
 import Repositories from "./Repositories";
 import Search from "./Search";
+import Collections, { CollectionsProvider } from "./Collections";
 
 const sources = [
   {
@@ -65,7 +66,7 @@ export default function App() {
   }, []);
 
   return (
-    <>
+    <CollectionsProvider>
       <a className="skip-link" href="#conteudo">
         Saltar para o conteúdo
       </a>
@@ -79,6 +80,7 @@ export default function App() {
         <nav aria-label="Navegação principal">
           <a href="#pesquisa">Pesquisar datasets</a>
           <a href="#repositorios">Repositórios</a>
+          <a href="#colecoes">Coleções</a>
           <a href="#percurso">Como funciona</a>
           <a
             href="https://github.com/afonsojanu/ADS_Project"
@@ -177,6 +179,7 @@ export default function App() {
           </div>
         </section>
         <Search />
+        <Collections />
         <Repositories />
         <section className="journey" id="percurso">
           <div className="section-heading">
@@ -234,6 +237,6 @@ export default function App() {
         <p>Arquitetura e Desenho de Software · Ciência aberta</p>
         <span>Dados com contexto.</span>
       </footer>
-    </>
+    </CollectionsProvider>
   );
 }

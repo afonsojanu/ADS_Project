@@ -1,0 +1,12 @@
+{
+  "capturedAt": "2026-10-08T20:56:46.359Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Pesquisa e seleção reais Zenodo, PostgreSQL local; mobile emulado partilha explicitamente a sessão da demonstração.",
+  "selected": [
+    {
+      "source": "zenodo",
+      "id": "23077368",
+      "doi": "10.5281/zenodo.23077368"
+    }
+  ]
+}
