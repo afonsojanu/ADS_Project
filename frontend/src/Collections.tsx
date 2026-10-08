@@ -8,6 +8,7 @@ import {
 } from "react";
 import { type Dataset, sourceName } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
+import Comparison from "./Comparison";
 
 export interface Collection {
   id: string;
@@ -409,6 +410,7 @@ export default function Collections() {
         state.detail && (
           <>
             <p>{state.detail.metadata_scope}</p>
+            <Comparison key={state.activeId} items={state.detail.items} />
             {!state.detail.items.length && (
               <p>
                 Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}

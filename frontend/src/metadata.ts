@@ -12,6 +12,7 @@ export interface Source {
   subjects?: string[];
   distributions?: {
     name?: string | null;
+    format?: string | null;
     size_bytes?: number | null;
     checksum?: string | null;
     download_url?: string | null;
