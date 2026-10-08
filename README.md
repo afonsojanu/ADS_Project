@@ -10,3 +10,57 @@ Projeto da cadeira de Arquitetura e Desenho de Software.
 - [Kanban](https://github.com/users/afonsojanu/projects/1)
 
 O desenvolvimento é organizado por issue, com uma branch própria e commits que permitem consultar e recuperar cada etapa.
+
+## Executar com Docker
+
+Precisa de Docker com Compose. Na raiz do repositório:
+
+```sh
+docker compose up --build -d
+```
+
+Abrir [localhost:5180](http://localhost:5180). A API está acessível pelo mesmo endereço em `/api/health` e `/api/ready`. PostgreSQL fica na rede privada do projeto; os volumes são persistentes. Não usar `docker compose down -v` se quiser conservar os dados.
+
+O ambiente usa credenciais de desenvolvimento. Antes de publicar, definir uma palavra-passe própria em `.env`, configurar HTTPS e cumprir a revisão de acesso/segurança. Não é uma configuração pronta para exposição à Internet.
+
+## Desenvolver fora do Docker
+
+Python 3.12, [uv](https://docs.astral.sh/uv/) e Node.js 24 ou superior.
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml up -d db
+cd backend
+uv sync --locked
+uv run uvicorn ads.main:app --reload --host 127.0.0.1 --port 8010
+```
+
+Noutro terminal:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+A interface usa a porta 5180 e encaminha `/api` para a API na porta 8010. O exemplo de configuração está em `backend/.env.example`; os valores por defeito servem apenas para execução local. A documentação executável da API está em [localhost:8010/docs](http://localhost:8010/docs).
+
+## Verificações
+
+Na pasta `backend`: `uv run ruff check src tests`, `uv run ruff format --check src tests` e `uv run pytest`.
+
+Na pasta `frontend`: `npm run build` e `npm test`. Os testes de rotina não consultam serviços externos.
+
+## Estado atual
+
+Disponíveis: documentação inicial de arquitetura, página de apresentação das fontes, API de saúde/prontidão e ambiente local. Pesquisa integrada, coleções, comparação, relações e preparação de datasets estão planeadas nas issues e ainda não são funcionalidades disponíveis nesta etapa.
+
+## Documentação
+
+- [Âmbito e hipóteses](docs/ambito.md)
+- [Requisitos e aceitação](docs/requisitos.md)
+- [Planeamento e recuperação de versões](docs/planeamento.md)
+- [Arquitetura](docs/arquitetura/visao.md)
+- [Modelo de domínio](docs/arquitetura/dominio.md)
+- [Contratos e sequências](docs/arquitetura/contratos.md)
+- [Decisões e implantação](docs/arquitetura/decisoes.md)
+- [APIs e normas](docs/fontes.md)
