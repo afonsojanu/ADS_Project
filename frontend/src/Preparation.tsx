@@ -97,7 +97,12 @@ interface Candidate {
   license: string | null;
   title: string | null;
 }
+interface Limits {
+  max_upload_bytes: number;
+  temporary_retention_hours: number;
+}
 interface State {
+  limits: Limits;
   current: Prepared | null;
   values: Summary[];
   candidate: Candidate | null;
@@ -137,6 +142,10 @@ export async function preparationRequest<T>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 export function PreparationProvider({ children }: { children: ReactNode }) {
+  const [limits, setLimits] = useState<Limits>({
+    max_upload_bytes: 20 * 1024 * 1024,
+    temporary_retention_hours: 24,
+  });
   const [current, setCurrent] = useState<Prepared | null>(null);
   const [values, setValues] = useState<Summary[]>([]);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
@@ -162,6 +171,13 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const version = revision.current;
     const controller = new AbortController();
+    preparationRequest<Limits>("/api/preparation-limits", {
+      signal: controller.signal,
+    })
+      .then((value) => {
+        if (!controller.signal.aborted) setLimits(value);
+      })
+      .catch(() => {});
     preparationRequest<Summary[]>("/api/preparations", {
       signal: controller.signal,
     })
@@ -185,6 +201,29 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
       });
     return () => controller.abort();
   }, []);
+  useEffect(() => {
+    if (!current || current.status === "expired") return;
+    const deadline = new Date(current.expires_at).getTime();
+    const identifier = current.id;
+    const expire = () => {
+      setCurrent((value) => {
+        if (!value || value.id !== identifier) return value;
+        const provenance = { ...value.provenance };
+        for (const profile of ["profile", "cleaned_profile"] as const) {
+          if (provenance[profile])
+            provenance[profile] = { ...provenance[profile]!, sample: [] };
+        }
+        return { ...value, status: "expired", provenance };
+      });
+      setValues((items) =>
+        items.map((item) =>
+          item.id === identifier ? { ...item, status: "expired" } : item,
+        ),
+      );
+    };
+    const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [current?.id, current?.expires_at, current?.status]);
   async function change(action: () => Promise<void>) {
     if (changing.current) return;
     changing.current = true;
@@ -208,6 +247,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         current,
+        limits,
         values,
         candidate,
         busy,
@@ -229,8 +269,10 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
           ),
         local: (file, separator, license) =>
           change(async () => {
-            if (file.size > 20 * 1024 * 1024)
-              throw new Error("O ficheiro excede o limite de 20 MiB.");
+            if (file.size > limits.max_upload_bytes)
+              throw new Error(
+                "O ficheiro excede o limite configurado na aplicação.",
+              );
             const params = new URLSearchParams({
               name: file.name,
               separator,
@@ -343,13 +385,15 @@ export default function Preparation() {
       <h2 id="preparation-title">Inspecionar os dados.</h2>
       <p>
         Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O
-        original fica preservado durante 24 horas nesta sessão. A amostra
+        original fica preservado durante{" "}
+        {state.limits.temporary_retention_hours} horas nesta sessão. A amostra
         limita-se a 20 linhas e 160 caracteres por célula.
       </p>
       <p className="filter-note">
-        Limites: 20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células.
-        Cabeçalho obrigatório, nomes únicos e UTF-8, com ou sem BOM. Os tipos
-        são inferidos; ainda não se aplicam transformações.
+        Limites: {state.limits.max_upload_bytes / (1024 * 1024)} MiB, 50 000
+        linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes
+        únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se
+        aplicam transformações.
       </p>
       <form
         className="search-form preparation-form"

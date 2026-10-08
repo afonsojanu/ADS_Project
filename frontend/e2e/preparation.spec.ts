@@ -118,3 +118,35 @@ test("rejects empty CSV with a useful message and allows a corrected import", as
     .click();
   await expect(section.locator(".profile-result")).toHaveCount(0);
 });
+
+test("removes displayed samples and download actions at the preparation deadline", async ({
+  page,
+}) => {
+  await page.route("**/api/preparations?**", async (route) => {
+    const response = await route.fetch();
+    const value = await response.json();
+    value.expires_at = new Date(Date.now() + 3000).toISOString();
+    await route.fulfill({ response, json: value });
+  });
+  await page.goto("/");
+  const section = page.locator("#preparacao");
+  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "prazo.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await section
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(
+    section.getByRole("link", { name: "Descarregar original preservado" }),
+  ).toBeVisible();
+  await expect(
+    section.getByRole("link", { name: "Descarregar original preservado" }),
+  ).toHaveCount(0, { timeout: 10000 });
+  await expect(
+    section.locator("section[aria-labelledby='cleaning-title']"),
+  ).toHaveCount(0);
+  await expect(section).toContainText("expir");
+});

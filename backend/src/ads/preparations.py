@@ -19,6 +19,7 @@ from ads.csv_cleaning import CleaningConfirmation, CleaningPlan, clean_csv
 from ads.csv_profile import parse_csv, profile_csv
 from ads.csv_split import SplitPlan, split_csv
 from ads.models import AnonymousSession, Preparation, PreparationAsset
+from ads.processing import preparation_slot
 
 router = APIRouter(prefix="/api/preparations", tags=["Preparação de dados"])
 MAX_STORAGE = 512 * 1024 * 1024
@@ -255,7 +256,7 @@ async def import_local(
         )
     name = filename(name)
     limit = request.app.state.settings.max_upload_bytes
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         content = bytearray()
         try:
             async with asyncio.timeout(20):
@@ -293,7 +294,7 @@ async def import_zenodo(
     payload: RemoteSelection, request: Request, session: Session, owner_id: Owner
 ):
     name = filename(payload.filename)
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         record = await request.app.state.discovery.connectors["zenodo"].detail(
             int(payload.record_id)
         )
@@ -403,7 +404,7 @@ async def cleaning_result(identifier, plan, request, session, owner_id):
 async def preview_cleaning(
     identifier: UUID, plan: CleaningPlan, request: Request, session: Session, owner_id: Owner
 ):
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         value, _, report, _ = await cleaning_result(identifier, plan, request, session, owner_id)
         return {
             "plan": plan.model_dump(),
@@ -421,7 +422,7 @@ async def confirm_cleaning(
     session: Session,
     owner_id: Owner,
 ):
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         value, content, report, lineage = await cleaning_result(
             identifier, payload.plan, request, session, owner_id
         )
@@ -488,7 +489,7 @@ async def confirm_cleaning(
 async def prepare_split(
     identifier: UUID, payload: SplitPlan, request: Request, session: Session, owner_id: Owner
 ):
-    async with request.app.state.preparation_slots:
+    async with preparation_slot(request):
         value = await owned_preparation(identifier, session, owner_id, require_assets=True)
         original = await session.get(PreparationAsset, (identifier, "original"))
         cleaned = await session.get(PreparationAsset, (identifier, "cleaned"))

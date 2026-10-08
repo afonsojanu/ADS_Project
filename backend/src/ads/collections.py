@@ -37,21 +37,29 @@ async def owner(
     if token is None:
         if request.method in ("GET", "HEAD"):
             return ""
+        client = request.client.host if request.client else "local"
+        if not request.app.state.session_admission.allow(client):
+            raise HTTPException(
+                429,
+                "Demasiadas sessões novas. Reutilize a sessão atual ou tente mais tarde.",
+                headers={"Retry-After": "3600"},
+            )
+        await session.execute(text("SELECT pg_advisory_xact_lock(220019)"))
         expired = select(AnonymousSession.token_hash).where(AnonymousSession.expires_at <= now)
         await session.execute(delete(Collection).where(Collection.owner_id.in_(expired)))
         await session.execute(delete(AnonymousSession).where(AnonymousSession.expires_at <= now))
+        count = await session.scalar(select(func.count()).select_from(AnonymousSession))
+        if count >= request.app.state.settings.max_anonymous_sessions:
+            raise HTTPException(
+                503,
+                "O limite de sessões foi atingido. Tente mais tarde.",
+                headers={"Retry-After": "60"},
+            )
         token = secrets.token_urlsafe(32)
         identifier = hashlib.sha256(token.encode()).hexdigest()
         session.add(AnonymousSession(token_hash=identifier, expires_at=now + timedelta(days=30)))
         await session.commit()
-        response.set_cookie(
-            COOKIE,
-            token,
-            httponly=True,
-            samesite="strict",
-            max_age=2592000,
-            secure=request.app.state.settings.environment == "production",
-        )
+        request.state.new_session_token = token
     else:
         if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
             raise HTTPException(401, "A sessão não é válida. Abra novamente a aplicação.")

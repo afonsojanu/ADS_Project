@@ -162,23 +162,24 @@ async def save_annotation(
             func.coalesce(func.sum(func.octet_length(PreparationAnnotation.content.cast(Text))), 0)
         )
     )
-    if total + len(encoded) > 64 * 1024 * 1024:
+    saved_content = {
+        **content,
+        "annotation_origin": "user",
+        "preparation_revisions": {
+            "cleaning": value.provenance.get("cleaning_revision", 0),
+            "split": value.provenance.get("split_revision", 0),
+        },
+        "source_metadata": {
+            k: value.provenance.get(k) for k in ("origin", "doi", "license", "filename", "sha256")
+        },
+    }
+    stored_size = len(json.dumps(saved_content, ensure_ascii=False).encode())
+    if total + stored_size > 64 * 1024 * 1024:
         raise HTTPException(503, "O armazenamento de anotações atingiu o limite.")
     saved = PreparationAnnotation(
         preparation_id=identifier,
         version=version + 1,
-        content={
-            **content,
-            "annotation_origin": "user",
-            "preparation_revisions": {
-                "cleaning": value.provenance.get("cleaning_revision", 0),
-                "split": value.provenance.get("split_revision", 0),
-            },
-            "source_metadata": {
-                k: value.provenance.get(k)
-                for k in ("origin", "doi", "license", "filename", "sha256")
-            },
-        },
+        content=saved_content,
     )
     session.add(saved)
     await session.commit()
