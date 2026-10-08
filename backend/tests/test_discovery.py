@@ -1,4 +1,5 @@
 import asyncio
+import time
 from unittest.mock import AsyncMock
 
 import pytest
@@ -85,6 +86,6 @@ async def test_concurrent_requests_share_upstream_and_cache_expires():
     assert mock.await_count == 1
     key = ("zenodo", "test", 1, 12)
     _, timestamp, data = discovery.cache[key]
-    discovery.cache[key] = (0, timestamp, data)
+    discovery.cache[key] = (time.monotonic() - 301, timestamp, data)
     await discovery.fetch(*key)
     assert mock.await_count == 2
