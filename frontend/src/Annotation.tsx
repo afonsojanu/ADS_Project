@@ -298,7 +298,18 @@ export default function Annotation({
                 "boolean",
                 "unknown",
               ].map((t) => (
-                <option key={t}>{t}</option>
+                <option key={t} value={t}>
+                  {
+                    {
+                      text: "Texto",
+                      integer: "Inteiro",
+                      number: "Número",
+                      datetime: "Data e hora",
+                      boolean: "Verdadeiro/falso",
+                      unknown: "Desconhecido",
+                    }[t]
+                  }
+                </option>
               ))}
             </select>
             <label htmlFor={`field-${i}-role`}>Papel de {f.name}</label>
@@ -318,9 +329,18 @@ export default function Annotation({
               {["feature", "target", "identifier", "group", "time"].map((t) => (
                 <option
                   key={t}
+                  value={t}
                   disabled={t === "target" && f.name !== content.target}
                 >
-                  {t}
+                  {
+                    {
+                      feature: "Variável explicativa",
+                      target: "Alvo",
+                      identifier: "Identificador",
+                      group: "Grupo",
+                      time: "Tempo",
+                    }[t]
+                  }
                 </option>
               ))}
             </select>

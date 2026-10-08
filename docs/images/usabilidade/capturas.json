@@ -1,0 +1,75 @@
+{
+  "prepared": {
+    "id": "bceefa31-3398-4e11-bb50-b973ea179734",
+    "filename": "data.csv",
+    "sha256": "7b227b23f706b08531c54903c4e2c2a6ca6f00270c0d4cb2c6420aa8edfe41a8",
+    "size_bytes": 392118,
+    "profile": {
+      "row_count": 12474,
+      "column_count": 3,
+      "columns": [
+        {
+          "name": "reservoir",
+          "inferred_type": "text",
+          "missing": 0,
+          "distinct": 66,
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "name": "month_end",
+          "inferred_type": "text",
+          "missing": 0,
+          "distinct": 189,
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "name": "storage_ml",
+          "inferred_type": "number",
+          "missing": 120,
+          "distinct": 9929,
+          "minimum": 0,
+          "maximum": 3328216
+        }
+      ],
+      "duplicate_rows": 0,
+      "sample_cell_limit": 160,
+      "sample_truncated": false,
+      "sample_limit": 20,
+      "missing_policy": "Apenas campos vazios; espaços e tokens como NA são preservados.",
+      "type_scope": "Tipos inferidos do conteúdo; não são um schema validado da fonte."
+    },
+    "checksum_validation": "verified"
+  },
+  "capturedAt": "2026-10-08T22:56:29.363Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Importação real do CSV Zenodo e perfil PostgreSQL; sem respostas simuladas. Pixel 7 partilha explicitamente a sessão da demonstração.",
+  "query": "climate",
+  "filters": {
+    "source": "zenodo",
+    "access": "open",
+    "license": "cc-by-4.0",
+    "format": "csv"
+  },
+  "selected": [
+    {
+      "source": "zenodo",
+      "id": "23077368",
+      "doi": "10.5281/zenodo.23077368"
+    }
+  ],
+  "sources": [
+    {
+      "source": "zenodo",
+      "page": 1,
+      "total": 2640,
+      "total_relation": "eq",
+      "has_next": true,
+      "cached": false,
+      "fetched_at": 1791500183.5693128,
+      "error": null,
+      "retry_after_seconds": null
+    }
+  ]
+}

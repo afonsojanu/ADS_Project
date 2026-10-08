@@ -23,7 +23,10 @@ input {
 }
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 3px solid #b4793c;
   outline-offset: 5px;
 }
@@ -62,7 +65,7 @@ html {
 }
 .brand-light {
   font-weight: 500;
-  color: #6c7b72;
+  color: #647169;
 }
 .header nav {
   display: flex;
@@ -79,7 +82,7 @@ html {
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  color: #65776f;
+  color: #61726b;
   white-space: nowrap;
 }
 .service-status > span {
@@ -110,7 +113,7 @@ main {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.7px;
-  color: #697d6d;
+  color: #617364;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -135,13 +138,13 @@ h1 {
 }
 h1 em {
   font-style: normal;
-  color: #518264;
+  color: #4b785c;
 }
 .hero-description {
   max-width: 390px;
   font-size: 15px;
   line-height: 1.8;
-  color: #66776d;
+  color: #627269;
 }
 .primary-button {
   background: #174b40;
@@ -163,7 +166,7 @@ h1 em {
   gap: 7px;
   align-items: center;
   font-size: 11px;
-  color: #7b877d;
+  color: #646e66;
   margin-top: 20px;
 }
 .data-art {
@@ -240,7 +243,7 @@ h1 em {
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 1.7px;
-  color: #799379;
+  color: #5f735f;
 }
 .label-one {
   left: 17px;
@@ -262,7 +265,7 @@ h1 em {
   border-radius: 20px;
   padding: 10px 20px;
   font-size: 10px;
-  color: #788977;
+  color: #627061;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -293,7 +296,7 @@ h2 {
 .section-heading > p {
   font-size: 12px;
   line-height: 1.8;
-  color: #829080;
+  color: #667164;
 }
 .source-grid {
   display: grid;
@@ -335,13 +338,13 @@ h2 {
   background: #edf4f8;
 }
 .source-mark.re3data {
-  color: #987342;
+  color: #86663a;
   background: #f6f0e5;
   font-size: 13px;
 }
 .source-kind {
   font-size: 9px;
-  color: #81907f;
+  color: #657163;
   text-align: right;
 }
 h3 {
@@ -351,7 +354,7 @@ h3 {
   margin: 22px 0 8px;
 }
 .source-card p {
-  color: #768273;
+  color: #646e62;
   font-size: 12px;
   line-height: 1.9;
   min-height: 66px;
@@ -370,7 +373,7 @@ h3 {
 }
 .development-badge {
   border: 1px solid #dddcca;
-  color: #827853;
+  color: #786f4c;
   padding: 7px 12px;
   border-radius: 20px;
   font-size: 10px;
@@ -386,7 +389,7 @@ h3 {
   justify-content: space-between;
   border-top: 1px solid #d7e1d2;
   padding-top: 17px;
-  color: #719071;
+  color: #5c755c;
   font-family: Manrope, sans-serif;
   font-size: 11px;
 }
@@ -397,11 +400,11 @@ h3 {
 .step p {
   font-size: 12px;
   line-height: 1.8;
-  color: #7b8775;
+  color: #646e5f;
 }
 .implementation-note {
   font-size: 11px;
-  color: #7a8171;
+  color: #686e60;
   line-height: 1.7;
   margin-top: 25px;
   max-width: 760px;
@@ -415,7 +418,7 @@ footer {
   justify-content: space-between;
   gap: 15px;
   padding: 25px 48px;
-  color: #8b9483;
+  color: #686f62;
   font-size: 10px;
 }
 .footer-brand {
@@ -988,4 +991,36 @@ footer {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-width: 100%;
+}
+
+.cleaning fieldset {
+  min-width: 0;
+  border: 1px solid #dbe4d6;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.cleaning fieldset > label,
+.cleaning .metadata-note label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+.cleaning .metadata-note {
+  padding: 18px;
+  margin: 16px 0;
+  border: 1px solid #dbe4d6;
+  border-radius: 10px;
+}
+.cleaning .metadata-note h4 {
+  margin: 0 0 14px;
+}
+.cleaning fieldset select,
+.cleaning fieldset input:not([type="checkbox"]) {
+  width: 100%;
+}
+.cleaning textarea {
+  color: #263c34;
+  background: #fff;
+  border-color: #b7c9bd;
 }
