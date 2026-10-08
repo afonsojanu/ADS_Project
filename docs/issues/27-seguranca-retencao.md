@@ -2,7 +2,7 @@
 
 As respostas de coleções, preparações e datasets guardados têm `Cache-Control: private, no-store`, incluindo os erros. O cookie da sessão é HttpOnly, SameSite Strict e Secure no modo de produção. Uma primeira importação inválida já conserva a sessão criada, permitindo corrigir o ficheiro sem gerar sessões órfãs em cada tentativa.
 
-A criação de sessões é limitada a 20 por hora por endereço observado pelo backend e 1 000 sessões globais por defeito. O registo de admissão usa memória limitada e expira as entradas. A aplicação local usa um único processo; estes limites não constituem proteção distribuída para um serviço público. Atrás do Nginx local, o endereço é o do proxy e o limite é partilhado, adequado à demonstração. Sessões existentes continuam utilizáveis ao atingir o limite de admissão.
+A criação de sessões é limitada a 60 por hora por endereço observado pelo backend e 1 000 sessões globais por defeito. O registo de admissão usa memória limitada e expira as entradas. A aplicação local usa um único processo; estes limites não constituem proteção distribuída para um serviço público. Atrás do Nginx local, o endereço é o do proxy e o limite é partilhado, adequado à demonstração. Sessões existentes continuam utilizáveis ao atingir o limite de admissão.
 
 As operações de preparação usam duas posições de processamento e esperam no máximo cinco segundos por uma posição. Se ocupadas, devolvem 503 com Retry-After. Exceções e cancelamentos libertam a posição adquirida.
 

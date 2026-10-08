@@ -40,7 +40,7 @@ class SessionAdmission:
         if client not in self.attempts and len(self.attempts) >= 4096:
             return False
         queue = self.attempts.setdefault(client, deque())
-        if len(queue) >= 20:
+        if len(queue) >= 60:
             return False
         queue.append(now)
         return True
