@@ -14,7 +14,7 @@ test("abre a aplicação e liga às três fontes reais", async ({ page }) => {
   const zenodo = page.getByRole("link", { name: /Visitar a fonte.*Zenodo/ });
   await expect(zenodo).toHaveAttribute("href", "https://zenodo.org/");
   await expect(
-    page.getByText("Em desenvolvimento", { exact: true }),
+    page.getByText("Demonstração local", { exact: true }),
   ).toBeVisible();
   const width = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,

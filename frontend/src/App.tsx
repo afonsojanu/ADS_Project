@@ -195,7 +195,7 @@ export default function App() {
                 <p className="eyebrow">DA DESCOBERTA À PREPARAÇÃO</p>
                 <h2>Um percurso com contexto.</h2>
               </div>
-              <span className="development-badge">Em desenvolvimento</span>
+              <span className="development-badge">Demonstração local</span>
             </div>
             <div className="step-grid">
               {[
@@ -235,9 +235,8 @@ export default function App() {
               ))}
             </div>
             <p className="implementation-note">
-              Já pode pesquisar, selecionar, comparar metadados, seguir relações
-              declaradas e inspecionar CSVs. As transformações e a exportação
-              estão em desenvolvimento.
+              Pesquisa datasets, compara metadados e prepara CSVs com limpeza,
+              divisão, anotação e exportação documentada.
             </p>
           </section>
         </main>
