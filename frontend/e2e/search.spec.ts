@@ -144,3 +144,67 @@ test("filtros são enviados à fonte e mantidos ao mudar de página", async ({
   await page.getByRole("button", { name: "Limpar filtros" }).click();
   await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toHaveValue("");
 });
+
+test("ficha conserva origem, bloqueia links perigosos e recupera foco", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({ json: payload }),
+  );
+  await page.route("**/api/sources/zenodo/datasets/123", (route) =>
+    route.fulfill({
+      json: {
+        ...dataset.sources[0],
+        version: "v1",
+        license: null,
+        authors: ["Research team"],
+        subjects: ["Climate"],
+        description: "<p>Monthly observations</p>",
+        landing_urls: ["javascript:alert(1)", "https://zenodo.org/records/123"],
+        distributions: [
+          {
+            name: "restricted.csv",
+            access: "restricted",
+            download_url: "https://zenodo.org/private",
+            size_bytes: 100,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/#pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: /Ver ficha/ }).click();
+  await expect(page.getByText("Research team")).toBeVisible();
+  await expect(page.getByText("restricted.csv", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Sem ligação pública de ficheiro disponibilizada."),
+  ).toBeVisible();
+  await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Voltar aos resultados" }).click();
+  await expect(page.getByRole("button", { name: /Ver ficha/ })).toBeFocused();
+});
+
+test("falha na atualização da ficha conserva metadados da pesquisa", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({ json: payload }),
+  );
+  await page.route("**/api/sources/zenodo/datasets/123", (route) =>
+    route.fulfill({ status: 503, json: { code: "SOURCE_UNAVAILABLE" } }),
+  );
+  await page.goto("/#pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: /Ver ficha/ }).click();
+  await expect(
+    page.getByText(
+      /Nessas fontes são apresentados os metadados obtidos na pesquisa/,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Abrir registo original/ }),
+  ).toBeVisible();
+});

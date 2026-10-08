@@ -1,0 +1,31 @@
+{
+  "capturedAt": "2026-10-08T20:38:21.958Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Filtros globais e fichas reais Zenodo; sem respostas simuladas. Mobile emulado Pixel 7.",
+  "query": "climate",
+  "filters": {
+    "source": "zenodo",
+    "access": "open",
+    "license": "cc-by-4.0",
+    "format": "csv"
+  },
+  "selected": [
+    {
+      "source": "zenodo",
+      "id": "23077368",
+      "doi": "10.5281/zenodo.23077368"
+    }
+  ],
+  "sources": [
+    {
+      "source": "zenodo",
+      "page": 1,
+      "total": 2640,
+      "total_relation": "eq",
+      "has_next": true,
+      "cached": true,
+      "fetched_at": 1791491808.7958186,
+      "error": null
+    }
+  ]
+}

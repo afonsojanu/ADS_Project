@@ -748,3 +748,30 @@ footer {
   font-size: 14px;
   color: #52675c;
 }
+.dataset-detail > h3 {
+  font-size: clamp(24px, 4vw, 36px);
+  margin: 28px 0;
+  line-height: 1.3;
+}
+.dataset-detail .detail-card {
+  margin: 24px 0;
+}
+.dataset-detail h4 {
+  font-size: 21px;
+  margin: 20px 0;
+}
+.full-description {
+  white-space: pre-line;
+  line-height: 1.8;
+}
+.distribution-list {
+  list-style: none;
+  padding: 0;
+}
+.distribution-list li {
+  padding: 18px 0;
+  border-top: 1px solid #d9e2d5;
+}
+.distribution-list p {
+  margin: 8px 0;
+}

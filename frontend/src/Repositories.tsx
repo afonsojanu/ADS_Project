@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { safeLink } from "./metadata";
 
 interface Repository {
   id: string;
@@ -14,16 +15,6 @@ interface RepositoryPage {
   items: Repository[];
   total: number;
   has_next: boolean;
-}
-
-export function safeLink(value: string | null): string | undefined {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol) ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 export default function Repositories() {
