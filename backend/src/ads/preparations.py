@@ -1,0 +1,377 @@
+import asyncio
+import hashlib
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from urllib.parse import quote, urlsplit
+from uuid import UUID
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import delete, func, select, text
+from starlette.concurrency import run_in_threadpool
+
+from ads.collections import Owner, Session
+from ads.csv_profile import profile_csv
+from ads.models import AnonymousSession, Preparation, PreparationAsset
+
+router = APIRouter(prefix="/api/preparations", tags=["Preparação de dados"])
+MAX_STORAGE = 512 * 1024 * 1024
+
+
+def filename(value: str) -> str:
+    if (
+        not value
+        or len(value) > 256
+        or any(ord(c) < 32 for c in value)
+        or any(c in value for c in ("/", "\\"))
+        or value in (".", "..")
+        or not value.lower().endswith(".csv")
+    ):
+        raise HTTPException(422, "Escolha um ficheiro .csv com nome válido, sem caminhos.")
+    return value
+
+
+def download_url(value: str | None, record_id: str, name: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise HTTPException(
+            422, "A fonte não disponibiliza uma ligação pública para este ficheiro."
+        )
+    try:
+        parsed = urlsplit(value)
+        allowed = (
+            parsed.scheme == "https"
+            and parsed.hostname == "zenodo.org"
+            and parsed.port in (None, 443)
+            and "@" not in parsed.netloc
+            and not parsed.username
+            and not parsed.password
+            and not parsed.query
+            and not parsed.fragment
+        )
+    except ValueError as exc:
+        raise HTTPException(422, "A ligação do ficheiro é inválida.") from exc
+    encoded = quote(filename(name), safe="")
+    current = f"/api/records/{record_id}/files/{encoded}/content"
+    legacy = re.fullmatch(r"/api/files/([0-9a-fA-F-]{36})/" + re.escape(encoded), parsed.path)
+    if legacy:
+        try:
+            UUID(legacy[1])
+        except ValueError:
+            legacy = None
+    if not allowed or (parsed.path != current and not legacy):
+        raise HTTPException(
+            422, "A ligação não pertence a um endpoint de ficheiros Zenodo suportado."
+        )
+    return value
+
+
+def verify_checksum(content: bytes, expected: str | None) -> str:
+    if expected is None or expected == "":
+        return "not_available"
+    if not isinstance(expected, str):
+        raise HTTPException(502, "A fonte devolveu um checksum inválido.")
+    algorithm, _, digest = expected.partition(":")
+    lengths = {"md5": 32, "sha256": 64}
+    if algorithm not in lengths:
+        return "unsupported"
+    if not re.fullmatch(r"[0-9a-fA-F]{" + str(lengths[algorithm]) + r"}", digest):
+        raise HTTPException(502, "A fonte devolveu um checksum inválido.")
+    actual = hashlib.new(algorithm, content, usedforsecurity=False).hexdigest()
+    if actual != digest.lower():
+        raise HTTPException(422, "O conteúdo não coincide com o checksum declarado pela fonte.")
+    return "verified"
+
+
+async def expire_preparations(session: Session):
+    now = datetime.now(UTC)
+    valid_owners = select(AnonymousSession.token_hash).where(AnonymousSession.expires_at > now)
+    await session.execute(delete(Preparation).where(Preparation.owner_id.not_in(valid_owners)))
+    expired_ids = select(Preparation.id).where(Preparation.expires_at <= now)
+    await session.execute(
+        delete(PreparationAsset).where(PreparationAsset.preparation_id.in_(expired_ids))
+    )
+    values = (
+        await session.scalars(
+            select(Preparation).where(
+                Preparation.expires_at <= now, Preparation.status != "expired"
+            )
+        )
+    ).all()
+    for value in values:
+        value.status = "expired"
+        profile = value.provenance.get("profile", {})
+        value.provenance = {
+            **value.provenance,
+            "profile": {**profile, "sample": [], "sample_removed_on_expiry": True},
+        }
+        value.original_path = None
+        value.output_path = None
+    await session.commit()
+
+
+async def cleanup_loop(app):
+    while True:
+        from ads.database import session_factory
+
+        async with session_factory(app.state.engine)() as session:
+            try:
+                await expire_preparations(session)
+            except Exception:
+                await session.rollback()
+        await asyncio.sleep(900)
+
+
+async def owned_preparation(
+    identifier: UUID, session: Session, owner_id: str, require_assets: bool = False
+):
+    value = await session.scalar(
+        select(Preparation).where(Preparation.id == identifier, Preparation.owner_id == owner_id)
+    )
+    if value is None:
+        raise HTTPException(404, "Preparação não encontrada nesta sessão.")
+    if value.status == "expired" or (value.expires_at and value.expires_at <= datetime.now(UTC)):
+        await expire_preparations(session)
+        if require_assets:
+            raise HTTPException(
+                410, "Os ficheiros desta preparação expiraram. Importe novamente o original."
+            )
+    if value.status == "expired" and require_assets:
+        raise HTTPException(410, "Os ficheiros desta preparação expiraram.")
+    return value
+
+
+def describe(value: Preparation) -> dict:
+    return {
+        "id": str(value.id),
+        "status": value.status,
+        "created_at": value.created_at,
+        "expires_at": value.expires_at,
+        "provenance": value.provenance,
+        "parameters": value.parameters,
+    }
+
+
+async def store(
+    content: bytes,
+    name: str,
+    separator: str,
+    provenance: dict,
+    request: Request,
+    session: Session,
+    owner_id: str,
+):
+    profile = await run_in_threadpool(profile_csv, content, separator)
+    await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
+    await expire_preparations(session)
+    await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
+    if not await session.scalar(
+        select(AnonymousSession.token_hash).where(
+            AnonymousSession.token_hash == owner_id, AnonymousSession.expires_at > datetime.now(UTC)
+        )
+    ):
+        raise HTTPException(401, "A sessão expirou durante a importação.")
+    count = await session.scalar(
+        select(func.count())
+        .select_from(Preparation)
+        .where(Preparation.owner_id == owner_id, Preparation.status != "expired")
+    )
+    total = await session.scalar(
+        select(func.coalesce(func.sum(func.octet_length(PreparationAsset.content)), 0))
+    )
+    records = await session.scalar(select(func.count()).select_from(Preparation))
+    if records >= 5000:
+        raise HTTPException(503, "O limite de registos temporários foi atingido. Tente mais tarde.")
+    if count >= 10:
+        raise HTTPException(
+            409, "Esta sessão tem 10 preparações ativas. Elimine uma antes de importar."
+        )
+    if total + len(content) > MAX_STORAGE:
+        raise HTTPException(503, "O armazenamento temporário atingiu o limite. Tente mais tarde.")
+    provenance = {
+        **provenance,
+        "filename": name,
+        "size_bytes": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "profile": profile,
+        "rights_confirmation": "Confirmação declarada pelo utilizador; não é validação jurídica.",
+    }
+    value = Preparation(
+        owner_id=owner_id,
+        status="profiled",
+        provenance=provenance,
+        parameters={"separator": separator, "encoding": "utf-8-sig"},
+        expires_at=datetime.now(UTC)
+        + timedelta(hours=request.app.state.settings.temporary_retention_hours),
+    )
+    session.add(value)
+    await session.flush()
+    session.add(PreparationAsset(preparation_id=value.id, kind="original", content=content))
+    await session.commit()
+    return describe(value)
+
+
+@router.get("")
+async def list_preparations(session: Session, owner_id: Owner):
+    values = (
+        await session.scalars(
+            select(Preparation)
+            .where(
+                Preparation.owner_id == owner_id,
+            )
+            .order_by(Preparation.created_at.desc())
+        )
+    ).all()
+    return [
+        {
+            "id": str(value.id),
+            "status": value.status,
+            "filename": value.provenance.get("filename"),
+            "expires_at": value.expires_at,
+        }
+        for value in values
+    ]
+
+
+@router.post("", status_code=201)
+async def import_local(
+    request: Request,
+    session: Session,
+    owner_id: Owner,
+    name: str = Query(max_length=256),
+    separator: Literal[",", ";", "\t"] = ",",
+    rights_confirmed: bool = False,
+    license: str | None = Query(default=None, max_length=512),
+):
+    if not rights_confirmed:
+        raise HTTPException(
+            422, "Confirme que pode tratar este ficheiro e as suas condições de reutilização."
+        )
+    name = filename(name)
+    limit = request.app.state.settings.max_upload_bytes
+    async with request.app.state.preparation_slots:
+        content = bytearray()
+        try:
+            async with asyncio.timeout(20):
+                async for chunk in request.stream():
+                    if len(content) + len(chunk) > limit:
+                        raise HTTPException(413, "O ficheiro excede o limite de importação.")
+                    content.extend(chunk)
+        except TimeoutError as exc:
+            raise HTTPException(408, "A importação demorou demasiado tempo.") from exc
+        return await store(
+            bytes(content),
+            name,
+            separator,
+            {
+                "origin": "local_upload",
+                "license": license,
+                "license_scope": "Informação declarada pelo utilizador.",
+            },
+            request,
+            session,
+            owner_id,
+        )
+
+
+class RemoteSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    record_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    filename: str = Field(max_length=256)
+    separator: Literal[",", ";", "\t"] = ","
+    rights_confirmed: Literal[True]
+
+
+@router.post("/zenodo", status_code=201)
+async def import_zenodo(
+    payload: RemoteSelection, request: Request, session: Session, owner_id: Owner
+):
+    name = filename(payload.filename)
+    async with request.app.state.preparation_slots:
+        record = await request.app.state.discovery.connectors["zenodo"].detail(
+            int(payload.record_id)
+        )
+        if record.access != "open":
+            raise HTTPException(
+                403, "A aplicação só importa distribuições publicamente acessíveis."
+            )
+        distribution = next((d for d in record.distributions if d.get("name") == name), None)
+        if distribution is None:
+            raise HTTPException(404, "O ficheiro não consta do registo consultado.")
+        url = download_url(distribution.get("download_url"), payload.record_id, name)
+        limit = request.app.state.settings.max_upload_bytes
+        if isinstance(distribution.get("size_bytes"), int) and distribution["size_bytes"] > limit:
+            raise HTTPException(413, "O ficheiro da fonte excede o limite de importação.")
+        content = bytearray()
+        try:
+            async with asyncio.timeout(20):
+                async with request.app.state.upstream.stream(
+                    "GET", url, follow_redirects=False
+                ) as response:
+                    if response.status_code == 429:
+                        raise HTTPException(
+                            429, "O Zenodo atingiu o limite de pedidos. Tente mais tarde."
+                        )
+                    if response.is_redirect:
+                        raise HTTPException(
+                            422, "O download exige um redirecionamento não autorizado."
+                        )
+                    response.raise_for_status()
+                    async for chunk in response.aiter_bytes():
+                        if len(content) + len(chunk) > limit:
+                            raise HTTPException(
+                                413, "O ficheiro da fonte excede o limite de importação."
+                            )
+                        content.extend(chunk)
+        except (httpx.HTTPError, TimeoutError) as exc:
+            raise HTTPException(502, "Não foi possível importar o ficheiro da fonte.") from exc
+        checksum_state = verify_checksum(bytes(content), distribution.get("checksum"))
+        return await store(
+            bytes(content),
+            name,
+            payload.separator,
+            {
+                "origin": "zenodo",
+                "source_id": record.external_id,
+                "doi": record.doi,
+                "license": record.license,
+                "source_metadata": record.raw,
+                "source_checksum": distribution.get("checksum"),
+                "checksum_validation": checksum_state,
+                "download_url": url,
+            },
+            request,
+            session,
+            owner_id,
+        )
+
+
+@router.get("/{identifier}")
+async def detail_preparation(identifier: UUID, session: Session, owner_id: Owner):
+    return describe(await owned_preparation(identifier, session, owner_id))
+
+
+@router.get("/{identifier}/original")
+async def original_file(identifier: UUID, session: Session, owner_id: Owner):
+    value = await owned_preparation(identifier, session, owner_id, require_assets=True)
+    asset = await session.get(PreparationAsset, (identifier, "original"))
+    if asset is None:
+        raise HTTPException(410, "O original já não está disponível.")
+    name = quote(value.provenance["filename"], safe="")
+    return Response(
+        asset.content,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{name}",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.delete("/{identifier}", status_code=204)
+async def delete_preparation(identifier: UUID, session: Session, owner_id: Owner):
+    value = await owned_preparation(identifier, session, owner_id)
+    await session.delete(value)
+    await session.commit()
+    return Response(status_code=204)

@@ -19,7 +19,8 @@ flowchart LR
   B[Navegador] --> W[React / TypeScript]
   W -->|HTTP JSON /api| API[FastAPI]
   API --> DB[(PostgreSQL)]
-  API --> FS[(Volume privado de ficheiros)]
+  API --> FS[(Conteúdo privado BYTEA limitado)]
+  FS --> DB
   API -->|HTTPS| EXT[OpenAIRE / Zenodo / re3data]
 ```
 

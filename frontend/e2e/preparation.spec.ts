@@ -1,0 +1,120 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+const csv = "id,value,label\n1,2,A\n2,,B\n1,2,A\n";
+
+test("imports CSV, presents its profile and preserves the original privately across reload", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  const section = page.locator("#preparacao");
+  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "observacoes.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await expect(
+    section.getByRole("button", { name: "Importar e apresentar perfil" }),
+  ).toBeDisabled();
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await section
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(
+    section.getByRole("heading", {
+      name: "Perfil de observacoes.csv",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(section).toContainText(
+    "3 linhas · 3 colunas · 1 linhas duplicadas",
+  );
+  await expect(
+    section
+      .getByRole("region", { name: "Perfil das colunas" })
+      .getByRole("row", { name: /^value/ })
+      .getByRole("cell")
+      .nth(0),
+  ).toHaveText("Inteiro inferido");
+  const pending = page.waitForEvent("download");
+  await section
+    .getByRole("link", { name: "Descarregar original preservado" })
+    .click();
+  const download = await pending;
+  expect(await readFile((await download.path())!, "utf-8")).toBe(csv);
+  await page.reload();
+  await expect(
+    section.getByRole("heading", {
+      name: "Perfil de observacoes.csv",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto(new URL("/", page.url()).href);
+  await expect(otherPage.locator("#preparacao .profile-result")).toHaveCount(0);
+  await other.close();
+  await section
+    .getByRole("button", {
+      name: "Eliminar preparação e ficheiros",
+      exact: true,
+    })
+    .click();
+  await section
+    .getByRole("button", {
+      name: "Confirmar eliminação da preparação",
+      exact: true,
+    })
+    .click();
+  await expect(section.locator(".profile-result")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("rejects empty CSV with a useful message and allows a corrected import", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const section = page.locator("#preparacao");
+  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "vazio.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(""),
+  });
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await section
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(section.getByRole("alert")).toContainText("vazio");
+  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "corrigido.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await section
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(
+    section.getByRole("heading", {
+      name: "Perfil de corrigido.csv",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await section
+    .getByRole("button", {
+      name: "Eliminar preparação e ficheiros",
+      exact: true,
+    })
+    .click();
+  await section
+    .getByRole("button", {
+      name: "Confirmar eliminação da preparação",
+      exact: true,
+    })
+    .click();
+  await expect(section.locator(".profile-result")).toHaveCount(0);
+});

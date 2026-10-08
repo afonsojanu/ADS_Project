@@ -10,11 +10,13 @@ React oferece componentes para fichas, filtros e comparação; TypeScript ajuda 
 
 ## ADR 003 — PostgreSQL e migrações
 
-Precisamos de coleções relacionais, proveniência e campos heterogéneos. PostgreSQL combina restrições com JSONB. Alternativas: SQLite para demonstração ou armazenamento documental. Optamos por PostgreSQL desde o início para evitar duas semânticas de banco de dados. Alembic regista mudanças; dados temporários continuam fora da base.
+Precisamos de coleções relacionais, proveniência e campos heterogéneos. PostgreSQL combina restrições com JSONB. Alternativas: SQLite para demonstração ou armazenamento documental. Optamos por PostgreSQL desde o início para evitar duas semânticas de banco de dados. Alembic regista mudanças; a issue #22 acrescenta conteúdo temporário limitado em BYTEA, separado dos metadados.
 
 ## ADR 004 — Original imutável e preparação reproduzível
 
-Guardar ficheiros num volume privado com IDs gerados pelo servidor. Alternativa: guardar ficheiros no banco ou num bucket externo. Volume local chega para a demonstração, mas não resolve escalabilidade nem backup remoto. Nunca confiar no nome enviado pelo utilizador. Registar parâmetros e semente; limpar temporários expirados; preservar proveniência mesmo após expiração.
+Adotado na issue #22: conteúdo temporário em PostgreSQL BYTEA, numa tabela privada separada, com IDs gerados pelo servidor. O limite por ficheiro é 20 MiB e o conjunto tem quota de 512 MiB. A decisão substitui o volume privado planeado: para estes limites simplifica transações, isolamento e eliminação, e evita construir caminhos com nomes enviados pelo utilizador. Implica mais carga/backup na base; ficheiros maiores exigirão uma decisão própria de armazenamento externo.
+
+O original é imutável. Registar parâmetros e semente; eliminar conteúdo e amostras ao expirar, preservando operações, checksums e proveniência até a sessão expirar. O detalhe expirado continua consultável, enquanto descarga e execução recebem 410. Ao expirar a sessão anónima, os seus registos de preparação são removidos pela limpeza. Não confiar no nome recebido como um caminho.
 
 ## ADR 005 — Acesso e conformidade
 
@@ -27,7 +29,8 @@ flowchart LR
   Browser[Navegador: localhost:5180] --> Web[Frontend: imagem Node para build / servidor HTTP]
   Web -->|proxy /api| Backend[Backend: porta interna 8000]
   Backend --> DB[(PostgreSQL: rede privada)]
-  Backend --> Files[(Volume privado)]
+  Backend --> Assets[(Conteúdo privado BYTEA, quota limitada)]
+  Assets --> DB
   Backend --> Internet[APIs externas HTTPS]
 ```
 

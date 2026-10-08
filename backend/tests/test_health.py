@@ -38,4 +38,4 @@ def test_openapi_describes_implemented_routes_only():
         assert "/api/ready" in paths
         assert "/api/datasets" in paths
         assert "/api/collections" in paths
-        assert "/api/preparations" not in paths
+        assert "/api/preparations" in paths

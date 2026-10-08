@@ -21,6 +21,8 @@ from ads.connectors.routes import router as source_router
 from ads.database import create_engine
 from ads.discovery import Discovery
 from ads.discovery import router as discovery_router
+from ads.preparations import cleanup_loop
+from ads.preparations import router as preparations_router
 
 logger = logging.getLogger(__name__)
 
@@ -45,9 +47,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.discovery = Discovery(
             app.state.upstream, token.get_secret_value() if token else None
         )
+        app.state.preparation_slots = asyncio.Semaphore(2)
+        cleanup = asyncio.create_task(cleanup_loop(app))
         try:
             yield
         finally:
+            cleanup.cancel()
+            await asyncio.gather(cleanup, return_exceptions=True)
             await app.state.discovery.close()
             await app.state.upstream.aclose()
             await app.state.engine.dispose()
@@ -64,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(discovery_router)
     app.include_router(collections_router)
     app.include_router(dataset_router)
+    app.include_router(preparations_router)
 
     @app.exception_handler(SourceError)
     async def source_error(request: Request, exc: SourceError):

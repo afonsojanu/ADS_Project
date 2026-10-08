@@ -17,7 +17,12 @@ Os endpoints abaixo são o contrato alvo. A documentação OpenAPI executável e
 | GET /api/collections/{id} | sessão | Coleção com snapshots dos datasets. |
 | POST /api/collections/{id}/items | source, external_id | Seleção idempotente; sem duplicados. |
 | DELETE /api/collections/{id}/items/{dataset_id} | sessão | 204. |
-| POST /api/preparations | multipart CSV ou distribuição validada | 201 com ID, estado e perfil; 413/422 para entradas inválidas. |
+| POST /api/preparations | corpo CSV limitado; name, separator, rights_confirmed, license opcional | 201 com ID, estado, perfil e proveniência; 413/422 para entradas inválidas. |
+| POST /api/preparations/zenodo | record_id, filename, separator, rights_confirmed | 201; apenas distribuição pública e endpoint Zenodo validado. |
+| GET /api/preparations | sessão | Lista de resumos, incluindo registos expirados. |
+| GET /api/preparations/{id} | sessão | Perfil/proveniência; estado expirado quando aplicável. |
+| GET /api/preparations/{id}/original | sessão | Original sem transformação; 410 após expiração. |
+| DELETE /api/preparations/{id} | sessão | 204, remove registo e conteúdo. |
 | POST /api/preparations/{id}/run | operações, tarefa, alvo, proporções, semente | Resultado ou estado consultável se execução assíncrona for necessária. |
 | PUT /api/datasets/{id}/annotation | dicionário, classes, autoria, origem | Anotação versionada e isolada. |
 | GET /api/preparations/{id}/export | sessão | Pacote autorizado, ou 410 se os ficheiros expiraram. |

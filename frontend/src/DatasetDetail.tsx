@@ -1,4 +1,5 @@
 import Relations from "./Relations";
+import { PrepareDistribution } from "./Preparation";
 import { useEffect, useRef, useState } from "react";
 import {
   type Dataset,
@@ -140,6 +141,7 @@ export default function DatasetDetail({
                         : "Tamanho não disponibilizado"}{" "}
                       · acesso: {file.access ?? "não disponibilizado"}
                     </p>
+                    <PrepareDistribution source={ref} name={file.name} />
                     {file.checksum && <p>Checksum: {file.checksum}</p>}
                     {file.access === "open" && safeLink(file.download_url) ? (
                       <a
