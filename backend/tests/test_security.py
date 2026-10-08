@@ -60,7 +60,7 @@ def test_new_session_admission_is_bounded_and_recovers(monkeypatch):
     clock = [10000.0]
     monkeypatch.setattr("ads.processing.monotonic", lambda: clock[0])
     admission = SessionAdmission()
-    assert all(admission.allow("local") for _ in range(20))
+    assert all(admission.allow("local") for _ in range(60))
     assert not admission.allow("local")
     clock[0] += 3601
     assert admission.allow("local")
