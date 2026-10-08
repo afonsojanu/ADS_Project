@@ -59,3 +59,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#30 — Demonstração Docker](30-demonstracao-docker.md)
 
 - [#31 — Documentação final](31-documentacao-final.md)
+
+- [#32 — Apresentação e entrega](32-apresentacao-entrega.md)

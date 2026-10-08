@@ -32,8 +32,10 @@
 
 ## Registo de execução
 
-Regressão integrada local: 101 testes da API/persistência passaram com PostgreSQL dedicado, cinco testes unitários da interface e 52 percursos de navegador passaram. Tipos, build e formatação passaram. Os avisos de descontinuação das bibliotecas são registados; não representam testes ignorados.
+Regressão integrada local: 102 testes da API/persistência passaram com PostgreSQL dedicado, cinco testes unitários da interface e 52 percursos de navegador passaram. Tipos, build e formatação passaram. Os avisos de descontinuação das bibliotecas são registados; não representam testes ignorados.
 
 Os testes de rotina usam fixtures e respostas controladas, sem consultar serviços externos. As visitas guiadas consultaram as fontes reais; não são a mesma execução do CI. O percurso completo novo importa, limpa, divide, anota, valida e descarrega pela interface, verifica original e recuperação após reload, em desktop/mobile. Axe verifica também os formulários com partições e anotações guardadas.
 
 Croissant valida estrutura e extração com contagens, sem garantir uma leitura CSV semanticamente idêntica em todos os leitores. A reprodução independente compara os bytes de cada resultado. DCAT é mapeamento RDF verificado, FAIR é orientação. A aplicação prepara datasets; não treina nem certifica modelos.
+
+Na versão 1.0.0, o ensaio integrado passou também com ativação/escrita por teclado até à exportação, em desktop/mobile. A escolha de ficheiro usa a API do teste do navegador.

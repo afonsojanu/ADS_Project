@@ -97,7 +97,7 @@ Croissant é validado com o SDK oficial e todas as linhas são lidas; a inferên
 
 ## Verificação final
 
-Regressão local: 101 testes API/persistência, cinco testes unitários da interface e 52 percursos desktop/mobile passaram. O ensaio Docker de checkout limpo confirmou saúde, migração, persistência e recuperação de backup numa base separada. [Detalhes](docs/rastreabilidade.md). A experiência por outro membro do grupo continua por validar; não foi registada como execução humana.
+Regressão local: 102 testes API/persistência, cinco testes unitários da interface e 52 percursos desktop/mobile passaram. O ensaio Docker de checkout limpo confirmou saúde, migração, persistência e recuperação de backup numa base separada. [Detalhes](docs/rastreabilidade.md). A experiência por outro membro do grupo continua por validar; não foi registada como execução humana.
 
 ## Visitas das etapas finais
 

@@ -1,0 +1,49 @@
+{
+  "prepared": {
+    "id": "8fb02b24-2a38-48eb-a70a-37739a82dc2f",
+    "filename": "victoria-water-storage.csv",
+    "sha256": "7b227b23f706b08531c54903c4e2c2a6ca6f00270c0d4cb2c6420aa8edfe41a8",
+    "size_bytes": 392118,
+    "profile": {
+      "columns": [
+        {
+          "name": "reservoir",
+          "maximum": null,
+          "minimum": null,
+          "missing": 0,
+          "distinct": 66,
+          "inferred_type": "text"
+        },
+        {
+          "name": "month_end",
+          "maximum": null,
+          "minimum": null,
+          "missing": 0,
+          "distinct": 189,
+          "inferred_type": "text"
+        },
+        {
+          "name": "storage_ml",
+          "maximum": 3328216,
+          "minimum": 0,
+          "missing": 120,
+          "distinct": 9929,
+          "inferred_type": "number"
+        }
+      ],
+      "row_count": 12474,
+      "type_scope": "Tipos inferidos do conteúdo; não são um schema validado da fonte.",
+      "column_count": 3,
+      "sample_limit": 20,
+      "duplicate_rows": 0,
+      "missing_policy": "Apenas campos vazios; espaços e tokens como NA são preservados.",
+      "sample_truncated": false,
+      "sample_cell_limit": 160
+    }
+  },
+  "capturedAt": "2026-10-08T23:15:02.702Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Importação local do CSV real conservado em demo, com proveniência e licença documentadas; não é uma consulta externa. Pixel 7 partilha explicitamente a sessão da demonstração.",
+  "external_requests": 0,
+  "source_record": "https://zenodo.org/records/23077368"
+}

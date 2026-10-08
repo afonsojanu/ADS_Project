@@ -54,7 +54,7 @@ As visitas guiadas contêm capturas reais da pesquisa, filtros, fichas, coleçõ
 
 ## Verificação e desempenho
 
-A regressão integrada local passou 101 testes de API/persistência, cinco testes unitários frontend e 52 percursos desktop/mobile. Tipos, formatação e build passaram. Os testes usam fixtures para não depender de APIs externas; as visitas e medições reais são registadas separadamente. Axe verificou contraste e regras WCAG nos estados observados; teclado, foco, IDs e overflow também foram testados. Isto não certifica acessibilidade integral.
+A regressão integrada local passou 102 testes de API/persistência, cinco testes unitários frontend e 52 percursos desktop/mobile. Tipos, formatação e build passaram. Os testes usam fixtures para não depender de APIs externas; as visitas e medições reais são registadas separadamente. Axe verificou contraste e regras WCAG nos estados observados; teclado, foco, IDs e overflow também foram testados. Isto não certifica acessibilidade integral.
 
 | Medição | Resultado | Meta |
 | --- | --- | --- |

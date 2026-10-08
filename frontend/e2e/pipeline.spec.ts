@@ -1,6 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+
+async function reach(page: Page, target: Locator) {
+  for (let i = 0; i < 240; i++) {
+    if (await target.evaluate((e) => e === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Controlo inacessível por teclado");
+}
+async function activate(page: Page, target: Locator) {
+  await reach(page, target);
+  await page.keyboard.press("Enter");
+}
 
 test("complete preparation through the interface retains originals and produces a validated bundle", async ({
   page,
@@ -14,29 +26,44 @@ test("complete preparation through the interface retains originals and produces 
     mimeType: "text/csv",
     buffer: Buffer.from(original),
   });
-  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await reach(page, section.getByRole("checkbox", { name: /Li as condições/ }));
+  await page.keyboard.press("Space");
   const imported = page.waitForResponse(
     (r) =>
       r.url().includes("/api/preparations?") && r.request().method() === "POST",
   );
-  await section
-    .getByRole("button", { name: "Importar e apresentar perfil" })
-    .click();
+  await activate(
+    page,
+    section.getByRole("button", { name: "Importar e apresentar perfil" }),
+  );
   const value = await (await imported).json();
   const cleaning = section.locator("section[aria-labelledby='cleaning-title']");
-  await cleaning
-    .getByRole("button", { name: "Pré-visualizar limpeza" })
-    .click();
+  await activate(
+    page,
+    cleaning.getByRole("button", { name: "Pré-visualizar limpeza" }),
+  );
   await expect(
     cleaning.getByRole("heading", { name: "Antes de confirmar" }),
   ).toBeVisible();
-  await cleaning.getByRole("button", { name: "Confirmar limpeza" }).click();
+  await activate(
+    page,
+    cleaning.getByRole("button", { name: "Confirmar limpeza" }),
+  );
   await expect(cleaning).toContainText("Limpeza guardada:");
   const split = section.locator("section[aria-labelledby='split-title']");
-  await split.getByLabel("Coluna alvo", { exact: true }).selectOption("y");
-  await split
-    .getByRole("button", { name: "Dividir e guardar partições" })
-    .click();
+  const target = split.getByLabel("Coluna alvo", { exact: true });
+  await reach(page, target);
+  await page.keyboard.press("x");
+  await page.keyboard.press("Tab");
+  await expect(target).toHaveValue("x");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("y");
+  await page.keyboard.press("Tab");
+  await expect(target).toHaveValue("y");
+  await activate(
+    page,
+    split.getByRole("button", { name: "Dividir e guardar partições" }),
+  );
   await expect(
     split.getByRole("heading", { name: "Partições guardadas" }),
   ).toBeVisible();
@@ -51,11 +78,15 @@ test("complete preparation through the interface retains originals and produces 
     "Possíveis enviesamentos": "Não representam uma população",
     "Significado de x": "Entrada de teste",
     "Significado de y": "Resposta de teste",
-  }))
-    await annotation.getByLabel(label, { exact: true }).fill(text);
-  await annotation
-    .getByRole("button", { name: "Guardar dicionário e contexto" })
-    .click();
+  })) {
+    await reach(page, annotation.getByLabel(label, { exact: true }));
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(text);
+  }
+  await activate(
+    page,
+    annotation.getByRole("button", { name: "Guardar dicionário e contexto" }),
+  );
   await expect(annotation).toContainText("Anotação guardada: versão 1.");
   const accessibility = await new AxeBuilder({ page })
     .include("#preparacao")
@@ -68,9 +99,10 @@ test("complete preparation through the interface retains originals and produces 
     })),
   ).toEqual([]);
   const pending = page.waitForEvent("download");
-  await section
-    .getByRole("button", { name: "Validar e descarregar pacote ZIP" })
-    .click();
+  await activate(
+    page,
+    section.getByRole("button", { name: "Validar e descarregar pacote ZIP" }),
+  );
   const download = await pending;
   const bytes = await readFile((await download.path())!);
   expect(bytes.subarray(0, 2).toString()).toBe("PK");
