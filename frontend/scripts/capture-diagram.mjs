@@ -18,12 +18,12 @@ try {
     })
     .waitFor();
   await page.locator(".diagram-panel").scrollIntoViewIfNeeded();
-  await page.screenshot({
+  await page.locator(".diagram-panel").screenshot({
     path: new URL("01-utilizacao.png", output).pathname,
   });
   await page.getByRole("tab", { name: "Como está construída" }).click();
   await page.locator(".diagram-panel").scrollIntoViewIfNeeded();
-  await page.screenshot({
+  await page.locator(".diagram-panel").screenshot({
     path: new URL("02-arquitetura.png", output).pathname,
   });
   await page.getByRole("button", { name: "Apresentar", exact: true }).click();

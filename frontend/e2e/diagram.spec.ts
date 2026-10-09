@@ -164,3 +164,37 @@ test("fluxo contínuo pode pausar e percurso automático avança sem alterar dad
   );
   await expect(particle).toBeHidden();
 });
+
+test("foco das ligações preserva seleção e arrastar o fundo desloca o mapa", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/diagrama");
+  await page.getByRole("button", { name: "Focar seleção" }).click();
+  const compare = page.getByRole("button", { name: /03 \/ DECIDIR Comparar/ });
+  await expect(compare).toHaveClass(/is-muted/);
+  await compare.click();
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+  await expect(compare).not.toHaveClass(/is-muted/);
+  await page.getByRole("button", { name: "Focar seleção" }).click();
+  await expect(page.locator(".diagram-edge.is-muted")).toHaveCount(0);
+  if (isMobile) return;
+  await page.getByRole("button", { name: "Repor zoom" }).click();
+  await page.getByRole("button", { name: "Aumentar zoom" }).click();
+  const map = page.getByRole("region", { name: /Mapa interativo/ });
+  await map.scrollIntoViewIfNeeded();
+  await map.evaluate((el) => {
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+  });
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + 220, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(() => map.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(50);
+  await expect(map).not.toHaveClass(/is-dragging/);
+  await expect(compare).toHaveAttribute("aria-pressed", "true");
+});

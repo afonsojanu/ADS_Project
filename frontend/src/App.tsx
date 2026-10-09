@@ -215,7 +215,7 @@ function Application() {
           Saltar para o conteúdo
         </a>
         <div
-          className="header-shell"
+          className={`header-shell ${path === "/diagrama" ? "diagram-page-header" : ""}`}
           ref={header}
           onKeyDown={(event) => {
             if (event.key === "Escape" && menu) {

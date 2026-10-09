@@ -7,7 +7,23 @@ import {
   Check,
   Download,
   Expand,
-  Layers3,
+  Search,
+  Bookmark,
+  GitCompareArrows,
+  FileSpreadsheet,
+  ListFilter,
+  Scissors,
+  BookOpen,
+  PackageCheck,
+  Monitor,
+  Server,
+  Workflow,
+  Globe2,
+  Database,
+  Cpu,
+  HardDrive,
+  Focus,
+  Move,
   Network,
   Play,
   Pause,
@@ -27,6 +43,65 @@ import { useNavigation } from "./Navigation";
 import "./diagram.css";
 const nodeWidth = 220,
   nodeHeight = 130;
+const symbols = {
+  discover: Search,
+  choose: Bookmark,
+  compare: GitCompareArrows,
+  import: FileSpreadsheet,
+  clean: ListFilter,
+  split: Scissors,
+  annotate: BookOpen,
+  export: PackageCheck,
+  browser: Monitor,
+  nginx: Server,
+  api: Workflow,
+  connectors: Globe2,
+  sources: Globe2,
+  cache: Cpu,
+  database: Database,
+  processing: FileSpreadsheet,
+  bundle: PackageCheck,
+};
+const captions: Record<string, string> = {
+  discover: "OpenAIRE · Zenodo",
+  choose: "Coleções da sessão",
+  compare: "Metadados e relações",
+  import: "Original e perfil",
+  clean: "Pré-visualizar e confirmar",
+  split: "Treino · validação · teste",
+  annotate: "Dicionário e proveniência",
+  export: "Dados + Croissant + DCAT",
+  browser: "React · TypeScript",
+  nginx: "Interface e proxy /api",
+  api: "FastAPI · sessões privadas",
+  connectors: "Adaptadores HTTP",
+  sources: "OpenAIRE · Zenodo · re3data",
+  cache: "Reutilização em memória",
+  database: "Registos · JSONB · BYTEA",
+  processing: "Perfil · limpeza · divisão",
+  bundle: "Revisões e checksums",
+};
+function roundedPath(points: [number, number][]) {
+  let d = `M${points[0].join(" ")}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      c = points[i + 1];
+    const lengthA = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      lengthB = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const radius = Math.min(16, lengthA / 2, lengthB / 2);
+    const before = [
+      b[0] + ((a[0] - b[0]) * radius) / lengthA,
+      b[1] + ((a[1] - b[1]) * radius) / lengthA,
+    ];
+    const after = [
+      b[0] + ((c[0] - b[0]) * radius) / lengthB,
+      b[1] + ((c[1] - b[1]) * radius) / lengthB,
+    ];
+    d += ` L${before.join(" ")} Q${b.join(" ")} ${after.join(" ")}`;
+  }
+  return d + ` L${points.at(-1)!.join(" ")}`;
+}
 function connection(edge: DiagramEdge, nodes: DiagramNode[]) {
   const a = nodes.find((n) => n.id === edge.from)!,
     b = nodes.find((n) => n.id === edge.to)!;
@@ -35,7 +110,7 @@ function connection(edge: DiagramEdge, nodes: DiagramNode[]) {
     const x1 = a.x + (forward ? nodeWidth : 0),
       x2 = b.x + (forward ? 0 : nodeWidth),
       y = a.y + 65;
-    return { d: `M${x1} ${y} H${x2}`, x: (x1 + x2) / 2, y: y - 12 };
+    return { d: `M${x1} ${y} H${x2}`, x: (x1 + x2) / 2, y: a.y - 14 };
   }
   if (a.x === b.x) {
     const y1 = a.y + nodeHeight,
@@ -44,14 +119,29 @@ function connection(edge: DiagramEdge, nodes: DiagramNode[]) {
     return { d: `M${x} ${y1} V${y2}`, x: x + 10, y: (y1 + y2) / 2 };
   }
   if (edge.from === "api" && edge.to === "database")
-    return { d: "M905 125 H942 V620 H475 V590", x: 820, y: 638 };
+    return {
+      d: roundedPath([
+        [905, 125],
+        [942, 125],
+        [942, 620],
+        [475, 620],
+        [475, 590],
+      ]),
+      x: 820,
+      y: 638,
+    };
   const x1 = a.x + 110,
     x2 = b.x + 110,
     y1 = a.y + nodeHeight,
     y2 = b.y,
     middle = (y1 + y2) / 2;
   return {
-    d: `M${x1} ${y1} V${middle} H${x2} V${y2}`,
+    d: roundedPath([
+      [x1, y1],
+      [x1, middle],
+      [x2, middle],
+      [x2, y2],
+    ]),
     x: (x1 + x2) / 2,
     y: middle - 10,
   };
@@ -102,19 +192,46 @@ export default function Diagram() {
     [motion, setMotion] = useState(
       () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
-    [autoPlay, setAutoPlay] = useState(false);
+    [autoPlay, setAutoPlay] = useState(false),
+    [focusMode, setFocusMode] = useState(false),
+    [dragging, setDragging] = useState(false);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
   const modal = useRef<HTMLDialogElement>(null),
     viewport = useRef<HTMLDivElement>(null);
   const { path } = useNavigation();
   const graph = diagrams[view],
     index = graph.nodes.findIndex((n) => n.id === selected),
     node = graph.nodes[index] ?? graph.nodes[0];
+  const connected = new Set([
+    selected,
+    ...graph.edges.flatMap((edge) =>
+      edge.from === selected
+        ? [edge.to]
+        : edge.to === selected
+          ? [edge.from]
+          : [],
+    ),
+  ]);
   const changeView = (next: View) => {
     setView(next);
     setSelected(diagrams[next].nodes[0].id);
     setGuided(false);
     setFeedback("");
   };
+  useEffect(() => {
+    const start = drag.current,
+      area = viewport.current;
+    if (start && area?.hasPointerCapture(start.id))
+      area.releasePointerCapture(start.id);
+    drag.current = null;
+    setDragging(false);
+  }, [view, present, path]);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
@@ -160,7 +277,13 @@ export default function Diagram() {
   useEffect(() => {
     const area = viewport.current;
     if (area && area.clientWidth >= 550)
-      setZoom(Math.min(1, (area.clientWidth - 24) / graph.width));
+      setZoom(
+        Math.min(
+          1,
+          (area.clientWidth - 24) / graph.width,
+          (area.clientHeight - 24) / graph.height,
+        ),
+      );
   }, [view, present, graph.width]);
   useEffect(() => {
     const area = viewport.current;
@@ -175,6 +298,7 @@ export default function Diagram() {
     <div
       className={`diagram-panel ${present ? "diagram-present" : ""}`}
       data-motion={motion && path === "/diagrama" ? "running" : "paused"}
+      data-focus={focusMode ? "on" : "off"}
     >
       <div className="diagram-panel-heading">
         <div>
@@ -268,6 +392,15 @@ export default function Diagram() {
             <span>Automático</span>
           </button>
           <button
+            aria-label="Focar seleção"
+            aria-pressed={focusMode}
+            onClick={() => setFocusMode(!focusMode)}
+            title="Destacar apenas as ligações da seleção"
+          >
+            <Focus size={17} />
+            <span>Focar</span>
+          </button>
+          <button
             aria-label="Diminuir zoom"
             disabled={zoom <= 0.3}
             onClick={() =>
@@ -291,8 +424,18 @@ export default function Diagram() {
           <button
             aria-label="Ajustar mapa"
             onClick={() => {
-              const width = viewport.current?.clientWidth ?? graph.width;
-              setZoom(Math.max(0.25, Math.min(1, (width - 24) / graph.width)));
+              const area = viewport.current;
+              if (area)
+                setZoom(
+                  Math.max(
+                    0.25,
+                    Math.min(
+                      1,
+                      (area.clientWidth - 24) / graph.width,
+                      (area.clientHeight - 24) / graph.height,
+                    ),
+                  ),
+                );
             }}
           >
             <Expand size={17} />
@@ -342,7 +485,47 @@ export default function Diagram() {
             </span>
           </div>
           <div
-            className="diagram-viewport"
+            className={`diagram-viewport ${dragging ? "is-dragging" : ""}`}
+            onPointerDown={(event) => {
+              if (
+                event.pointerType !== "mouse" ||
+                event.button !== 0 ||
+                (event.target as Element).closest("button,a")
+              )
+                return;
+              const area = event.currentTarget;
+              drag.current = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                left: area.scrollLeft,
+                top: area.scrollTop,
+              };
+              area.setPointerCapture(event.pointerId);
+              setDragging(true);
+            }}
+            onPointerMove={(event) => {
+              const start = drag.current;
+              if (!start || start.id !== event.pointerId) return;
+              event.currentTarget.scrollLeft =
+                start.left - (event.clientX - start.x);
+              event.currentTarget.scrollTop =
+                start.top - (event.clientY - start.y);
+            }}
+            onPointerUp={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId))
+                event.currentTarget.releasePointerCapture(event.pointerId);
+              drag.current = null;
+              setDragging(false);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
+            onLostPointerCapture={() => {
+              drag.current = null;
+              setDragging(false);
+            }}
             ref={viewport}
             tabIndex={0}
             role="region"
@@ -384,7 +567,7 @@ export default function Diagram() {
                     return (
                       <g
                         key={`${edge.from}-${edge.to}`}
-                        className={`diagram-edge ${active ? "diagram-edge-active" : ""}`}
+                        className={`diagram-edge ${active ? "diagram-edge-active" : ""} ${focusMode && !active ? "is-muted" : ""}`}
                       >
                         <path
                           d={line.d}
@@ -414,45 +597,62 @@ export default function Diagram() {
                     );
                   })}
                 </svg>
-                {graph.nodes.map((item, i) => (
-                  <button
-                    key={item.id}
-                    className={`diagram-node tone-${item.tone} ${selected === item.id ? "is-selected" : ""}`}
-                    style={{
-                      left: item.x,
-                      top: item.y,
-                      width: nodeWidth,
-                      height: nodeHeight,
-                    }}
-                    aria-pressed={selected === item.id}
-                    onClick={() => {
-                      setSelected(item.id);
-                      setAutoPlay(false);
-                      setFeedback("");
-                    }}
-                  >
-                    <span className="diagram-node-label">{item.label}</span>
-                    <strong>{item.title}</strong>
-                    <span className="diagram-node-bottom">
-                      <span>
-                        {view === "usage"
-                          ? `${String(i + 1).padStart(2, "0")} / 08`
-                          : "Ver responsabilidade"}
+                {graph.nodes.map((item, i) => {
+                  const Symbol =
+                    symbols[item.id as keyof typeof symbols] ?? HardDrive;
+                  return (
+                    <button
+                      key={item.id}
+                      className={`diagram-node tone-${item.tone} ${selected === item.id ? "is-selected" : ""} ${focusMode && !connected.has(item.id) ? "is-muted" : ""}`}
+                      style={{
+                        left: item.x,
+                        top: item.y,
+                        width: nodeWidth,
+                        height: nodeHeight,
+                      }}
+                      aria-pressed={selected === item.id}
+                      onClick={() => {
+                        setSelected(item.id);
+                        setAutoPlay(false);
+                        setFeedback("");
+                      }}
+                    >
+                      <span className="diagram-node-label">{item.label}</span>
+                      <span className="diagram-node-title">
+                        <Symbol
+                          size={23}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                        <strong>{item.title}</strong>
                       </span>
-                      {selected === item.id ? (
-                        <Check size={16} aria-hidden="true" />
-                      ) : (
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      )}
-                    </span>
-                  </button>
-                ))}
+                      <span className="diagram-node-caption">
+                        {captions[item.id]}
+                      </span>
+                      <span className="diagram-node-bottom">
+                        <span>
+                          {view === "usage"
+                            ? `${String(i + 1).padStart(2, "0")} / 08`
+                            : "Ver responsabilidade"}
+                        </span>
+                        {selected === item.id ? (
+                          <Check size={16} aria-hidden="true" />
+                        ) : (
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
           <p className="diagram-map-help">
-            Use o zoom ou desloque o mapa. As ligações mostram o percurso e as
-            responsabilidades; não representam tráfego em tempo real.
+            <span>
+              <Move size={13} aria-hidden="true" /> Arraste o fundo para
+              explorar · selecione um bloco para conhecer o contexto.
+            </span>
+            <span>Fluxo ilustrativo, sem tráfego em tempo real.</span>
           </p>
         </div>
         <aside
@@ -460,34 +660,38 @@ export default function Diagram() {
           aria-label="Detalhes da seleção"
           tabIndex={0}
         >
-          <p className="eyebrow">
-            {String(index + 1).padStart(2, "0")} /{" "}
-            {view === "usage" ? "ETAPA" : "COMPONENTE"}
-          </p>
-          <h3>{node.title}</h3>
-          <p>{node.description}</p>
+          <div className="diagram-inspector-intro">
+            <p className="eyebrow">
+              {String(index + 1).padStart(2, "0")} /{" "}
+              {view === "usage" ? "ETAPA" : "COMPONENTE"}
+            </p>
+            <h3>{node.title}</h3>
+            <p>{node.description}</p>
+          </div>
           <div className="diagram-outcome">
             <span>
               {view === "usage" ? "O QUE LEVA CONSIGO" : "RESPONSABILIDADE"}
             </span>
             <p>{node.outcome}</p>
           </div>
-          <ul>
-            {node.facts.map((fact) => (
-              <li key={fact}>{fact}</li>
-            ))}
-          </ul>
-          {node.href && (
-            <a
-              className="quiet-link"
-              href={node.href}
-              onClick={() => {
-                if (present) setPresent(false);
-              }}
-            >
-              Abrir esta área <ArrowRight size={16} aria-hidden="true" />
-            </a>
-          )}
+          <div className="diagram-inspector-facts">
+            <ul>
+              {node.facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+            {node.href && (
+              <a
+                className="quiet-link"
+                href={node.href}
+                onClick={() => {
+                  if (present) setPresent(false);
+                }}
+              >
+                Abrir esta área <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </aside>
       </div>
       <div className="diagram-guide">
@@ -544,14 +748,6 @@ export default function Diagram() {
       className="diagram-workspace"
       aria-label="Diagrama interativo da aplicação"
     >
-      <div className="diagram-intro-note">
-        <Layers3 size={24} aria-hidden="true" />
-        <p>
-          <strong>Uma aplicação, duas formas de a compreender.</strong> Explore
-          o percurso de utilização ou conheça as peças que o suportam. No modo
-          de apresentação, avance ao ritmo da sua explicação.
-        </p>
-      </div>
       {!present && panel}
       <dialog
         className="diagram-dialog"
