@@ -36,8 +36,10 @@ Os detalhes passam para baixo do mapa. O mapa mantém blocos legíveis e desloca
 
 ## Verificação
 
-Os seis novos testes do diagrama passaram em computador e telemóvel, incluindo a análise de acessibilidade. A primeira execução integrada teve 74 aprovações e duas falhas: acessibilidade do painel lateral (corrigida e validada) e uma diferença de três píxeis na reposição de scroll de um teste anterior de navegação, em investigação.
+Os seis novos testes do diagrama passaram em computador e telemóvel, incluindo a análise de acessibilidade. A primeira execução integrada teve 74 aprovações e duas falhas: acessibilidade do painel lateral (corrigida e validada) e uma diferença de três píxeis na reposição de scroll de um teste anterior de navegação, identificada após o regresso pelo histórico. Não foi alterada a tolerância desse teste.
 
 Build Docker e TypeScript; testes de interação das duas vistas, percurso, diálogo, foco, teclado, zoom e conteúdo do SVG; análise automática de acessibilidade nas duas vistas e na apresentação. Capturas reais e verificação de dez combinações de vista/largura entre 320 e 1440 píxeis em `docs/images/diagrama69/verificacao.json`.
 
 A aplicação prepara dados e pacotes; não treina modelos nem publica datasets. O diagrama é uma explicação da implementação, não uma descoberta automática do código. Não foi adicionado um serviço externo nem uma conta. Os ensaios com colegas continuam por realizar.
+
+A API e persistência e a interface/build passaram no CI do PR 70. O job Docker/navegador foi bloqueado pelo limite anónimo de downloads do Docker Hub (HTTP 429), antes de executar os testes; foi pedida uma repetição apenas desse job. A integração fica em revisão até existir confirmação.
