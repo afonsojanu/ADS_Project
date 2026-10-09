@@ -288,24 +288,124 @@ export function About() {
         </div>
         <SourceCards />
       </section>
-      <section className="journey" id="percurso">
-        <div className="section-heading">
+      <section
+        className="project-flow"
+        id="percurso"
+        aria-labelledby="project-flow-title"
+      >
+        <div className="project-flow-intro">
           <div>
-            <p className="eyebrow">DA DESCOBERTA À PREPARAÇÃO</p>
-            <h2>Um percurso com contexto.</h2>
+            <p className="eyebrow">COMO AS PEÇAS SE LIGAM</p>
+            <h2 id="project-flow-title">
+              Da primeira pergunta
+              <br />
+              aos dados preparados.
+            </h2>
+            <p>
+              Encontrar um dataset é só o começo. O projeto liga a descoberta às
+              decisões que tornam os dados úteis para o seu estudo.
+            </p>
+          </div>
+          <div className="project-flow-preview" aria-hidden="true">
+            <span>
+              <Database size={22} /> Fontes abertas
+            </span>
+            <i />
+            <span>
+              <GitCompareArrows size={22} /> As suas escolhas
+            </span>
+            <i />
+            <span>
+              <SlidersHorizontal size={22} /> Dados preparados
+            </span>
           </div>
         </div>
-        <div className="step-grid">
-          {steps.map(({ n, short, text, icon: Icon }) => (
-            <article className="step" key={n}>
-              <div className="step-number">
-                {n}
-                <Icon size={20} />
-              </div>
-              <h3>{short}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
+        <div className="project-flow-stages">
+          {[
+            {
+              n: "01",
+              title: "Descobrir com origem",
+              icon: Database,
+              input: "Uma pergunta de investigação",
+              text: "Pesquise no OpenAIRE e no Zenodo. Consulte os metadados, a licença e as versões antes de escolher.",
+              output: "Datasets identificados e fontes consultáveis",
+              href: "/pesquisa",
+              action: "Explorar a pesquisa",
+              tags: ["Pesquisa", "Filtros", "Metadados"],
+            },
+            {
+              n: "02",
+              title: "Escolher com critério",
+              icon: GitCompareArrows,
+              input: "Datasets que vale a pena avaliar",
+              text: "Reúna alternativas numa coleção. Compare o que as fontes descrevem e explore as relações documentadas entre os registos.",
+              output: "Uma seleção com diferenças à vista",
+              href: "/colecoes",
+              action: "Conhecer as coleções",
+              tags: ["Coleções", "Comparação", "Relações"],
+            },
+            {
+              n: "03",
+              title: "Preparar com registo",
+              icon: SlidersHorizontal,
+              input: "Um CSV e autorização para o tratar",
+              text: "Inspecione o perfil, confirme a limpeza e defina a divisão. Documente o dataset e exporte o pacote depois de o validar.",
+              output: "Dados, documentação e transformações registadas",
+              href: "/preparacao",
+              action: "Abrir a preparação",
+              tags: ["Perfil", "Treino e teste", "Exportação"],
+            },
+          ].map(
+            ({
+              n,
+              title,
+              icon: Icon,
+              input,
+              text,
+              output,
+              href,
+              action,
+              tags,
+            }) => (
+              <article className="project-flow-stage" key={n}>
+                <div className="project-flow-marker">
+                  <span>{n}</span>
+                  <Icon size={26} strokeWidth={1.5} aria-hidden="true" />
+                </div>
+                <div className="project-flow-body">
+                  <p className="project-flow-input">{input}</p>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                  <div className="workflow-tags">
+                    {tags.map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
+                  <a className="quiet-link" href={href}>
+                    {action} <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="project-flow-output">
+                  <span>O QUE LEVA CONSIGO</span>
+                  <p>
+                    <Check size={18} aria-hidden="true" />
+                    {output}
+                  </p>
+                </div>
+              </article>
+            ),
+          )}
+        </div>
+        <div className="project-flow-thread">
+          <Network size={21} aria-hidden="true" />
+          <div>
+            <strong>O contexto acompanha cada decisão.</strong>
+            <p>
+              Origem, licença e proveniência ficam acessíveis. Informação
+              ausente continua assinalada; as escolhas científicas pertencem ao
+              utilizador.
+            </p>
+          </div>
         </div>
       </section>
       <section className="standards-panel">
