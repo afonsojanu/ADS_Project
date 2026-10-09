@@ -1,0 +1,158 @@
+{
+  "capturedAt": "2026-10-09T18:13:51.971Z",
+  "baseURL": "http://127.0.0.1:5180",
+  "context": "Capturas da aplicação local real; sem simulação de respostas ou de resultados de pesquisa.",
+  "checks": [
+    {
+      "width": 320,
+      "path": "/",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "path": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "path": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "path": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "path": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "path": "/sobre",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "path": "/sobre",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "path": "/sobre",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "path": "/sobre",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "path": "/sobre",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

@@ -6,7 +6,7 @@ test("imports CSV, presents its profile and preserves the original privately acr
   page,
   browser,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "observacoes.csv",
@@ -51,7 +51,7 @@ test("imports CSV, presents its profile and preserves the original privately acr
   ).toBeVisible();
   const other = await browser.newContext();
   const otherPage = await other.newPage();
-  await otherPage.goto(new URL("/", page.url()).href);
+  await otherPage.goto(new URL("/preparacao", page.url()).href);
   await expect(otherPage.locator("#preparacao .profile-result")).toHaveCount(0);
   await other.close();
   await section
@@ -77,7 +77,7 @@ test("imports CSV, presents its profile and preserves the original privately acr
 test("rejects empty CSV with a useful message and allows a corrected import", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "vazio.csv",
@@ -128,7 +128,7 @@ test("removes displayed samples and download actions at the preparation deadline
     value.expires_at = new Date(Date.now() + 3000).toISOString();
     await route.fulfill({ response, json: value });
   });
-  await page.goto("/");
+  await page.goto("/preparacao");
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "prazo.csv",

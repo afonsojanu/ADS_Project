@@ -75,3 +75,7 @@ O grupo confirmou que ninguém tinha experimentado ainda a aplicação. O ensaio
 Código e branches por issue no repositório privado; README, manual, contratos executáveis, diagramas/ADRs, rastreabilidade, visitas e roteiro de apresentação. Os PDFs e o exemplo exportado ficam na pasta Downloads/ADS; o arquivo do código é gerado a partir da tag da demonstração na etapa de entrega. O guião inclui alternativa com CSV local para falhas de Internet.
 
 Referências: [OpenAIRE Graph](https://graph.openaire.eu/), [Zenodo](https://zenodo.org/records/23077368), [re3data](https://www.re3data.org/), [Croissant](https://docs.mlcommons.org/croissant/docs/croissant-spec.html), [DCAT 3](https://www.w3.org/TR/vocab-dcat-3/).
+
+## Evolução da interface após a primeira entrega
+
+A issue 59 separou o início das ferramentas de pesquisa, coleções, preparação e repositórios, e acrescentou uma página sobre o projeto. A navegação preserva os rascunhos e resultados durante a visita, com histórico e foco no destino. O mapa evoluiu para um globo ilustrativo com movimento que pode ser pausado. A regressão desta evolução passou 60 percursos desktop/mobile. A primeira entrega permanece identificada pela tag v1.0.0; as novas capturas e o manual estão na [visita guiada da interface](visita-experiencia.md).

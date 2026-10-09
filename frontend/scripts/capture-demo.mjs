@@ -25,7 +25,9 @@ try {
     externalRequests.push(route.request().url());
     return route.abort();
   });
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(new URL("/preparacao", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   const preparation = page.locator("#preparacao");
   await preparation
     .getByLabel("CSV local", { exact: true })
@@ -187,7 +189,9 @@ try {
   console.log("Pacote real guardado:", destination);
   const mobile = await browser.newContext({ ...devices["Pixel 7"] });
   const mobilePage = await mobile.newPage();
-  await mobilePage.goto(baseURL, { waitUntil: "networkidle" });
+  await mobilePage.goto(new URL("/preparacao", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await mobilePage.context().addCookies(await context.cookies());
   await mobilePage.reload({ waitUntil: "networkidle" });
   await mobilePage

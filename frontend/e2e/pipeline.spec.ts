@@ -17,7 +17,7 @@ async function activate(page: Page, target: Locator) {
 test("complete preparation through the interface retains originals and produces a validated bundle", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const original =
     "x,y\n" + Array.from({ length: 30 }, (_, i) => `${i},${i * 2}`).join("\n");
   const section = page.locator("#preparacao");

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 test("previews cleaning and restores confirmed configuration", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "limpeza.csv",

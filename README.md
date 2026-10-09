@@ -67,6 +67,12 @@ Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, a
 
 Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets` e `/api/sources/zenodo/datasets`. Usar `q`, `page` e `page_size` na pesquisa; acrescentar o identificador da fonte para a ficha. São consultas reais, sujeitas a timeout e quotas externas. Ver os registos das [issues #11](docs/issues/11-conector-openaire.md) e [#12](docs/issues/12-conector-zenodo.md).
 
+## Navegação da aplicação
+
+O início é uma apresentação do projeto. As ferramentas têm páginas próprias: [pesquisa](http://127.0.0.1:5180/pesquisa), [coleções](http://127.0.0.1:5180/colecoes), [preparação](http://127.0.0.1:5180/preparacao), [repositórios](http://127.0.0.1:5180/repositorios) e [projeto](http://127.0.0.1:5180/sobre). A navegação conserva resultados e formulários durante a visita; um recarregamento conserva apenas o trabalho já guardado na API. No telemóvel, usar o botão de menu.
+
+O globo do início é ilustrativo e pode ser pausado. [Visita guiada da interface por páginas](docs/visita-experiencia.md).
+
 ## Documentação
 
 - [Visita guiada com screenshots](docs/visita-guiada.md)

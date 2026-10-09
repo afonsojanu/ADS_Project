@@ -31,9 +31,18 @@ test("keyboard navigation and automated accessibility cover home and preparation
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await accessible(page);
+  await page
+    .getByRole("link", { name: "Descobrir datasets", exact: true })
+    .click();
   await tabTo(page, page.getByLabel("O que procura?"));
   await page.keyboard.type("climate");
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
+  const toggle = page.getByRole("button", { name: "Abrir navegação" });
+  if (await toggle.isVisible()) await toggle.click();
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("link", { name: "Preparação", exact: true })
+    .click();
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "teclado.csv",

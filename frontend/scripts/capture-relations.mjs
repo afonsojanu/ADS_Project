@@ -13,7 +13,9 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   const page = await context.newPage();
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(new URL("/pesquisa", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await page.getByLabel("O que procura?").fill("climate");
   await page
     .getByRole("combobox", { name: "Fonte", exact: true })
@@ -66,7 +68,9 @@ try {
   await targetPage.close();
   const mobile = await browser.newContext({ ...devices["Pixel 7"] });
   const mobilePage = await mobile.newPage();
-  await mobilePage.goto(baseURL, { waitUntil: "networkidle" });
+  await mobilePage.goto(new URL("/pesquisa", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await mobilePage.getByLabel("O que procura?").fill("climate");
   await mobilePage
     .getByRole("combobox", { name: "Fonte", exact: true })

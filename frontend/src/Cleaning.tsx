@@ -97,7 +97,7 @@ export default function Cleaning({
   const blocked = busy || disabled;
   const report = current.provenance.cleaning_report;
   return (
-    <section className="cleaning" aria-labelledby="cleaning-title">
+    <section id="limpeza" className="cleaning" aria-labelledby="cleaning-title">
       <h3 id="cleaning-title">Configurar a limpeza</h3>
       <p>
         O original mantém-se intacto. A ordem é: selecionar colunas, remover

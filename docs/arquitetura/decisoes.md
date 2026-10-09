@@ -47,3 +47,11 @@ Adotado na issue 26. Croissant 1.0 é validado com mlcroissant e leitura integra
 ## ADR 008 — Demonstração local reproduzível
 
 Preferência confirmada pelo grupo e instalação verificada na issue 30: Docker local, sem alojamento público nesta fase. Imagens por digest, dependências com lockfiles, migrações e healthchecks. A escolha evita contas e custos e facilita a apresentação; não dispensa Internet no primeiro build ou nas pesquisas externas. A importação local e um exemplo com licença documentada permitem demonstrar o pipeline sem as APIs. A publicação futura exige rever proxy, HTTPS, acesso e limites distribuídos.
+
+## ADR 009 — Navegação por páginas e estado preservado
+
+Adotado na issue 59. A página inicial passa a apresentar o projeto; pesquisa, coleções, preparação, repositórios e informação do projeto têm URLs próprios. Alternativa: manter todas as ferramentas na landing page ou desmontar cada formulário ao sair. Escolhemos páginas com montagem na primeira visita e conservação do estado enquanto o separador permanece aberto. O conjunto de páginas é fixo e limitado.
+
+O controlador usa History API e links reais, trata Voltar/Avançar, conserva a posição por página, anuncia o destino pelo foco no título e aceita os antigos links por âncora. Os providers ficam acima das páginas para permitir escolher um CSV numa ficha e abri-lo na preparação. Não é adicionada uma biblioteca de routing para este conjunto simples; rotas dinâmicas, carregamento de dados por URL ou autenticação por página justificariam reavaliar essa escolha. Testes de navegador cobrem os contratos de navegação.
+
+Consequências: resultados e rascunhos continuam em memória nas páginas visitadas, mas não sobrevivem a um recarregamento. As coleções e preparações já guardadas continuam a ser recuperadas da API. O globo ilustrativo pertence apenas ao início; não consulta serviços de mapas ou de telemetria e deixa de desenhar quando pausado, fora da área visível ou desmontado.

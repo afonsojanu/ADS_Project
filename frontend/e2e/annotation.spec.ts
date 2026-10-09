@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 test("edits and recovers versioned annotation without replacing source metadata", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const headers = { "X-ADS-Request": "1" };
   const imported = await page.request.post(
     "/api/preparations?name=anotacao.csv&rights_confirmed=true",

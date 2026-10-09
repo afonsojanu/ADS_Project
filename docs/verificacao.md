@@ -28,3 +28,9 @@ Estes resultados referem-se à fundação. Pesquisa integrada e preparação con
 ## Validação integrada — 8/9 de outubro de 2026
 
 Foram implementadas as funcionalidades de descoberta e preparação. A regressão local passou 101 testes API/persistência, cinco testes frontend e 52 percursos desktop/mobile. O percurso integrado executa a preparação pela interface até ao ZIP validado. Axe e teclado verificam estados observados sem alegar certificação integral. O checkout limpo confirmou migrações, prontidão, persistência e recuperação de backup. Ver rastreabilidade.md e os registos das issues 28–30 para resultados e limites.
+
+## Interface por páginas — issue 59
+
+A regressão da reorganização passou 60 percursos desktop/mobile, incluindo preparação/exportação, pausa do globo, movimento reduzido, estado conservado entre páginas, histórico e links antigos. Após os ajustes finais do menu e disponibilidade das etapas, oito percursos de navegação, acessibilidade e preparação completa voltaram a passar. Cinco testes frontend e a compilação TypeScript/Vite passaram.
+
+O script `frontend/scripts/capture-experience.mjs` verificou as seis páginas em 320, 393, 768, 1024 e 1440 px: 30 combinações sem deslocamento horizontal e sem erros de JavaScript. As capturas reais e o registo estão em `docs/images/experiencia`. Esta evidência automatizada não substitui o ensaio independente por um colega.

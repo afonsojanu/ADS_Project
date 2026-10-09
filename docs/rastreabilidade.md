@@ -39,3 +39,9 @@ Os testes de rotina usam fixtures e respostas controladas, sem consultar serviç
 Croissant valida estrutura e extração com contagens, sem garantir uma leitura CSV semanticamente idêntica em todos os leitores. A reprodução independente compara os bytes de cada resultado. DCAT é mapeamento RDF verificado, FAIR é orientação. A aplicação prepara datasets; não treina nem certifica modelos.
 
 Na versão 1.0.0, o ensaio integrado passou também com ativação/escrita por teclado até à exportação, em desktop/mobile. A escolha de ficheiro usa a API do teste do navegador.
+
+## Melhoria de navegação e apresentação — issue 59
+
+Pedido do utilizador: separar as ferramentas da landing page e evoluir o mapa. Implementação: seis páginas com URLs próprios, menu responsivo, preservação do estado durante a visita, histórico e globo ilustrativo animado com pausa. Evidência: `frontend/e2e/navigation.spec.ts`, `home.spec.ts`, `accessibility.spec.ts` e `pipeline.spec.ts`, além de `docs/images/experiencia/verificacao.json`. Foram aprovados 60 percursos desktop/mobile; oito percursos relevantes passaram novamente após os ajustes finais.
+
+A alteração não acrescenta treino de modelos nem publicação web. O ensaio humano continua pendente. [Visita guiada](visita-experiencia.md).

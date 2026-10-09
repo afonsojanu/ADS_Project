@@ -1,5 +1,13 @@
 # Manual de utilização
 
+## Navegação
+
+O início apresenta o projeto e o mapa ilustrativo. As ferramentas têm páginas próprias: `/pesquisa`, `/colecoes`, `/preparacao` e `/repositorios`; `/sobre` explica o projeto e as fontes. No telemóvel, abrir o menu no canto superior direito.
+
+Mudar de página pelo menu conserva os formulários, resultados e fichas já abertos durante essa visita. O botão Voltar do navegador recupera também a posição de leitura. Atualizar a página volta a carregar as coleções e preparações guardadas na sessão; rascunhos e critérios de pesquisa ainda não guardados não sobrevivem a esse recarregamento.
+
+O globo do início é uma ilustração, não representa tráfego ou métricas dos serviços. Pode pausar o movimento; a preferência de movimento reduzido do dispositivo é respeitada.
+
 ## Descobrir e escolher
 
 Pesquisar um tema, escolher a fonte e combinar os filtros disponíveis. Licença específica e formato só são suportados pelo Zenodo nesta integração; a aplicação indica essa condição. Os totais pertencem a cada fonte, não representam um total global sem duplicados. Quando uma fonte falha, os resultados da outra continuam visíveis.

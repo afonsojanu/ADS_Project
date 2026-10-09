@@ -48,7 +48,7 @@ test("relations preserve direction and provenance while unsafe or unresolved tar
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/colecoes");
   await page
     .locator("#colecoes")
     .getByRole("button", { name: /Ver ficha guardada/ })
@@ -102,7 +102,7 @@ test("absence and unsupported relations are distinct", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/colecoes");
   await page
     .locator("#colecoes")
     .getByRole("button", { name: /Ver ficha guardada/ })
@@ -148,7 +148,7 @@ test("invalid relation metadata is not reported as absence", async ({
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/colecoes");
   await page
     .locator("#colecoes")
     .getByRole("button", { name: /Ver ficha guardada/ })

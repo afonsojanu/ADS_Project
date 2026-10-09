@@ -12,7 +12,10 @@ try {
     baseURL: process.env.ADS_WEB_URL ?? "http://127.0.0.1:5180",
   });
   const page = await context.newPage();
-  await page.goto(process.env.ADS_WEB_URL ?? "http://127.0.0.1:5180");
+  await page.goto(
+    new URL("/preparacao", process.env.ADS_WEB_URL ?? "http://127.0.0.1:5180")
+      .href,
+  );
   const section = page.locator("#preparacao");
   await section.getByLabel("CSV local", { exact: true }).setInputFiles({
     name: "invalido.csv",

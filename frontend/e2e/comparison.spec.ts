@@ -59,7 +59,7 @@ test("compares distinct sources, preserves missing values and opens the same sav
     remoteRequests++;
     return route.abort();
   });
-  await page.goto("/");
+  await page.goto("/colecoes");
   const comparison = page.locator(".comparison");
   await comparison
     .getByRole("checkbox", { name: "Reservoir observations" })
