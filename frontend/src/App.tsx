@@ -12,6 +12,7 @@ import Home, { About } from "./Home";
 import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
+import Journey from "./Journey";
 import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, {
   PreparationProvider,
@@ -271,6 +272,17 @@ function Application() {
                       </span>
                     </div>
                   </div>
+                  {["/pesquisa", "/colecoes", "/preparacao"].includes(
+                    pagePath,
+                  ) && (
+                    <Journey
+                      current={[
+                        "/pesquisa",
+                        "/colecoes",
+                        "/preparacao",
+                      ].indexOf(pagePath)}
+                    />
+                  )}
                   {pagePath === "/preparacao" && <PreparationSteps />}
                   <Component />
                   {pagePath === "/colecoes" && (

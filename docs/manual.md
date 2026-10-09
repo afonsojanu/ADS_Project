@@ -37,3 +37,9 @@ O leitor CSV do SDK Croissant pode inferir NA como ausente ou alterar a interpre
 ## Recuperar e eliminar
 
 Reabrir no mesmo navegador enquanto a sessão existe. Preparações expiradas conservam contagens, operações e proveniência, mas já não oferecem os ficheiros ou amostras. Eliminar a preparação remove os seus conteúdos e versões de anotação; eliminar uma coleção não elimina datasets de outras coleções.
+
+## Orientação do percurso
+
+Nas páginas Pesquisa, Coleções e Preparação, o percurso Descobrir → Escolher → Preparar liga as áreas de trabalho. Na pesquisa, expanda “Refinar a pesquisa” para usar os filtros; alterações só produzem novos resultados após selecionar “Pesquisar datasets”.
+
+Se escolher um dataset antes de criar uma coleção, a aplicação conserva essa escolha enquanto navega. Crie a coleção e confirme “Guardar este dataset”. Recarregar a página perde essa escolha pendente. Consulte a [visita guiada do percurso](visita-percurso.md) para capturas e o roteiro de ensaio com colegas.

@@ -44,6 +44,8 @@ export async function collectionRequest<T>(
 }
 
 interface State {
+  pending: Dataset | null;
+  setPending: (dataset: Dataset | null) => void;
   collections: Collection[];
   activeId: string;
   detail: CollectionDetail | null;
@@ -66,6 +68,7 @@ export function useCollections() {
 }
 
 export function CollectionsProvider({ children }: { children: ReactNode }) {
+  const [pending, setPending] = useState<Dataset | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeId, setActiveId] = useState(
     () => localStorage.getItem("ads_collection") ?? "",
@@ -178,6 +181,8 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        pending,
+        setPending,
         collections,
         activeId,
         detail,
@@ -271,7 +276,9 @@ export function SaveDataset({ dataset }: { dataset: Dataset }) {
       <span className="sr-only">: {dataset.title ?? dataset.id}</span>
     </button>
   ) : (
-    <a href="/colecoes">Criar uma coleção para guardar este dataset</a>
+    <a href="/colecoes" onClick={() => state.setPending(dataset)}>
+      Criar uma coleção para guardar este dataset
+    </a>
   );
 }
 
@@ -304,6 +311,37 @@ export default function Collections() {
         Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias.
         Limpar cookies ou mudar de navegador não recupera estas coleções.
       </p>
+      {state.pending && (
+        <aside className="selection-banner">
+          <div>
+            <strong>
+              Dataset escolhido: {state.pending.title ?? state.pending.id}
+            </strong>
+            <p>
+              {state.activeId
+                ? "Confirme para o guardar na coleção selecionada."
+                : "Crie uma coleção abaixo. Depois pode confirmar que quer guardar este dataset."}
+            </p>
+          </div>
+          {state.activeId && (
+            <button
+              disabled={state.busy}
+              onClick={async () => {
+                if (await state.save(state.pending!)) state.setPending(null);
+              }}
+            >
+              Guardar este dataset
+            </button>
+          )}
+          <button
+            className="secondary-action"
+            disabled={state.busy}
+            onClick={() => state.setPending(null)}
+          >
+            Cancelar escolha
+          </button>
+        </aside>
+      )}
       <form
         className="search-form"
         onSubmit={(e) => {
@@ -335,9 +373,22 @@ export default function Collections() {
           </button>
         </div>
       )}
-      {state.feedback && <p role="status">{state.feedback}</p>}
+      {state.feedback && (
+        <p className="action-feedback" role="status">
+          {state.feedback}
+        </p>
+      )}
       {!state.collections.length && (
-        <p>Ainda não tem coleções. Crie uma para começar a guardar datasets.</p>
+        <div className="empty-state">
+          <h3>As boas escolhas começam com contexto.</h3>
+          <p>
+            Ainda não tem coleções. Crie uma para começar a guardar datasets.
+          </p>
+          <p>
+            Dê-lhe o nome do seu estudo. Depois, guarde alternativas na pesquisa
+            e compare a licença, a origem e os metadados.
+          </p>
+        </div>
       )}
       {!!state.collections.length && (
         <>
@@ -409,13 +460,32 @@ export default function Collections() {
       ) : (
         state.detail && (
           <>
+            <aside className="selection-banner">
+              <div>
+                <strong>
+                  {state.detail.item_count} datasets · {state.detail.name}
+                </strong>
+                <p>
+                  {state.detail.item_count < 2
+                    ? "Guarde pelo menos dois datasets para comparar alternativas."
+                    : "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo."}
+                </p>
+              </div>
+              <a href="/pesquisa">Adicionar datasets →</a>
+            </aside>
             <p>{state.detail.metadata_scope}</p>
             <Comparison key={state.activeId} items={state.detail.items} />
             {!state.detail.items.length && (
-              <p>
-                Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
-                {state.detail.name}”.
-              </p>
+              <div className="empty-state">
+                <h3>O seu estudo já tem um lugar.</h3>
+                <p>
+                  Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
+                  {state.detail.name}”.
+                </p>
+                <a className="primary-button" href="/pesquisa">
+                  Encontrar datasets
+                </a>
+              </div>
             )}
             <div className="catalogue-grid">
               {state.detail.items.map((item) => (

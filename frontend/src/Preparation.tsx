@@ -395,6 +395,19 @@ export default function Preparation() {
         únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se
         aplicam transformações.
       </p>
+      {!state.current && (
+        <aside className="selection-banner">
+          <div>
+            <strong>Comece por conhecer o ficheiro.</strong>
+            <p>
+              Escolha um CSV e confirme as condições de utilização. A importação
+              apresenta o perfil; só depois decide o que limpar, dividir e
+              documentar.
+            </p>
+          </div>
+          <a href="/pesquisa">Procurar no Zenodo →</a>
+        </aside>
+      )}
       <form
         className="search-form preparation-form"
         onSubmit={(e) => {
@@ -487,8 +500,16 @@ export default function Preparation() {
           Importar e apresentar perfil
         </button>
       </form>
-      {state.busy && <p role="status">A importar ou consultar os dados…</p>}
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.busy && (
+        <p className="action-feedback processing" role="status">
+          A importar ou consultar os dados…
+        </p>
+      )}
+      {state.error && (
+        <p className="action-error" role="alert">
+          {state.error}
+        </p>
+      )}
       {!!state.values.length && (
         <>
           <label htmlFor="active-preparation">Preparação desta sessão</label>
@@ -512,6 +533,51 @@ export default function Preparation() {
       {state.current && profile && (
         <div className="profile-result">
           <h3>Perfil de {state.current.provenance.filename}</h3>
+          {state.current.status !== "expired" && (
+            <aside className="selection-banner">
+              <div>
+                <strong>
+                  {state.current.provenance.split_report
+                    ? "Divisão disponível. Documente as escolhas."
+                    : state.current.provenance.cleaned_profile
+                      ? "Limpeza confirmada. Prepare a divisão."
+                      : "Perfil disponível. Reveja antes de transformar."}
+                </strong>
+                <p>
+                  {state.current.provenance.split_report
+                    ? "Reveja a anotação e as condições de utilização antes de exportar o pacote."
+                    : state.current.provenance.cleaned_profile
+                      ? "Defina a tarefa e a estratégia de treino, validação e teste."
+                      : "Inspecione os tipos, valores em falta e duplicados. A limpeza só é aplicada quando confirmar."}
+                </p>
+              </div>
+              <a
+                href={
+                  state.current.provenance.split_report
+                    ? "#anotacao"
+                    : state.current.provenance.cleaned_profile
+                      ? "#divisao"
+                      : "#limpeza"
+                }
+              >
+                Próximo passo →
+              </a>
+            </aside>
+          )}
+          <div className="profile-metrics" aria-label="Resumo do perfil">
+            <div>
+              <strong>{profile.row_count.toLocaleString("pt-PT")}</strong>
+              <span>Linhas</span>
+            </div>
+            <div>
+              <strong>{profile.column_count}</strong>
+              <span>Colunas</span>
+            </div>
+            <div>
+              <strong>{profile.duplicate_rows}</strong>
+              <span>Linhas duplicadas</span>
+            </div>
+          </div>
           <p>
             {profile.row_count.toLocaleString("pt-PT")} linhas ·{" "}
             {profile.column_count} colunas · {profile.duplicate_rows} linhas
