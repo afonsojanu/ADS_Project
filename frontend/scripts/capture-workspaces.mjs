@@ -46,12 +46,10 @@ try {
     .locator(".collection-tile")
     .filter({ hasText: "Estudo de demonstração" })
     .waitFor();
-  await page
-    .locator(".collection-shelf")
-    .screenshot({
-      path: new URL("colecao-selecionada.png", output).pathname,
-      style: ".header-shell{visibility:hidden}",
-    });
+  await page.locator(".collection-shelf").screenshot({
+    path: new URL("colecao-selecionada.png", output).pathname,
+    style: ".header-shell{visibility:hidden}",
+  });
   await page
     .getByRole("button", { name: "Eliminar coleção", exact: true })
     .click();
@@ -59,19 +57,17 @@ try {
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
   await page.goto(base + "/preparacao");
-  await page
-    .getByLabel("CSV local", { exact: true })
-    .setInputFiles({
-      name: "demonstracao.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        "temperatura,humidade,classe\n" +
-          Array.from(
-            { length: 30 },
-            (_, i) => `${18 + i},${70 - i},${i % 2 ? "A" : "B"}`,
-          ).join("\n"),
-      ),
-    });
+  await page.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "demonstracao.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "temperatura,humidade,classe\n" +
+        Array.from(
+          { length: 30 },
+          (_, i) => `${18 + i},${70 - i},${i % 2 ? "A" : "B"}`,
+        ).join("\n"),
+    ),
+  });
   await page.getByRole("checkbox", { name: /Li as condições/ }).check();
   await page
     .getByRole("button", { name: "Importar e apresentar perfil" })

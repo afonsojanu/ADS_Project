@@ -76,7 +76,13 @@ function PreparationSteps() {
     const update = () => {
       const offset =
         (document.querySelector(".header-shell")?.getBoundingClientRect()
-          .height ?? 74) + 90;
+          .height ?? 74) +
+        (parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--workspace-anchor-gap",
+          ),
+        ) || 115) +
+        4;
       const sections = [
         "preparacao",
         "limpeza",
@@ -94,8 +100,12 @@ function PreparationSteps() {
       );
     };
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     update();
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [current, path]);
   return (
     <nav className="preparation-steps" aria-label="Etapas da preparação">

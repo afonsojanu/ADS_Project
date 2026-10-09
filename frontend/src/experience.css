@@ -720,7 +720,10 @@ footer > a:last-child {
   color: #536958;
 }
 html {
-  scroll-padding-top: calc(var(--header-height, 74px) + 115px);
+  --workspace-anchor-gap: 115px;
+  scroll-padding-top: calc(
+    var(--header-height, 74px) + var(--workspace-anchor-gap)
+  );
 }
 @media (max-width: 1100px) {
   .header {

@@ -150,3 +150,29 @@ test("removes displayed samples and download actions at the preparation deadline
   ).toHaveCount(0);
   await expect(section).toContainText("expir");
 });
+
+test("a etapa destacada acompanha a ligação para documentar", async ({
+  page,
+}) => {
+  await page.goto("/preparacao");
+  await page.getByLabel("CSV local", { exact: true }).setInputFiles({
+    name: "etapas.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await page.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await page
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Perfil de etapas.csv", exact: true }),
+  ).toBeVisible();
+  const documentar = page
+    .getByRole("navigation", { name: "Etapas da preparação" })
+    .getByRole("link", { name: /Documentar/ });
+  await documentar.click();
+  await expect(documentar).toHaveAttribute("aria-current", "step");
+  await expect(
+    page.getByRole("heading", { name: "Documentar o dataset", exact: true }),
+  ).toBeVisible();
+});
