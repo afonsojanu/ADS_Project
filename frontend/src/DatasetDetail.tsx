@@ -1,3 +1,4 @@
+import { t, useLanguage, getLocale } from "./i18n";
 import Relations from "./Relations";
 import { PrepareDistribution } from "./Preparation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -19,6 +20,7 @@ export default function DatasetDetail({
   onClose: () => void;
   refresh?: boolean;
 }) {
+  useLanguage();
   const [records, setRecords] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -41,12 +43,12 @@ export default function DatasetDetail({
     setWarnings([]);
     const pending = dataset.sources.map(async (ref) => {
       if (!["openaire", "zenodo"].includes(ref.source))
-        throw new Error("Fonte desconhecida");
+        throw new Error(t("Fonte desconhecida"));
       const response = await fetch(
         `/api/sources/${ref.source}/datasets/${encodeURIComponent(ref.external_id)}`,
         { signal: controller.signal },
       );
-      if (!response.ok) throw new Error("Fonte indisponível");
+      if (!response.ok) throw new Error(t("Fonte indisponível"));
       return response.json() as Promise<Source>;
     });
     Promise.allSettled(pending)
@@ -72,26 +74,32 @@ export default function DatasetDetail({
   }, [dataset, refresh]);
   return (
     <section className="dataset-detail" aria-labelledby={titleId}>
-      <button onClick={onClose}>Voltar aos resultados</button>
+      <button onClick={onClose}>{t("Voltar aos resultados")}</button>
       <h3 id={titleId} tabIndex={-1} ref={heading}>
         {dataset.title ??
           dataset.sources.find((s) => s.title)?.title ??
-          "Dataset sem título disponibilizado"}
+          t("Dataset sem título disponibilizado")}
       </h3>
       <p>
-        Metadados apresentados por fonte para conservar a proveniência e tornar
-        diferenças visíveis.
+        {t(
+          "Metadados apresentados por fonte para conservar a proveniência e tornar diferenças visíveis.",
+        )}
       </p>
       {!refresh && (
         <p className="metadata-note">
-          Metadados guardados na coleção; não foram atualizados nas fontes.
+          {t(
+            "Metadados guardados na coleção; não foram atualizados nas fontes.",
+          )}
         </p>
       )}
-      {loading && <p role="status">A consultar a ficha nas fontes…</p>}
+      {loading && <p role="status">{t("A consultar a ficha nas fontes…")}</p>}
       {!!warnings.length && (
         <p role="status" className="metadata-note">
-          Não foi possível atualizar: {warnings.join(", ")}. Nessas fontes são
-          apresentados os metadados obtidos na pesquisa.
+          {t("Não foi possível atualizar: ")}
+          {warnings.join(", ")}
+          {t(
+            ". Nessas fontes são apresentados os metadados obtidos na pesquisa.",
+          )}
         </p>
       )}
       {!loading &&
@@ -100,11 +108,14 @@ export default function DatasetDetail({
             className="detail-card"
             key={`${ref.source}:${ref.external_id}`}
           >
-            <p className="eyebrow">ORIGEM · {sourceName(ref.source)}</p>
-            <h4>{ref.title ?? "Título não disponibilizado"}</h4>
+            <p className="eyebrow">
+              {t("ORIGEM · ")}
+              {sourceName(ref.source)}
+            </p>
+            <h4>{ref.title ?? t("Título não disponibilizado")}</h4>
             <p className="full-description">{plainText(ref.description)}</p>
             <dl>
-              <dt>Identificador da fonte</dt>
+              <dt>{t("Identificador da fonte")}</dt>
               <dd>{ref.external_id}</dd>
               <dt>DOI</dt>
               <dd>
@@ -113,34 +124,35 @@ export default function DatasetDetail({
                     {ref.doi}
                   </a>
                 ) : (
-                  "Não disponibilizado"
+                  t("Não disponibilizado")
                 )}
               </dd>
-              <dt>Versão</dt>
-              <dd>{ref.version ?? "Não disponibilizada"}</dd>
-              <dt>Autores</dt>
-              <dd>{ref.authors?.join(" · ") || "Não disponibilizados"}</dd>
-              <dt>Temas</dt>
-              <dd>{ref.subjects?.join(" · ") || "Não disponibilizados"}</dd>
-              <dt>Licença</dt>
-              <dd>{ref.license ?? "Não disponibilizada"}</dd>
-              <dt>Acesso declarado</dt>
-              <dd>{ref.access ?? "Não disponibilizado"}</dd>
+              <dt>{t("Versão")}</dt>
+              <dd>{ref.version ?? t("Não disponibilizada")}</dd>
+              <dt>{t("Autores")}</dt>
+              <dd>{ref.authors?.join(" · ") || t("Não disponibilizados")}</dd>
+              <dt>{t("Temas")}</dt>
+              <dd>{ref.subjects?.join(" · ") || t("Não disponibilizados")}</dd>
+              <dt>{t("Licença")}</dt>
+              <dd>{ref.license ?? t("Não disponibilizada")}</dd>
+              <dt>{t("Acesso declarado")}</dt>
+              <dd>{ref.access ?? t("Não disponibilizado")}</dd>
             </dl>
             <Relations source={ref} />
-            <h4>Distribuições</h4>
+            <h4>{t("Distribuições")}</h4>
             {ref.distributions?.length ? (
               <ul className="distribution-list">
                 {ref.distributions.map((file, index) => (
                   <li key={`${file.name}:${index}`}>
                     <strong>
-                      {file.name ?? "Ficheiro sem nome disponibilizado"}
+                      {file.name ?? t("Ficheiro sem nome disponibilizado")}
                     </strong>
                     <p>
                       {file.size_bytes != null
-                        ? `${file.size_bytes.toLocaleString("pt-PT")} bytes`
-                        : "Tamanho não disponibilizado"}{" "}
-                      · acesso: {file.access ?? "não disponibilizado"}
+                        ? `${file.size_bytes.toLocaleString(getLocale())} bytes`
+                        : t("Tamanho não disponibilizado")}{" "}
+                      {t("· acesso: ")}
+                      {file.access ?? t("não disponibilizado")}
                     </p>
                     <PrepareDistribution source={ref} name={file.name} />
                     {file.checksum && <p>Checksum: {file.checksum}</p>}
@@ -150,26 +162,31 @@ export default function DatasetDetail({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Consultar ficheiro na origem
+                        {t("Consultar ficheiro na origem")}
                         <span className="sr-only">
-                          : {file.name} (nova janela)
+                          : {file.name}
+                          {t(" (nova janela)")}
                         </span>
                       </a>
                     ) : (
-                      <p>Sem ligação pública de ficheiro disponibilizada.</p>
+                      <p>
+                        {t("Sem ligação pública de ficheiro disponibilizada.")}
+                      </p>
                     )}
                   </li>
                 ))}
               </ul>
             ) : (
               <p>
-                Sem distribuições de ficheiros disponibilizadas por esta fonte.
-                Consulte o registo original.
+                {t(
+                  "Sem distribuições de ficheiros disponibilizadas por esta fonte. Consulte o registo original.",
+                )}
               </p>
             )}
             <p>
-              Verifique a licença e as condições de acesso antes de reutilizar
-              os dados. Acesso aberto não substitui autorização de reutilização.
+              {t(
+                "Verifique a licença e as condições de acesso antes de reutilizar os dados. Acesso aberto não substitui autorização de reutilização.",
+              )}
             </p>
             <div className="dataset-links">
               {ref.landing_urls
@@ -181,8 +198,9 @@ export default function DatasetDetail({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Abrir registo original · {sourceName(ref.source)}
-                    <span className="sr-only"> (nova janela)</span>
+                    {t("Abrir registo original · ")}
+                    {sourceName(ref.source)}
+                    <span className="sr-only">{t(" (nova janela)")}</span>
                   </a>
                 ))}
             </div>

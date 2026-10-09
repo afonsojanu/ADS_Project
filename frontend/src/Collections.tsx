@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import {
   createContext,
   useContext,
@@ -37,7 +38,8 @@ export async function collectionRequest<T>(
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new Error(
-      error.message ?? "Não foi possível guardar a alteração. Tente novamente.",
+      error.message ??
+        t("Não foi possível guardar a alteração. Tente novamente."),
     );
   }
   return response.status === 204 ? (undefined as T) : response.json();
@@ -68,6 +70,7 @@ export function useCollections() {
 }
 
 export function CollectionsProvider({ children }: { children: ReactNode }) {
+  useLanguage();
   const [pending, setPending] = useState<Dataset | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeId, setActiveId] = useState(
@@ -112,7 +115,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (!disposed && version === mutation.current)
           setError(
-            "Não foi possível carregar as coleções. Pode tentar novamente.",
+            t("Não foi possível carregar as coleções. Pode tentar novamente."),
           );
       })
       .finally(() => clearTimeout(timer));
@@ -141,7 +144,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (!disposed && version === revision.current)
-          setError("Não foi possível abrir esta coleção.");
+          setError(t("Não foi possível abrir esta coleção."));
       })
       .finally(() => clearTimeout(timer));
     return () => {
@@ -165,7 +168,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível guardar a alteração.",
+          : t("Não foi possível guardar a alteração."),
       );
       return false;
     } finally {
@@ -193,7 +196,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
         refresh: () =>
           change(async () => {
             await refresh();
-            setFeedback("Coleções atualizadas.");
+            setFeedback(t("Coleções atualizadas."));
           }),
         create: (name) =>
           change(async () => {
@@ -204,7 +207,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             );
             setCollections((current) => [...current, value]);
             setActiveId(value.id);
-            setFeedback("Coleção criada.");
+            setFeedback(t("Coleção criada."));
           }),
         rename: (name) =>
           change(async () => {
@@ -215,14 +218,14 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             );
             update(value);
             setDetail((current) => (current ? { ...current, ...value } : null));
-            setFeedback("Nome atualizado.");
+            setFeedback(t("Nome atualizado."));
           }),
         remove: () =>
           change(async () => {
             await collectionRequest(`/api/collections/${activeId}`, "DELETE");
             setDetail(null);
             await refresh();
-            setFeedback("Coleção eliminada.");
+            setFeedback(t("Coleção eliminada."));
           }),
         removeItem: (id) =>
           change(async () => {
@@ -235,7 +238,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             );
             setDetail(value);
             update(value);
-            setFeedback("Dataset retirado da coleção.");
+            setFeedback(t("Dataset retirado da coleção."));
           }),
         save: (dataset) =>
           change(async () => {
@@ -253,12 +256,14 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
               } catch (reason) {
                 if (saved)
                   throw new Error(
-                    "Dataset guardado, mas não foi possível guardar todas as referências. Pode tentar novamente.",
+                    t(
+                      "Dataset guardado, mas não foi possível guardar todas as referências. Pode tentar novamente.",
+                    ),
                   );
                 throw reason;
               }
             }
-            setFeedback("Dataset guardado na coleção.");
+            setFeedback(t("Dataset guardado na coleção."));
           }),
       }}
     >
@@ -268,21 +273,24 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
 }
 
 export function SaveDataset({ dataset }: { dataset: Dataset }) {
+  useLanguage();
   const state = useCollections();
   const active = state.collections.find((c) => c.id === state.activeId);
   return active ? (
     <button disabled={state.busy} onClick={() => state.save(dataset)}>
-      Guardar em {active.name}
+      {t("Guardar em ")}
+      {active.name}
       <span className="sr-only">: {dataset.title ?? dataset.id}</span>
     </button>
   ) : (
     <a href="/colecoes" onClick={() => state.setPending(dataset)}>
-      Criar uma coleção para guardar este dataset
+      {t("Criar uma coleção para guardar este dataset")}
     </a>
   );
 }
 
 export default function Collections() {
+  useLanguage();
   const state = useCollections();
   const [name, setName] = useState("");
   const [rename, setRename] = useState("");
@@ -301,26 +309,31 @@ export default function Collections() {
       id="colecoes"
       aria-labelledby="collections-title"
     >
-      <p className="eyebrow">AS SUAS ESCOLHAS</p>
-      <h2 id="collections-title">Coleções de datasets.</h2>
+      <p className="eyebrow">{t("AS SUAS ESCOLHAS")}</p>
+      <h2 id="collections-title">{t("Coleções de datasets.")}</h2>
       <p>
-        As coleções ficam guardadas para esta sessão no mesmo navegador. Guarde
-        opções durante a pesquisa e volte a consultá-las.
+        {t(
+          "As coleções ficam guardadas para esta sessão no mesmo navegador. Guarde opções durante a pesquisa e volte a consultá-las.",
+        )}
       </p>
       <p className="filter-note">
-        Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias.
-        Limpar cookies ou mudar de navegador não recupera estas coleções.
+        {t(
+          "Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias. Limpar cookies ou mudar de navegador não recupera estas coleções.",
+        )}
       </p>
       {state.pending && (
         <aside className="selection-banner">
           <div>
             <strong>
-              Dataset escolhido: {state.pending.title ?? state.pending.id}
+              {t("Dataset escolhido: ")}
+              {state.pending.title ?? state.pending.id}
             </strong>
             <p>
               {state.activeId
-                ? "Confirme para o guardar na coleção selecionada."
-                : "Crie uma coleção abaixo. Depois pode confirmar que quer guardar este dataset."}
+                ? t("Confirme para o guardar na coleção selecionada.")
+                : t(
+                    "Crie uma coleção abaixo. Depois pode confirmar que quer guardar este dataset.",
+                  )}
             </p>
           </div>
           {state.activeId && (
@@ -330,7 +343,7 @@ export default function Collections() {
                 if (await state.save(state.pending!)) state.setPending(null);
               }}
             >
-              Guardar este dataset
+              {t("Guardar este dataset")}
             </button>
           )}
           <button
@@ -338,7 +351,7 @@ export default function Collections() {
             disabled={state.busy}
             onClick={() => state.setPending(null)}
           >
-            Cancelar escolha
+            {t("Cancelar escolha")}
           </button>
         </aside>
       )}
@@ -352,7 +365,7 @@ export default function Collections() {
             });
         }}
       >
-        <label htmlFor="collection-name">Nova coleção</label>
+        <label htmlFor="collection-name">{t("Nova coleção")}</label>
         <div>
           <input
             id="collection-name"
@@ -360,39 +373,42 @@ export default function Collections() {
             required
             maxLength={256}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Por exemplo, dados de clima"
+            placeholder={t("Por exemplo, dados de clima")}
           />
-          <button disabled={state.busy}>Criar coleção</button>
+          <button disabled={state.busy}>{t("Criar coleção")}</button>
         </div>
       </form>
       {state.error && (
         <div role="alert">
-          <p>{state.error}</p>
+          <p>{t(state.error)}</p>
           <button disabled={state.busy} onClick={() => state.refresh()}>
-            Tentar carregar coleções
+            {t("Tentar carregar coleções")}
           </button>
         </div>
       )}
       {state.feedback && (
         <p className="action-feedback" role="status">
-          {state.feedback}
+          {t(state.feedback)}
         </p>
       )}
       {!state.collections.length && (
         <div className="empty-state">
-          <h3>As boas escolhas começam com contexto.</h3>
+          <h3>{t("As boas escolhas começam com contexto.")}</h3>
           <p>
-            Ainda não tem coleções. Crie uma para começar a guardar datasets.
+            {t(
+              "Ainda não tem coleções. Crie uma para começar a guardar datasets.",
+            )}
           </p>
           <p>
-            Dê-lhe o nome do seu estudo. Depois, guarde alternativas na pesquisa
-            e compare a licença, a origem e os metadados.
+            {t(
+              "Dê-lhe o nome do seu estudo. Depois, guarde alternativas na pesquisa e compare a licença, a origem e os metadados.",
+            )}
           </p>
         </div>
       )}
       {!!state.collections.length && (
         <>
-          <div className="collection-shelf" aria-label="As suas coleções">
+          <div className="collection-shelf" aria-label={t("As suas coleções")}>
             {state.collections.map((collection) => (
               <button
                 type="button"
@@ -409,14 +425,14 @@ export default function Collections() {
                 <span>{collection.item_count} datasets</span>
                 <small>
                   {state.activeId === collection.id
-                    ? "Coleção selecionada"
-                    : "Abrir coleção →"}
+                    ? t("Coleção selecionada")
+                    : t("Abrir coleção →")}
                 </small>
               </button>
             ))}
           </div>
           <label className="collection-choice" htmlFor="active-collection">
-            Coleção selecionada
+            {t("Coleção selecionada")}
           </label>
           <select
             id="active-collection"
@@ -448,23 +464,27 @@ export default function Collections() {
                 </strong>
                 <p>
                   {state.detail.item_count < 2
-                    ? "Guarde pelo menos dois datasets para comparar alternativas."
-                    : "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo."}
+                    ? t(
+                        "Guarde pelo menos dois datasets para comparar alternativas.",
+                      )
+                    : t(
+                        "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo.",
+                      )}
                 </p>
               </div>
-              <a href="/pesquisa">Adicionar datasets →</a>
+              <a href="/pesquisa">{t("Adicionar datasets →")}</a>
             </aside>
-            <p>{state.detail.metadata_scope}</p>
+            <p>{t(state.detail.metadata_scope)}</p>
             <Comparison key={state.activeId} items={state.detail.items} />
             {!state.detail.items.length && (
               <div className="empty-state">
-                <h3>O seu estudo já tem um lugar.</h3>
+                <h3>{t("O seu estudo já tem um lugar.")}</h3>
                 <p>
-                  Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
+                  {t("Esta coleção está vazia. Na pesquisa, use “Guardar em")}{" "}
                   {state.detail.name}”.
                 </p>
                 <a className="primary-button" href="/pesquisa">
-                  Encontrar datasets
+                  {t("Encontrar datasets")}
                 </a>
               </div>
             )}
@@ -474,15 +494,15 @@ export default function Collections() {
                   <h3>
                     {item.title ??
                       item.sources.find((s) => s.title)?.title ??
-                      "Título não disponibilizado"}
+                      t("Título não disponibilizado")}
                   </h3>
-                  <p>{item.doi ?? "DOI não disponibilizado"}</p>
+                  <p>{item.doi ?? t("DOI não disponibilizado")}</p>
                   <p>
                     {item.sources.map((s) => sourceName(s.source)).join(" · ")}
                   </p>
                   <div className="collection-actions">
                     <button onClick={() => setSelected(item)}>
-                      Ver ficha guardada
+                      {t("Ver ficha guardada")}
                       <span className="sr-only">: {item.title ?? item.id}</span>
                     </button>
                     <button
@@ -490,7 +510,7 @@ export default function Collections() {
                       className="secondary-action"
                       onClick={() => state.removeItem(item.id)}
                     >
-                      Retirar dataset
+                      {t("Retirar dataset")}
                       <span className="sr-only">: {item.title ?? item.id}</span>
                     </button>
                   </div>
@@ -502,7 +522,7 @@ export default function Collections() {
       )}
       {!!state.collections.length && (
         <div className="collection-management">
-          <p className="eyebrow">GERIR A COLEÇÃO</p>{" "}
+          <p className="eyebrow">{t("GERIR A COLEÇÃO")}</p>{" "}
           <form
             className="search-form"
             onSubmit={(e) => {
@@ -510,7 +530,7 @@ export default function Collections() {
               if (rename.trim()) state.rename(rename.trim());
             }}
           >
-            <label htmlFor="rename-collection">Nome da coleção</label>
+            <label htmlFor="rename-collection">{t("Nome da coleção")}</label>
             <div>
               <input
                 id="rename-collection"
@@ -519,7 +539,7 @@ export default function Collections() {
                 maxLength={256}
                 onChange={(e) => setRename(e.target.value)}
               />
-              <button disabled={state.busy}>Renomear coleção</button>
+              <button disabled={state.busy}>{t("Renomear coleção")}</button>
             </div>
           </form>
           {!confirm ? (
@@ -528,11 +548,11 @@ export default function Collections() {
               disabled={state.busy}
               onClick={() => setConfirm(true)}
             >
-              Eliminar coleção
+              {t("Eliminar coleção")}
             </button>
           ) : (
             <div className="metadata-note">
-              <p>Eliminar esta coleção e retirar todos os seus itens?</p>
+              <p>{t("Eliminar esta coleção e retirar todos os seus itens?")}</p>
               <button
                 disabled={state.busy}
                 onClick={() => {
@@ -540,9 +560,9 @@ export default function Collections() {
                   setConfirm(false);
                 }}
               >
-                Confirmar eliminação
+                {t("Confirmar eliminação")}
               </button>{" "}
-              <button onClick={() => setConfirm(false)}>Cancelar</button>
+              <button onClick={() => setConfirm(false)}>{t("Cancelar")}</button>
             </div>
           )}
         </div>

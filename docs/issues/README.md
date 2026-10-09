@@ -71,3 +71,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [Visita guiada da nova interface](../visita-experiencia.md)
 
 - [#69 — Diagrama interativo de utilização e arquitetura](69-diagrama-interativo.md)
+
+- [#71 — Interface em português e inglês](71-interface-bilingue.md)

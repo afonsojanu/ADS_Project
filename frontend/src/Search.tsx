@@ -1,3 +1,4 @@
+import { t, useLanguage, getLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
@@ -26,6 +27,7 @@ interface SearchResult {
 }
 
 export default function Search() {
+  useLanguage();
   const collections = useCollections();
   const emptyFilters = {
     subject: "",
@@ -69,8 +71,10 @@ export default function Search() {
         if (!response.ok)
           throw new Error(
             response.status === 503
-              ? "As fontes selecionadas estão indisponíveis. Tente novamente mais tarde."
-              : "Não foi possível concluir a pesquisa. Tente novamente.",
+              ? t(
+                  "As fontes selecionadas estão indisponíveis. Tente novamente mais tarde.",
+                )
+              : t("Não foi possível concluir a pesquisa. Tente novamente."),
           );
         return response.json() as Promise<SearchResult>;
       })
@@ -81,10 +85,10 @@ export default function Search() {
         if (!disposed)
           setError(
             controller.signal.aborted
-              ? "A pesquisa demorou demasiado. Tente novamente."
+              ? t("A pesquisa demorou demasiado. Tente novamente.")
               : reason instanceof Error
                 ? reason.message
-                : "Não foi possível concluir a pesquisa.",
+                : t("Não foi possível concluir a pesquisa."),
           );
       })
       .finally(() => {
@@ -104,15 +108,16 @@ export default function Search() {
       JSON.stringify(filters) !== JSON.stringify(request.filters));
   return (
     <section className="workspace" id="pesquisa" aria-labelledby="search-title">
-      <p className="eyebrow">DESCOBERTA DE DATASETS</p>
-      <h2 id="search-title">O próximo projeto começa aqui.</h2>
+      <p className="eyebrow">{t("DESCOBERTA DE DATASETS")}</p>
+      <h2 id="search-title">{t("O próximo projeto começa aqui.")}</h2>
       <p>
-        Pesquise metadados de investigação no OpenAIRE e no Zenodo. Cada
-        resultado conserva a sua origem.
+        {t(
+          "Pesquise metadados de investigação no OpenAIRE e no Zenodo. Cada resultado conserva a sua origem.",
+        )}
       </p>
       {!request && (
         <div className="search-suggestions">
-          <span>Um ponto de partida</span>
+          <span>{t("Um ponto de partida")}</span>
           {["climate", "biodiversity", "transport"].map((term) => (
             <button
               type="button"
@@ -143,10 +148,10 @@ export default function Search() {
               page: 1,
               filters: { ...filters },
             });
-          else setError("Introduza um termo de pesquisa.");
+          else setError(t("Introduza um termo de pesquisa."));
         }}
       >
-        <label htmlFor="dataset-query">O que procura?</label>
+        <label htmlFor="dataset-query">{t("O que procura?")}</label>
         <div>
           <input
             id="dataset-query"
@@ -154,10 +159,10 @@ export default function Search() {
             maxLength={200}
             required
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Por exemplo, climate, saúde ou transportes"
+            placeholder={t("Por exemplo, climate, saúde ou transportes")}
           />
           <label className="source-choice" htmlFor="dataset-source">
-            Fonte
+            {t("Fonte")}
             <select
               id="dataset-source"
               value={source}
@@ -167,53 +172,53 @@ export default function Search() {
                   setFilters({ ...filters, license: "", format: "" });
               }}
             >
-              <option value="all">OpenAIRE e Zenodo</option>
+              <option value="all">{t("OpenAIRE e Zenodo")}</option>
               <option value="openaire">OpenAIRE</option>
               <option value="zenodo">Zenodo</option>
             </select>
           </label>
-          <button type="submit">Pesquisar datasets</button>
+          <button type="submit">{t("Pesquisar datasets")}</button>
         </div>
         <details>
           <summary>
-            Refinar a pesquisa ·{" "}
+            {t("Refinar a pesquisa ·")}{" "}
             {
               Object.entries(filters).filter(
                 ([key, value]) => key !== "sort" && value,
               ).length
             }{" "}
-            filtros selecionados
+            {t("filtros selecionados")}
           </summary>
           <fieldset className="filters">
-            <legend>Refinar a pesquisa</legend>
+            <legend>{t("Refinar a pesquisa")}</legend>
             <label>
-              Tema nos metadados
+              {t("Tema nos metadados")}
               <input
                 value={filters.subject}
                 maxLength={200}
                 onChange={(e) =>
                   setFilters({ ...filters, subject: e.target.value })
                 }
-                placeholder="Palavra-chave"
+                placeholder={t("Palavra-chave")}
               />
             </label>
             <label>
-              Acesso
+              {t("Acesso")}
               <select
                 value={filters.access}
                 onChange={(e) =>
                   setFilters({ ...filters, access: e.target.value })
                 }
               >
-                <option value="">Qualquer acesso</option>
-                <option value="open">Aberto</option>
-                <option value="restricted">Restrito</option>
-                <option value="closed">Fechado</option>
-                <option value="embargoed">Em embargo</option>
+                <option value="">{t("Qualquer acesso")}</option>
+                <option value="open">{t("Aberto")}</option>
+                <option value="restricted">{t("Restrito")}</option>
+                <option value="closed">{t("Fechado")}</option>
+                <option value="embargoed">{t("Em embargo")}</option>
               </select>
             </label>
             <label>
-              Licença específica (Zenodo)
+              {t("Licença específica (Zenodo)")}
               <select
                 disabled={source !== "zenodo"}
                 value={filters.license}
@@ -221,14 +226,14 @@ export default function Search() {
                   setFilters({ ...filters, license: e.target.value })
                 }
               >
-                <option value="">Qualquer licença</option>
+                <option value="">{t("Qualquer licença")}</option>
                 <option value="cc-by-4.0">CC BY 4.0</option>
                 <option value="cc0-1.0">CC0 1.0</option>
                 <option value="cc-by-sa-4.0">CC BY-SA 4.0</option>
               </select>
             </label>
             <label>
-              Formato de ficheiro (Zenodo)
+              {t("Formato de ficheiro (Zenodo)")}
               <select
                 disabled={source !== "zenodo"}
                 value={filters.format}
@@ -236,7 +241,7 @@ export default function Search() {
                   setFilters({ ...filters, format: e.target.value })
                 }
               >
-                <option value="">Qualquer formato</option>
+                <option value="">{t("Qualquer formato")}</option>
                 {["csv", "tsv", "json", "parquet", "xlsx"].map((format) => (
                   <option key={format} value={format}>
                     {format.toUpperCase()}
@@ -245,51 +250,55 @@ export default function Search() {
               </select>
             </label>
             <label>
-              Ordenação em cada fonte
+              {t("Ordenação em cada fonte")}
               <select
                 value={filters.sort}
                 onChange={(e) =>
                   setFilters({ ...filters, sort: e.target.value })
                 }
               >
-                <option value="relevance">Relevância</option>
-                <option value="newest">Mais recentes</option>
-                <option value="oldest">Mais antigos</option>
+                <option value="relevance">{t("Relevância")}</option>
+                <option value="newest">{t("Mais recentes")}</option>
+                <option value="oldest">{t("Mais antigos")}</option>
               </select>
             </label>
             <button type="button" onClick={() => setFilters(emptyFilters)}>
-              Limpar filtros
+              {t("Limpar filtros")}
             </button>
           </fieldset>
           <p className="filter-note">
-            Os filtros são enviados às fontes antes da paginação. OpenAIRE
-            filtra temas e acesso; licença específica e formato estão
-            disponíveis ao selecionar Zenodo. Metadados ausentes podem impedir a
-            correspondência. A ordenação é por fonte, não um ranking conjunto.
+            {t(
+              "Os filtros são enviados às fontes antes da paginação. OpenAIRE filtra temas e acesso; licença específica e formato estão disponíveis ao selecionar Zenodo. Metadados ausentes podem impedir a correspondência. A ordenação é por fonte, não um ranking conjunto.",
+            )}
           </p>
         </details>
       </form>
       {changed && (
         <p className="metadata-note">
-          Alterou os critérios. Selecione “Pesquisar datasets” para atualizar os
-          resultados.
+          {t(
+            "Alterou os critérios. Selecione “Pesquisar datasets” para atualizar os resultados.",
+          )}
         </p>
       )}
-      <aside className="selection-banner" aria-label="A sua seleção">
+      <aside className="selection-banner" aria-label={t("A sua seleção")}>
         <Database size={23} aria-hidden="true" />
         <div>
           <strong>
             {collections.collections.find((c) => c.id === collections.activeId)
-              ?.name ?? "Dê um lugar às suas descobertas."}
+              ?.name ?? t("Dê um lugar às suas descobertas.")}
           </strong>
           <p>
             {collections.activeId
-              ? "Guarde os resultados nesta coleção e compare-os antes de decidir."
-              : "Crie uma coleção para guardar e comparar os datasets que encontrar."}
+              ? t(
+                  "Guarde os resultados nesta coleção e compare-os antes de decidir.",
+                )
+              : t(
+                  "Crie uma coleção para guardar e comparar os datasets que encontrar.",
+                )}
           </p>
         </div>
         <a href="/colecoes">
-          {collections.activeId ? "Ver coleção" : "Criar coleção"}{" "}
+          {collections.activeId ? t("Ver coleção") : t("Criar coleção")}{" "}
           <ArrowRight size={16} aria-hidden="true" />
         </a>
       </aside>
@@ -300,26 +309,28 @@ export default function Search() {
       )}
       {collections.error && (
         <p className="action-error" role="alert">
-          {collections.error} <a href="/colecoes">Gerir coleções</a>
+          {t(collections.error)} <a href="/colecoes">{t("Gerir coleções")}</a>
         </p>
       )}
       {!request && !error && (
         <div className="empty-state">
           <SearchIcon size={30} aria-hidden="true" />
-          <h3>Uma pergunta é um bom começo.</h3>
+          <h3>{t("Uma pergunta é um bom começo.")}</h3>
           <p>
-            Introduza um tema para começar. Os dados serão consultados nas
-            fontes selecionadas.
+            {t(
+              "Introduza um tema para começar. Os dados serão consultados nas fontes selecionadas.",
+            )}
           </p>
           <p>
-            Experimente um termo usado na investigação, como “climate” ou
-            “biodiversity”.
+            {t(
+              "Experimente um termo usado na investigação, como “climate” ou “biodiversity”.",
+            )}
           </p>
         </div>
       )}
       {loading && (
         <div className="search-loading">
-          <p role="status">A pesquisar datasets…</p>
+          <p role="status">{t("A pesquisar datasets…")}</p>
           <div className="skeleton-grid" aria-hidden="true">
             {[0, 1, 2].map((i) => (
               <div className="skeleton-card" key={i}>
@@ -334,10 +345,10 @@ export default function Search() {
       )}
       {error && (
         <div role="alert">
-          <p>{error}</p>
+          <p>{t(error)}</p>
           {request && (
             <button onClick={() => setRetry(retry + 1)}>
-              Tentar novamente
+              {t("Tentar novamente")}
             </button>
           )}
         </div>
@@ -357,35 +368,38 @@ export default function Search() {
       {result && request && !selected && (
         <>
           <div className="result-summary" aria-live="polite">
-            <h3>Resultados para “{request.q}”</h3>
+            <h3>
+              {t("Resultados para “")}
+              {request.q}”
+            </h3>
             <p>
-              Critérios aplicados:{" "}
+              {t("Critérios aplicados:")}{" "}
               {request.source === "all"
-                ? "OpenAIRE e Zenodo"
+                ? t("OpenAIRE e Zenodo")
                 : sourceName(request.source)}{" "}
               ·{" "}
               {Object.entries(request.filters)
                 .filter(([key, value]) => value && key !== "sort")
                 .map(
                   ([key, value]) =>
-                    `${({ subject: "tema", license: "licença", access: "acesso", format: "formato" } as Record<string, string>)[key]}: ${value}`,
+                    `${({ subject: t("tema"), license: t("licença"), access: t("acesso"), format: "formato" } as Record<string, string>)[key]}: ${value}`,
                 )
-                .join(" · ") || "sem filtros adicionais"}{" "}
-              · ordenação:{" "}
+                .join(" · ") || t("sem filtros adicionais")}{" "}
+              {t("· ordenação:")}{" "}
               {request.filters.sort === "relevance"
-                ? "relevância"
+                ? t("relevância")
                 : request.filters.sort === "newest"
-                  ? "mais recentes"
-                  : "mais antigos"}
+                  ? t("mais recentes")
+                  : t("mais antigos")}
             </p>
             <p>
-              {result.returned_count} datasets nesta página · página{" "}
-              {request.page}
+              {result.returned_count}
+              {t(" datasets nesta página · página")} {request.page}
             </p>
             <p>
-              Até 12 registos por fonte e página, agregados quando a identidade
-              é compatível. Os totais abaixo pertencem a cada fonte e podem
-              incluir o mesmo dataset.
+              {t(
+                "Até 12 registos por fonte e página, agregados quando a identidade é compatível. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.",
+              )}
             </p>
             <div className="source-statuses">
               {result.sources.map((status) => (
@@ -396,30 +410,51 @@ export default function Search() {
                   <strong>{sourceName(status.source)}</strong>:{" "}
                   {status.error
                     ? status.error === "SOURCE_RATE_LIMIT"
-                      ? `limite de pedidos atingido; aguarde ${status.retry_after_seconds ?? 60} segundos. Os outros resultados continuam disponíveis.`
+                      ? t(
+                          "limite de pedidos atingido; aguarde {0} segundos. Os outros resultados continuam disponíveis.",
+                          status.retry_after_seconds ?? 60,
+                        )
                       : status.error === "SOURCE_TIMEOUT"
-                        ? "a fonte excedeu o tempo de resposta; os outros resultados continuam disponíveis."
-                        : "não foi possível consultar esta fonte; os outros resultados continuam disponíveis."
-                    : `${status.total_relation === "gte" ? "pelo menos " : ""}${status.total?.toLocaleString("pt-PT")} registos na fonte${status.cached ? " · consulta em cache (até 5 minutos)" : ""}`}
+                        ? t(
+                            "a fonte excedeu o tempo de resposta; os outros resultados continuam disponíveis.",
+                          )
+                        : t(
+                            "não foi possível consultar esta fonte; os outros resultados continuam disponíveis.",
+                          )
+                    : t(
+                        "{0}{1} registos na fonte{2}",
+                        status.total_relation === "gte" ? t("pelo menos ") : "",
+                        status.total?.toLocaleString(getLocale()),
+                        status.cached
+                          ? t(" · consulta em cache (até 5 minutos)")
+                          : "",
+                      )}
                 </p>
               ))}
             </div>
           </div>
           {!result.complete && (
-            <p role="status">Pesquisa parcial. Uma das fontes não respondeu.</p>
+            <p role="status">
+              {t("Pesquisa parcial. Uma das fontes não respondeu.")}
+            </p>
           )}
           {!result.items.length && (
             <div className="empty-state">
               <SearchIcon size={30} aria-hidden="true" />
-              <h3>Vamos afinar a descoberta.</h3>
+              <h3>{t("Vamos afinar a descoberta.")}</h3>
               <p>
                 {result.complete
-                  ? "Não foram encontrados datasets nesta página. Experimente outro termo."
-                  : "Não há resultados nesta página das fontes que responderam. A pesquisa está incompleta."}
+                  ? t(
+                      "Não foram encontrados datasets nesta página. Experimente outro termo.",
+                    )
+                  : t(
+                      "Não há resultados nesta página das fontes que responderam. A pesquisa está incompleta.",
+                    )}
               </p>
               <p>
-                Use um termo mais abrangente ou limpe os filtros. As condições
-                de acesso e os formatos podem não constar dos metadados.
+                {t(
+                  "Use um termo mais abrangente ou limpe os filtros. As condições de acesso e os formatos podem não constar dos metadados.",
+                )}
               </p>
             </div>
           )}
@@ -436,14 +471,14 @@ export default function Search() {
                 <h3>
                   {item.title ??
                     item.sources.find((s) => s.title)?.title ??
-                    "Título não disponibilizado"}
+                    t("Título não disponibilizado")}
                 </h3>
                 <div className="result-actions">
                   <button
                     id={`view-${item.id}`}
                     onClick={() => setSelected(item)}
                   >
-                    Ver ficha
+                    {t("Ver ficha")}
                     <ArrowRight size={17} aria-hidden="true" />
                     <span className="sr-only">
                       :{" "}
@@ -474,17 +509,23 @@ export default function Search() {
                                     file.name ?? "",
                                   )
                                 ? [
-                                    `${file.name!.split(".").at(-1)!.toUpperCase()} (nome do ficheiro)`,
+                                    t(
+                                      "{0} (nome do ficheiro)",
+                                      file
+                                        .name!.split(".")
+                                        .at(-1)!
+                                        .toUpperCase(),
+                                    ),
                                   ]
                                 : [],
                           ),
                         ),
                       ),
-                    ].join(" · ") || "Formato não disponibilizado"}
+                    ].join(" · ") || t("Formato não disponibilizado")}
                   </span>
                 </div>
                 <dl>
-                  <dt>Ficheiros por fonte</dt>
+                  <dt>{t("Ficheiros por fonte")}</dt>
                   <dd>
                     {item.sources
                       .map((ref) => {
@@ -501,38 +542,40 @@ export default function Search() {
                                 0,
                               )
                             : null;
-                        return `${sourceName(ref.source)}: ${files.length ? `${files.length} ficheiro(s)${size !== null ? ` · ${(size / 1048576).toLocaleString("pt-PT", { maximumFractionDigits: 2 })} MiB` : " · dimensão não disponibilizada"}` : "não disponibilizados"}`;
+                        return `${sourceName(ref.source)}: ${files.length ? t("{0} ficheiro(s){1}", files.length, size !== null ? ` · ${(size / 1048576).toLocaleString(getLocale(), { maximumFractionDigits: 2 })} MiB` : t(" · dimensão não disponibilizada")) : t("não disponibilizados")}`;
                       })
                       .join("; ")}
                   </dd>
-                  <dt>Identificador</dt>
+                  <dt>{t("Identificador")}</dt>
                   <dd>
                     {item.doi ??
                       item.sources.map((s) => s.external_id).join(" · ")}
                   </dd>
-                  <dt>Acesso</dt>
+                  <dt>{t("Acesso")}</dt>
                   <dd>
                     {item.conflicts.includes("access")
-                      ? "As fontes indicam condições diferentes"
-                      : (item.access ?? "Não disponibilizado")}
+                      ? t("As fontes indicam condições diferentes")
+                      : (item.access ?? t("Não disponibilizado"))}
                   </dd>
-                  <dt>Licença</dt>
+                  <dt>{t("Licença")}</dt>
                   <dd>
                     {item.conflicts.includes("license")
-                      ? "As fontes indicam licenças diferentes"
-                      : (item.license ?? "Não disponibilizada")}
+                      ? t("As fontes indicam licenças diferentes")
+                      : (item.license ?? t("Não disponibilizada"))}
                   </dd>
                 </dl>
                 {!!item.conflicts.length && (
                   <p className="metadata-note">
-                    Há diferenças entre metadados das fontes. Consulte os
-                    registos originais antes de decidir.
+                    {t(
+                      "Há diferenças entre metadados das fontes. Consulte os registos originais antes de decidir.",
+                    )}
                   </p>
                 )}
                 {!!item.possible_matches.length && (
                   <p className="metadata-note">
-                    Existe outro resultado com título igual nesta página. Os
-                    registos foram mantidos separados.
+                    {t(
+                      "Existe outro resultado com título igual nesta página. Os registos foram mantidos separados.",
+                    )}
                   </p>
                 )}
                 <div className="dataset-links">
@@ -545,9 +588,11 @@ export default function Search() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Consultar origem · {sourceName(ref.source)}
+                        {t("Consultar origem · ")}
+                        {sourceName(ref.source)}
                         <span className="sr-only">
-                          : {ref.title ?? ref.external_id} (nova janela)
+                          : {ref.title ?? ref.external_id}
+                          {t(" (nova janela)")}
                         </span>
                       </a>
                     ) : null;
@@ -561,13 +606,13 @@ export default function Search() {
               disabled={request.page === 1}
               onClick={() => setRequest({ ...request, page: request.page - 1 })}
             >
-              Resultados anteriores
+              {t("Resultados anteriores")}
             </button>
             <button
               disabled={!result.sources.some((s) => s.has_next)}
               onClick={() => setRequest({ ...request, page: request.page + 1 })}
             >
-              Resultados seguintes
+              {t("Resultados seguintes")}
             </button>
           </div>
         </>

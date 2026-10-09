@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { t, useLanguage, languageName } from "./i18n";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -35,6 +36,7 @@ import {
 } from "lucide-react";
 import {
   diagrams,
+  getDiagram,
   type DiagramEdge,
   type DiagramNode,
   type View,
@@ -147,7 +149,7 @@ function connection(edge: DiagramEdge, nodes: DiagramNode[]) {
   };
 }
 function saveSVG(view: View) {
-  const graph = diagrams[view];
+  const graph = getDiagram(view);
   const escape = (text: string) =>
     text.replace(
       /[&<>"']/g,
@@ -169,20 +171,24 @@ function saveSVG(view: View) {
   const nodes = graph.nodes
     .map(
       (node) =>
-        `<g><rect x="${node.x}" y="${node.y}" width="220" height="130" rx="14" fill="${node.tone === "gold" ? "#f4eedf" : node.tone === "teal" ? "#e5f0eb" : "#ecf3e3"}" stroke="#91aa83"/><text x="${node.x + 18}" y="${node.y + 32}" font-size="10" fill="#4c6650">${escape(node.label)}</text><text x="${node.x + 18}" y="${node.y + 72}" font-size="18" font-weight="bold" fill="#233e31">${escape(node.title)}</text><text x="${node.x + 18}" y="${node.y + 105}" font-size="11" fill="#4c6650">${escape(node.id === "database" ? "Registos e ficheiros privados" : "ADS / project")}</text></g>`,
+        `<g><rect x="${node.x}" y="${node.y}" width="220" height="130" rx="14" fill="${node.tone === "gold" ? "#f4eedf" : node.tone === "teal" ? "#e5f0eb" : "#ecf3e3"}" stroke="#91aa83"/><text x="${node.x + 18}" y="${node.y + 32}" font-size="10" fill="#4c6650">${escape(node.label)}</text><text x="${node.x + 18}" y="${node.y + 72}" font-size="18" font-weight="bold" fill="#233e31">${escape(node.title)}</text><text x="${node.x + 18}" y="${node.y + 105}" font-size="11" fill="#4c6650">${escape(node.id === "database" ? t("Registos e ficheiros privados") : "ADS / project")}</text></g>`,
     )
     .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${graph.width}" height="${graph.height + 70}" viewBox="0 -45 ${graph.width} ${graph.height + 70}" role="img"><title>${escape(graph.title)}</title><desc>Diagrama explicativo da aplicação. As ligações representam responsabilidades, não tráfego em tempo real.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#78977c"/></marker></defs><rect x="0" y="-45" width="100%" height="100%" fill="#fafcf6"/><g font-family="Arial,sans-serif"><text x="40" y="-10" font-size="20" fill="#233e31">${escape(graph.title)}</text>${edges}${nodes}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${graph.width}" height="${graph.height + 70}" viewBox="0 -45 ${graph.width} ${graph.height + 70}" role="img"><title>${escape(graph.title)}</title><desc>${escape(t("Diagrama explicativo da aplicação. As ligações representam responsabilidades, não tráfego em tempo real."))}</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#78977c"/></marker></defs><rect x="0" y="-45" width="100%" height="100%" fill="#fafcf6"/><g font-family="Arial,sans-serif"><text x="40" y="-10" font-size="20" fill="#233e31">${escape(graph.title)}</text>${edges}${nodes}</g></svg>`;
   const url = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `ADS_diagrama_${view === "usage" ? "utilizacao" : "arquitetura"}.svg`;
+  link.download =
+    languageName() === "en"
+      ? `ADS_diagram_${view === "usage" ? "usage" : "architecture"}.svg`
+      : `ADS_diagrama_${view === "usage" ? "utilizacao" : "arquitetura"}.svg`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export default function Diagram() {
+  const language = useLanguage();
   const [view, setView] = useState<View>("usage"),
     [selected, setSelected] = useState("discover"),
     [guided, setGuided] = useState(false),
@@ -205,7 +211,7 @@ export default function Diagram() {
   const modal = useRef<HTMLDialogElement>(null),
     viewport = useRef<HTMLDivElement>(null);
   const { path } = useNavigation();
-  const graph = diagrams[view],
+  const graph = useMemo(() => getDiagram(view), [view, language]),
     index = graph.nodes.findIndex((n) => n.id === selected),
     node = graph.nodes[index] ?? graph.nodes[0];
   const connected = new Set([
@@ -303,7 +309,7 @@ export default function Diagram() {
       <div className="diagram-panel-heading">
         <div>
           <p className="eyebrow">
-            {view === "usage" ? "O PERCURSO" : "A ESTRUTURA"}
+            {view === "usage" ? t("O PERCURSO") : t("A ESTRUTURA")}
           </p>
           <h2 id={present ? "diagram-modal-title" : "diagram-title"}>
             {graph.title}
@@ -313,7 +319,7 @@ export default function Diagram() {
         {present && (
           <button
             className="diagram-close"
-            aria-label="Fechar apresentação"
+            aria-label={t("Fechar apresentação")}
             onClick={() => setPresent(false)}
           >
             <X size={22} />
@@ -324,7 +330,7 @@ export default function Diagram() {
         <div
           className="diagram-tabs"
           role="tablist"
-          aria-label="Vista do diagrama"
+          aria-label={t("Vista do diagrama")}
         >
           {(
             [
@@ -362,24 +368,24 @@ export default function Diagram() {
                 }
               }}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         <div className="diagram-tools">
           <button
-            aria-label={motion ? "Pausar animações" : "Retomar animações"}
+            aria-label={motion ? t("Pausar animações") : t("Retomar animações")}
             onClick={() => {
               setMotion(!motion);
               if (motion) setAutoPlay(false);
             }}
           >
             {motion ? <Pause size={17} /> : <Play size={17} />}
-            <span>{motion ? "Pausar" : "Animar"}</span>
+            <span>{motion ? t("Pausar") : t("Animar")}</span>
           </button>
           <button
             aria-pressed={autoPlay}
-            aria-label="Percurso automático"
+            aria-label={t("Percurso automático")}
             onClick={() => {
               setAutoPlay(!autoPlay);
               if (!autoPlay) {
@@ -389,19 +395,19 @@ export default function Diagram() {
             }}
           >
             <Radio size={17} />
-            <span>Automático</span>
+            <span>{t("Automático")}</span>
           </button>
           <button
-            aria-label="Focar seleção"
+            aria-label={t("Focar seleção")}
             aria-pressed={focusMode}
             onClick={() => setFocusMode(!focusMode)}
-            title="Destacar apenas as ligações da seleção"
+            title={t("Destacar apenas as ligações da seleção")}
           >
             <Focus size={17} />
-            <span>Focar</span>
+            <span>{t("Focar")}</span>
           </button>
           <button
-            aria-label="Diminuir zoom"
+            aria-label={t("Diminuir zoom")}
             disabled={zoom <= 0.3}
             onClick={() =>
               setZoom((z) => Math.max(0.3, Math.round((z - 0.2) * 10) / 10))
@@ -409,11 +415,11 @@ export default function Diagram() {
           >
             <ZoomOut size={18} />
           </button>
-          <output aria-label="Zoom do diagrama">
+          <output aria-label={t("Zoom do diagrama")}>
             {Math.round(zoom * 100)}%
           </output>
           <button
-            aria-label="Aumentar zoom"
+            aria-label={t("Aumentar zoom")}
             disabled={zoom >= 1.6}
             onClick={() =>
               setZoom((z) => Math.min(1.6, Math.round((z + 0.2) * 10) / 10))
@@ -422,7 +428,7 @@ export default function Diagram() {
             <ZoomIn size={18} />
           </button>
           <button
-            aria-label="Ajustar mapa"
+            aria-label={t("Ajustar mapa")}
             onClick={() => {
               const area = viewport.current;
               if (area)
@@ -440,17 +446,17 @@ export default function Diagram() {
           >
             <Expand size={17} />
           </button>
-          <button aria-label="Repor zoom" onClick={() => setZoom(1)}>
+          <button aria-label={t("Repor zoom")} onClick={() => setZoom(1)}>
             <RotateCcw size={17} />
           </button>
           <button
             onClick={() => {
               saveSVG(view);
-              setFeedback("Diagrama completo exportado em SVG.");
+              setFeedback(t("Diagrama completo exportado em SVG."));
             }}
           >
             <Download size={17} />
-            <span>Exportar SVG</span>
+            <span>{t("Exportar SVG")}</span>
           </button>
           {!present && (
             <button
@@ -460,7 +466,7 @@ export default function Diagram() {
               }}
             >
               <Expand size={17} />
-              <span>Apresentar</span>
+              <span>{t("Apresentar")}</span>
             </button>
           )}
         </div>
@@ -475,13 +481,13 @@ export default function Diagram() {
           <div className="diagram-map-caption">
             <span>
               <Network size={15} aria-hidden="true" /> {graph.nodes.length}{" "}
-              {view === "usage" ? "etapas" : "componentes"} · selecione para
-              explorar
+              {view === "usage" ? "etapas" : "componentes"}
+              {t(" · selecione para explorar")}
             </span>
             <span className="diagram-flow-status">
               <i aria-hidden="true" />
-              {motion ? "Fluxo animado" : "Movimento pausado"} · mapa
-              explicativo
+              {motion ? t("Fluxo animado") : t("Movimento pausado")}
+              {t(" · mapa explicativo")}
             </span>
           </div>
           <div
@@ -529,7 +535,9 @@ export default function Diagram() {
             ref={viewport}
             tabIndex={0}
             role="region"
-            aria-label="Mapa interativo; desloque para explorar e use Tab para selecionar componentes"
+            aria-label={t(
+              "Mapa interativo; desloque para explorar e use Tab para selecionar componentes",
+            )}
           >
             <div
               className="diagram-size"
@@ -627,13 +635,13 @@ export default function Diagram() {
                         <strong>{item.title}</strong>
                       </span>
                       <span className="diagram-node-caption">
-                        {captions[item.id]}
+                        {t(captions[item.id])}
                       </span>
                       <span className="diagram-node-bottom">
                         <span>
                           {view === "usage"
                             ? `${String(i + 1).padStart(2, "0")} / 08`
-                            : "Ver responsabilidade"}
+                            : t("Ver responsabilidade")}
                         </span>
                         {selected === item.id ? (
                           <Check size={16} aria-hidden="true" />
@@ -649,28 +657,32 @@ export default function Diagram() {
           </div>
           <p className="diagram-map-help">
             <span>
-              <Move size={13} aria-hidden="true" /> Arraste o fundo para
-              explorar · selecione um bloco para conhecer o contexto.
+              <Move size={13} aria-hidden="true" />
+              {t(
+                " Arraste o fundo para explorar · selecione um bloco para conhecer o contexto.",
+              )}
             </span>
-            <span>Fluxo ilustrativo, sem tráfego em tempo real.</span>
+            <span>{t("Fluxo ilustrativo, sem tráfego em tempo real.")}</span>
           </p>
         </div>
         <aside
           className="diagram-details"
-          aria-label="Detalhes da seleção"
+          aria-label={t("Detalhes da seleção")}
           tabIndex={0}
         >
           <div className="diagram-inspector-intro">
             <p className="eyebrow">
               {String(index + 1).padStart(2, "0")} /{" "}
-              {view === "usage" ? "ETAPA" : "COMPONENTE"}
+              {view === "usage" ? t("ETAPA") : t("COMPONENTE")}
             </p>
             <h3>{node.title}</h3>
             <p>{node.description}</p>
           </div>
           <div className="diagram-outcome">
             <span>
-              {view === "usage" ? "O QUE LEVA CONSIGO" : "RESPONSABILIDADE"}
+              {view === "usage"
+                ? t("O QUE LEVA CONSIGO")
+                : t("RESPONSABILIDADE")}
             </span>
             <p>{node.outcome}</p>
           </div>
@@ -688,7 +700,8 @@ export default function Diagram() {
                   if (present) setPresent(false);
                 }}
               >
-                Abrir esta área <ArrowRight size={16} aria-hidden="true" />
+                {t("Abrir esta área ")}
+                <ArrowRight size={16} aria-hidden="true" />
               </a>
             )}
           </div>
@@ -705,12 +718,17 @@ export default function Diagram() {
             }}
           >
             <Play size={16} aria-hidden="true" />
-            {guided ? "Recomeçar percurso" : "Percorrer o diagrama"}
+            {guided ? t("Recomeçar percurso") : t("Percorrer o diagrama")}
           </button>
           <span aria-live="polite">
             {guided
-              ? `Passo ${index + 1} de ${graph.nodes.length} · ${node.title}`
-              : `Selecionado: ${node.title}`}
+              ? t(
+                  "Passo {0} de {1} · {2}",
+                  index + 1,
+                  graph.nodes.length,
+                  node.title,
+                )
+              : t("Selecionado: {0}", node.title)}
           </span>
         </div>
         <div>
@@ -722,7 +740,8 @@ export default function Diagram() {
               setSelected(graph.nodes[index - 1].id);
             }}
           >
-            <ArrowLeft size={16} aria-hidden="true" /> Anterior
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t(" Anterior")}
           </button>
           <button
             disabled={index === graph.nodes.length - 1}
@@ -732,13 +751,14 @@ export default function Diagram() {
               setSelected(graph.nodes[index + 1].id);
             }}
           >
-            Seguinte <ArrowRight size={16} aria-hidden="true" />
+            {t("Seguinte ")}
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
       {feedback && (
         <p className="diagram-feedback" role="status">
-          {feedback}
+          {t(feedback)}
         </p>
       )}
     </div>
@@ -746,7 +766,7 @@ export default function Diagram() {
   return (
     <section
       className="diagram-workspace"
-      aria-label="Diagrama interativo da aplicação"
+      aria-label={t("Diagrama interativo da aplicação")}
     >
       {!present && panel}
       <dialog
@@ -762,17 +782,19 @@ export default function Diagram() {
       </dialog>
       <div className="diagram-footnotes">
         <p>
-          <strong>Utilização</strong>
+          <strong>{t("Utilização")}</strong>
           <span>
-            As etapas explicam as possibilidades da aplicação. Não indicam que
-            já foram concluídas na sua sessão.
+            {t(
+              "As etapas explicam as possibilidades da aplicação. Não indicam que já foram concluídas na sua sessão.",
+            )}
           </span>
         </p>
         <p>
-          <strong>Arquitetura</strong>
+          <strong>{t("Arquitetura")}</strong>
           <span>
-            Estrutura da demonstração Docker atual. A aplicação prepara dados e
-            documentação; não treina modelos nem publica datasets.
+            {t(
+              "Estrutura da demonstração Docker atual. A aplicação prepara dados e documentação; não treina modelos nem publica datasets.",
+            )}
           </span>
         </p>
       </div>

@@ -1,0 +1,64 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "language": "pt",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "language": "pt",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "language": "en",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "language": "pt",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "language": "en",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "language": "pt",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "language": "en",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "language": "pt",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "copy": {
+    "/": "OPEN SCIENCE, NEW POSSIBILITIES\n\nGood models\nstart with\ngood data.\n\nBetween discovery and your next model, some choices make all the difference. Find, understand and prepare research data.\n\nDiscover datasets\nExplore the project\n\nMetadata with origins. Informed choices.\n\nA UNIVERSE OF DATA\nA world of possibilities.\nOPEN SCIENCE / CONNECTED KNOWLEDGE\nDiscover\nFind the source\nCompare\nChoose with context\nPrepare\nShape your data\nCSV\nUnderstand the source\nMetadata and provenance\nOpenAIRE\nZenodo\nre3data\nEcosystem illustration\nPause\nA GATEWAY TO\nopen science.\nO\nOpenAIRE\nZ\nZenodo\nr3\nre3data\nReal sources.\nContext preserved.\n\nBRINGING IDEAS AND DATA CLOSER\n\nOne journey. New possibilities.\n\nA space for every stage.\nContext follows you.\n\n01 / Discover\nFind your starting point.\n\nSearch OpenAIRE and Zenodo. Explore the metadata, versions and provenance of every dataset.\n\nMetadata\nFilters\nProvenance\nExplore datasets\n02 / Organise\nSee what connects them.\n\nSave datasets to collections, compare differences and explore relationships documented by the sources.\n\nSelection\nComparison\nRelationships\nOpen collections\n03 / Prepare\nPrepare the next step.\n\nInspect a CSV, record cleaning and separate training, validation and test data. Export the data with its context.\n\nCleaning\nAnnotation\nExport\nPrepare data\n\nCONTEXT IS DATA TOO\n\nFinding is not enough.\nUnderstanding matters.\n\nA licence, version or transformation can change how you use a dataset. Here, those choices stay visible.\n\nHow it was designed\nThe origin travels with the data\n\nSources, identifiers and declared relationships retain their context.\n\nDifferences become clear\n\nCompare metadata and distinguish what is known from what was not provided.\n\nEvery transformation leaves a trace\n\nThe original is preserved and the prepared package includes the transformation journey.\n\nFROM CURIOSITY TO YOUR NEXT PROJECT\n\nThe data is out there.\nDiscovery starts with you.\nStart exploring",
+    "/pesquisa": "Home\nSearch\n\n01 / SEARCH\n\nYour next discovery.\n\nExplore research datasets. Find their origins, refine your options and choose a starting point.\n\nDISCOVER\n•••\nConnect your question to its source.\nOpenAIRE\nZenodo\nMetadata\n\nOne search. Identified sources.\n\n01 Discover\nSearch and check the source.\n02 Choose\nSave and compare metadata.\n03 Prepare\nProcess a CSV and document it.\nYour next project starts here.\n\nSearch research metadata in OpenAIRE and Zenodo. Every result keeps its origin.\n\nA starting point\nclimate ↗\nbiodiversity ↗\ntransport ↗\nWhat are you looking for?\nSource\nOpenAIRE and Zenodo\nOpenAIRE\nZenodo\nSearch datasets\nRefine search · 0 selected filters\nGive your discoveries a home.\n\nCreate a collection to save and compare the datasets you find.\n\nCreate collection\nA question is a good beginning.\n\nEnter a subject to start. Data will be retrieved from the selected sources.\n\nTry a term used in research, such as “climate” or “biodiversity”.",
+    "/colecoes": "Home\nCollections\n\n02 / COLLECTIONS\n\nGive your choices context.\n\nGather your project datasets, compare metadata and explore the connections between them.\n\nCHOOSE\n•••\nBuild your selection.\nSave\nCompare\nRelate\n\nAlternatives side by side, with context.\n\n01 Discover\nSearch and check the source.\n02 Choose\nSave and compare metadata.\n03 Prepare\nProcess a CSV and document it.\nDataset collections.\n\nCollections are saved for this session in the same browser. Save options while searching and return to them later.\n\nNo account: access depends on this session’s cookie, valid for 30 days. Clearing cookies or switching browsers will not recover these collections.\n\nNew collection\nCreate collection\nGood choices start with context.\n\nYou do not have any collections yet. Create one to start saving datasets.\n\nName it after your study. Then save alternatives from search and compare licences, origins and metadata.\n\nContinue searching",
+    "/preparacao": "Home\nPreparation\n\n03 / PREPARATION\n\nFrom data to your next step.\n\nInspect, transform and document. Prepare a package for model training while keeping track of its origins.\n\nPREPARE\n•••\nEvery decision leaves a trace.\nOriginal\nTransformations\nPackage\n\nFrom CSV to documented results.\n\n01 Discover\nSearch and check the source.\n02 Choose\nSave and compare metadata.\n03 Prepare\nProcess a CSV and document it.\n1\nInspect\n2\nClean\n3\nSplit\n4\nDocument\n5\nExport\nInspect your data.\n\nImport a local CSV or choose a public file in a Zenodo record. The original is preserved for 24 hours in this session. The sample is limited to 20 rows and 160 characters per cell.\n\nLimits: 20 MiB, 50,000 rows, 128 columns and 1,000,000 cells. A header, unique names and UTF-8 are required, with or without BOM. Types are inferred; no transformations have been applied yet.\n\nGet to know the file first.\n\nChoose a CSV and confirm its conditions of use. Importing shows its profile; you then decide what to clean, split and document.\n\nSearch Zenodo →\nLocal CSV\nChoose CSV\nNo file selected\nLicence or reuse conditions (if known)\nCSV delimiter\nComma (,)\nSemicolon (;)\nTab\nI have read the access conditions and confirm I have permission to process this file. A missing licence is not permission.\nImport and show profile",
+    "/repositorios": "Home\nRepositories\n\n04 / REPOSITORIES\n\nExplore other sources.\n\nEvery discipline has its places of discovery. Explore open science repositories listed in re3data.\n\nEXPLORE\n•••\nFind other sources.\nName\nRepository\nre3data record\n\nA catalogue to explore repositories.\n\nFind a repository.\n\nSearch by name in the complete re3data index. This catalogue describes repositories; dataset search uses OpenAIRE and Zenodo.\n\nRepository name\nSearch repositories\nre3data\n\nWHERE DATA LIVES\n\nThere is more than one place to discover.\n\nSearch for a repository by name or browse the catalogue with the field left empty. Open a record to see declared disciplines and access conditions.\n\nResults identify repositories. To find datasets in OpenAIRE and Zenodo, use dataset search.\n\nSearch datasets",
+    "/sobre": "Home\nThe project\n\n05 / THE PROJECT\n\nOpen data. Ideas in motion.\n\nFrom open science to dataset preparation: the project, sources and choices that connect this journey.\n\n05\n\nSOFTWARE ARCHITECTURE AND DESIGN\n\nOpen science.\nChoices with context.\n\nAn application to discover datasets, explore their metadata and prepare data for training artificial intelligence models. It starts with the EOSC/OpenAIRE ecosystem.\n\nLocal demonstration\n\nTHE SOURCES\n\nStart at the source.\nO\nOpen science graph\nOpenAIRE\n\nDatasets linked to publications, projects and organisations. A broader context for every discovery.\n\nVisit source\n: OpenAIRE (new window)\nZ\nResearch repository\nZenodo\n\nPublished data, versions and files. Check the licence and understand the origin before working with it.\n\nVisit source\n: Zenodo (new window)\nr3\nRepository catalogue\nre3data\n\nExplore repositories across disciplines and find the right place for your research.\n\nVisit source\n: re3data (new window)\n\nHOW THE PIECES CONNECT\n\nFrom your first question\nto prepared data.\n\nFinding a dataset is only the beginning. This project connects discovery with the decisions that make data useful for your study.\n\nOpen sources\nYour choices\nPrepared data\n01\n\nA research question\n\nDiscover with provenance\n\nSearch OpenAIRE and Zenodo. Check metadata, licences and versions before choosing.\n\nSearch\nFilters\nMetadata\nExplore search\nWHAT YOU TAKE AWAY\n\nIdentified datasets with accessible sources\n\n02\n\nDatasets worth evaluating\n\nChoose with care\n\nGather alternatives in a collection. Compare what the sources describe and explore documented relationships between records.\n\nCollections\nComparison\nRelationships\nExplore collections\nWHAT YOU TAKE AWAY\n\nA selection with visible differences\n\n03\n\nA CSV and permission to process it\n\nPrepare with a record\n\nInspect the profile, confirm cleaning and define the split. Document the dataset and export the package after validation.\n\nProfile\nTraining and test\nExport\nOpen preparation\nWHAT YOU TAKE AWAY\n\nData, documentation and recorded transformations\n\nContext follows every decision.\n\nOrigin, licence and provenance stay accessible. Missing information remains marked; scientific choices belong to the user.\n\nMETADATA THAT TRAVELS WITH THE DATA\n\nPreparing also means documenting.\n\nThe export package includes a Croissant description, a DCAT catalogue, a data dictionary and instructions to reproduce the transformations. Structural validation helps identify problems; scientific suitability still requires human evaluation.\n\nCroissant\nDCAT\nProvenance\nReproduction\nExplore preparation",
+    "/diagrama": "Home\nDiagram\nSee how it all connects.\n\nFrom the user journey to the architecture: explore the stages, understand responsibilities and tell the application’s story.\n\nTHE JOURNEY\n\nFrom question to prepared package\n\nThe journey through the application\n\nHow to use it\nHow it is built\nPause\nAutomatic\nFocus\n98%\nExport SVG\nPresent\n8 etapas · select to explore\nAnimated flow · explanatory map\nselect\nevaluate\nchoose CSV\nconfirm\nconfigure\nannotate\nvalidate\n01 / ASK\nDiscover\nOpenAIRE · Zenodo\n01 / 08\n02 / SELECT\nSave\nSession collections\n02 / 08\n03 / DECIDE\nCompare\nMetadata and relationships\n03 / 08\n04 / UNDERSTAND\nInspect CSV\nOriginal and profile\n04 / 08\n05 / CONFIRM\nClean\nPreview and confirm\n05 / 08\n06 / SEPARATE\nSplit\nTraining · validation · test\n06 / 08\n07 / EXPLAIN\nDocument\nDictionary and provenance\n07 / 08\n08 / REPRODUCE\nExport\nData + Croissant + DCAT\n08 / 08\n\nDrag the background to explore · select a block to see its context.\nIllustrative flow, without real-time traffic.\n\n01 / STAGE\n\nDiscover\n\nStart with a question. Search datasets in OpenAIRE and Zenodo and refine the criteria available at each source.\n\nWHAT YOU TAKE AWAY\n\nResults with identifiers and origins.\n\nFilters are applied at source before pagination.\nA partial failure does not hide results from other sources.\nOpen this area\nWalk through the diagram\nSelected: Discover\nPrevious\nNext\n\nUsage\nThe stages explain what the application offers. They do not indicate that they have been completed in your session.\n\nArchitecture\nStructure of the current Docker demonstration. The application prepares data and documentation; it does not train models or publish datasets."
+  }
+}

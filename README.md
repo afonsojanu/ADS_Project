@@ -115,3 +115,5 @@ Regressão local: 102 testes API/persistência, cinco testes unitários da inter
 - [Segurança](docs/visita-seguranca.md)
 - [Usabilidade](docs/visita-usabilidade.md)
 - [Instalação limpa](docs/visita-instalacao.md)
+
+A interface permite escolher Português ou English no cabeçalho e conserva a preferência no navegador. Os metadados científicos e textos introduzidos mantêm a língua original. [Visita guiada](docs/issues/71-interface-bilingue.md).

@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { type Prepared, type Profile, preparationRequest } from "./Preparation";
 interface Plan {
@@ -28,6 +29,7 @@ export default function Cleaning({
   onApplied: (value: Prepared) => void;
   disabled: boolean;
 }) {
+  useLanguage();
   const names = current.provenance.profile.columns.map((c) => c.name);
   const [plan, setPlan] = useState<Plan>(
     () =>
@@ -80,14 +82,14 @@ export default function Cleaning({
       if (confirm) {
         onApplied(value as Prepared);
         setPreview(null);
-        setFeedback("Limpeza confirmada. O original foi preservado.");
+        setFeedback(t("Limpeza confirmada. O original foi preservado."));
       } else setPreview(value as Preview);
     } catch (reason) {
       if (!signal.signal.aborted)
         setError(
           reason instanceof Error
             ? reason.message
-            : "Não foi possível preparar os dados.",
+            : t("Não foi possível preparar os dados."),
         );
     } finally {
       changing.current = false;
@@ -98,14 +100,14 @@ export default function Cleaning({
   const report = current.provenance.cleaning_report;
   return (
     <section id="limpeza" className="cleaning" aria-labelledby="cleaning-title">
-      <h3 id="cleaning-title">Configurar a limpeza</h3>
+      <h3 id="cleaning-title">{t("Configurar a limpeza")}</h3>
       <p>
-        O original mantém-se intacto. A ordem é: selecionar colunas, remover
-        duplicados nas colunas selecionadas, tratar vazios. Esta etapa usa
-        decisões explícitas; não ajusta médias ou outros parâmetros aos dados.
+        {t(
+          "O original mantém-se intacto. A ordem é: selecionar colunas, remover duplicados nas colunas selecionadas, tratar vazios. Esta etapa usa decisões explícitas; não ajusta médias ou outros parâmetros aos dados.",
+        )}
       </p>
       <fieldset className="comparison-choices" disabled={blocked}>
-        <legend>Colunas a conservar</legend>
+        <legend>{t("Colunas a conservar")}</legend>
         {names.map((name) => (
           <label key={name}>
             <input
@@ -133,9 +135,9 @@ export default function Cleaning({
           disabled={blocked}
           onChange={(e) => edit({ ...plan, drop_duplicates: e.target.checked })}
         />
-        Remover linhas duplicadas nas colunas selecionadas
+        {t("Remover linhas duplicadas nas colunas selecionadas")}
       </label>
-      <label htmlFor="missing-policy">Campos vazios</label>
+      <label htmlFor="missing-policy">{t("Campos vazios")}</label>
       <select
         id="missing-policy"
         disabled={blocked}
@@ -147,16 +149,16 @@ export default function Cleaning({
           })
         }
       >
-        <option value="keep">Conservar vazios</option>
-        <option value="drop">Retirar linhas com campos vazios</option>
+        <option value="keep">{t("Conservar vazios")}</option>
+        <option value="drop">{t("Retirar linhas com campos vazios")}</option>
         <option value="constant">
-          Preencher com valor constante definido por mim
+          {t("Preencher com valor constante definido por mim")}
         </option>
       </select>
       {plan.missing_policy === "constant" && (
         <>
           <label htmlFor="missing-constant">
-            Valor constante (aplicado aos campos vazios)
+            {t("Valor constante (aplicado aos campos vazios)")}
           </label>
           <input
             id="missing-constant"
@@ -166,8 +168,9 @@ export default function Cleaning({
             onChange={(e) => edit({ ...plan, constant: e.target.value })}
           />
           <p>
-            O valor não é calculado a partir dos dados. Não use esta opção para
-            inventar rótulos ou medições em falta.
+            {t(
+              "O valor não é calculado a partir dos dados. Não use esta opção para inventar rótulos ou medições em falta.",
+            )}
           </p>
         </>
       )}
@@ -179,36 +182,39 @@ export default function Cleaning({
         }
         onClick={() => perform(false)}
       >
-        Pré-visualizar limpeza
+        {t("Pré-visualizar limpeza")}
       </button>
       {busy && (
         <p role="status">
-          A preparar a pré-visualização ou a guardar a limpeza…
+          {t("A preparar a pré-visualização ou a guardar a limpeza…")}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {feedback && <p role="status">{feedback}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {feedback && <p role="status">{t(feedback)}</p>}
       {preview && (
         <div className="metadata-note">
-          <h4>Antes de confirmar</h4>
+          <h4>{t("Antes de confirmar")}</h4>
           <p>
-            {preview.report.original_rows} → {preview.report.result_rows} linhas
-            · {preview.plan.columns.length} colunas selecionadas
+            {preview.report.original_rows} → {preview.report.result_rows}
+            {t(" linhas · ")}
+            {preview.plan.columns.length}
+            {t(" colunas selecionadas")}
           </p>
           <p>
-            {preview.report.removed_duplicates} duplicados removidos ·{" "}
-            {preview.report.removed_missing_rows} linhas retiradas por vazios ·{" "}
-            {preview.report.filled_cells} campos preenchidos
+            {preview.report.removed_duplicates}
+            {t(" duplicados removidos ·")} {preview.report.removed_missing_rows}
+            {t(" linhas retiradas por vazios ·")} {preview.report.filled_cells}
+            {t(" campos preenchidos")}
           </p>
-          <p>Nenhuma alteração foi guardada ainda.</p>
+          <p>{t("Nenhuma alteração foi guardada ainda.")}</p>
           <div
             className="comparison-scroll"
             tabIndex={0}
             role="region"
-            aria-label="Pré-visualização da limpeza"
+            aria-label={t("Pré-visualização da limpeza")}
           >
             <table>
-              <caption>Amostra do resultado proposto</caption>
+              <caption>{t("Amostra do resultado proposto")}</caption>
               <thead>
                 <tr>
                   {preview.report.profile.columns.map((c) => (
@@ -230,22 +236,26 @@ export default function Cleaning({
             </table>
           </div>
           {!preview.report.result_rows && (
-            <p>Não ficaram linhas. Reveja as opções antes de continuar.</p>
+            <p>
+              {t("Não ficaram linhas. Reveja as opções antes de continuar.")}
+            </p>
           )}
           <button
             disabled={blocked || !preview.report.result_rows}
             onClick={() => perform(true)}
           >
-            Confirmar limpeza
+            {t("Confirmar limpeza")}
           </button>
         </div>
       )}
       {report && (
         <p className="metadata-note">
-          Limpeza guardada: {report.original_rows} → {report.result_rows}{" "}
-          linhas. {report.removed_duplicates} duplicados removidos,{" "}
-          {report.removed_missing_rows} linhas retiradas por vazios e{" "}
-          {report.filled_cells} campos preenchidos.
+          {t("Limpeza guardada: ")}
+          {report.original_rows} → {report.result_rows} {t("linhas. ")}
+          {report.removed_duplicates}
+          {t(" duplicados removidos,")} {report.removed_missing_rows}
+          {t(" linhas retiradas por vazios e")} {report.filled_cells}
+          {t(" campos preenchidos.")}
         </p>
       )}
     </section>

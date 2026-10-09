@@ -59,6 +59,10 @@ test("validates and downloads a prepared private bundle", async ({ page }) => {
   expect(data.subarray(0, 2).toString()).toBe("PK");
   expect(download.suggestedFilename()).toBe("ADS_dataset_preparado.zip");
   await expect(section).toContainText("Pacote validado e descarregado.");
+  await page.getByLabel("Idioma da interface").selectOption("en");
+  await expect(section).toContainText("Package validated and downloaded.");
+  await page.getByLabel("Interface language").selectOption("pt");
+  await expect(section).toContainText("Pacote validado e descarregado.");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

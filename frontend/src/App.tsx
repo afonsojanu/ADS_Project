@@ -1,3 +1,4 @@
+import { t, useLanguage, LanguageSelector } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -78,6 +79,7 @@ const pages = [
   },
 ];
 function PreparationSteps() {
+  useLanguage();
   const { current } = usePreparation();
   const { path } = useNavigation();
   const [active, setActive] = useState("preparacao");
@@ -118,13 +120,13 @@ function PreparationSteps() {
     };
   }, [current, path]);
   return (
-    <nav className="preparation-steps" aria-label="Etapas da preparação">
+    <nav className="preparation-steps" aria-label={t("Etapas da preparação")}>
       {[
-        ["preparacao", "Inspecionar"],
-        ["limpeza", "Limpar"],
-        ["divisao", "Dividir"],
-        ["anotacao", "Documentar"],
-        ["exportacao", "Exportar"],
+        ["preparacao", t("Inspecionar")],
+        ["limpeza", t("Limpar")],
+        ["divisao", t("Dividir")],
+        ["anotacao", t("Documentar")],
+        ["exportacao", t("Exportar")],
       ].map(([id, text], index) => {
         const available =
           index === 0 ||
@@ -148,8 +150,8 @@ function PreparationSteps() {
             aria-disabled="true"
             title={
               index === 2 && current
-                ? "Confirme a limpeza para disponibilizar a divisão."
-                : "Importe um CSV para disponibilizar esta etapa."
+                ? t("Confirme a limpeza para disponibilizar a divisão.")
+                : t("Importe um CSV para disponibilizar esta etapa.")
             }
           >
             <span>{index + 1}</span>
@@ -161,6 +163,7 @@ function PreparationSteps() {
   );
 }
 function Application() {
+  const language = useLanguage();
   const { path, visited } = useNavigation();
   const [menu, setMenu] = useState(false);
   const header = useRef<HTMLDivElement>(null);
@@ -191,8 +194,8 @@ function Application() {
   );
   useEffect(() => {
     setMenu(false);
-    document.title = `${pages.find((page) => page.path === path)?.label ?? (path === "/" ? "Ciência aberta, novas possibilidades" : "Página não encontrada")} · ADS Project`;
-  }, [path]);
+    document.title = `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Ciência aberta, novas possibilidades") : t("Página não encontrada")))} · ADS Project`;
+  }, [path, language]);
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
@@ -212,7 +215,7 @@ function Application() {
     <PreparationProvider>
       <CollectionsProvider>
         <a className="skip-link" href="#conteudo">
-          Saltar para o conteúdo
+          {t("Saltar para o conteúdo")}
         </a>
         <div
           className={`header-shell ${path === "/diagrama" ? "diagram-page-header" : ""}`}
@@ -227,7 +230,7 @@ function Application() {
           }}
         >
           <header className="header">
-            <a className="brand" href="/" aria-label="ADS Project, início">
+            <a className="brand" href="/" aria-label={t("ADS Project, início")}>
               <span className="brand-icon">
                 <Layers3 size={21} />
               </span>{" "}
@@ -238,7 +241,7 @@ function Application() {
               className="menu-toggle"
               aria-expanded={menu}
               aria-controls="main-navigation"
-              aria-label={menu ? "Fechar navegação" : "Abrir navegação"}
+              aria-label={menu ? t("Fechar navegação") : t("Abrir navegação")}
               onClick={() => setMenu(!menu)}
             >
               {menu ? <X size={22} /> : <Menu size={22} />}
@@ -246,7 +249,7 @@ function Application() {
             <nav
               id="main-navigation"
               className={menu ? "is-open" : ""}
-              aria-label="Navegação principal"
+              aria-label={t("Navegação principal")}
               onClick={() => setMenu(false)}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
@@ -258,7 +261,7 @@ function Application() {
               }}
             >
               <a href="/" aria-current={path === "/" ? "page" : undefined}>
-                Início
+                {t("Início")}
               </a>
               {pages.map((page) => (
                 <a
@@ -266,17 +269,18 @@ function Application() {
                   href={page.path}
                   aria-current={path === page.path ? "page" : undefined}
                 >
-                  {page.label}
+                  {t(page.label)}
                 </a>
               ))}
             </nav>
+            <LanguageSelector />
             <span className={`service-status ${status}`} role="status">
               <span />
               {status === "online"
-                ? "Serviço disponível"
+                ? t("Serviço disponível")
                 : status === "offline"
-                  ? "Serviço indisponível"
-                  : "A verificar serviço"}
+                  ? t("Serviço indisponível")
+                  : t("A verificar serviço")}
             </span>
           </header>
         </div>
@@ -308,17 +312,17 @@ function Application() {
                 >
                   <div className="page-intro">
                     <div className="breadcrumbs">
-                      <a href="/">Início</a>
+                      <a href="/">{t("Início")}</a>
                       <ChevronRight size={13} />
-                      <span>{label}</span>
+                      <span>{t(label)}</span>
                     </div>
                     <div className="page-intro-copy">
                       <div>
                         <p className="eyebrow">
-                          {number} / {label.toUpperCase()}
+                          {number} / {t(label).toUpperCase()}
                         </p>
-                        <h1 tabIndex={-1}>{title}</h1>
-                        <p>{description}</p>
+                        <h1 tabIndex={-1}>{t(title)}</h1>
+                        <p>{t(description)}</p>
                       </div>
                       {pagePath === "/sobre" ? (
                         <span className="page-watermark" aria-hidden="true">
@@ -344,7 +348,8 @@ function Application() {
                   <Component />
                   {pagePath === "/colecoes" && (
                     <a className="quiet-link return-search" href="/pesquisa">
-                      Continuar a pesquisa <ArrowRight size={16} />
+                      {t("Continuar a pesquisa ")}
+                      <ArrowRight size={16} />
                     </a>
                   )}
                 </div>
@@ -352,11 +357,12 @@ function Application() {
           )}
           {!routes.includes(path as (typeof routes)[number]) && (
             <section className="not-found page-intro">
-              <p className="eyebrow">404 / NOVO CAMINHO</p>
-              <h1 tabIndex={-1}>Esta página não foi encontrada.</h1>
-              <p>Escolha uma área na navegação ou volte ao início.</p>
+              <p className="eyebrow">{t("404 / NOVO CAMINHO")}</p>
+              <h1 tabIndex={-1}>{t("Esta página não foi encontrada.")}</h1>
+              <p>{t("Escolha uma área na navegação ou volte ao início.")}</p>
               <a className="primary-button" href="/">
-                Voltar ao início <ArrowRight size={18} />
+                {t("Voltar ao início ")}
+                <ArrowRight size={18} />
               </a>
             </section>
           )}
@@ -365,13 +371,14 @@ function Application() {
           <a className="footer-brand" href="/">
             ADS / project
           </a>
-          <p>Arquitetura e Desenho de Software · Ciência aberta</p>
+          <p>{t("Arquitetura e Desenho de Software · Ciência aberta")}</p>
           <a
             href="https://github.com/afonsojanu/ADS_Project"
             target="_blank"
             rel="noreferrer"
           >
-            Repositório do projeto <ArrowUpRight size={14} />
+            {t("Repositório do projeto ")}
+            <ArrowUpRight size={14} />
           </a>
         </footer>
       </CollectionsProvider>
@@ -379,6 +386,7 @@ function Application() {
   );
 }
 export default function App() {
+  useLanguage();
   return (
     <NavigationProvider>
       <Application />

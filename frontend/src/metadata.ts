@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export interface Source {
   source: string;
   external_id: string;
@@ -49,7 +50,7 @@ export function safeLink(value: string | null | undefined): string | undefined {
   }
 }
 export function plainText(value: string | null | undefined): string {
-  if (!value) return "Descrição não disponibilizada.";
+  if (!value) return t("Descrição não disponibilizada.");
   const parsed = new DOMParser().parseFromString(value, "text/html");
   parsed
     .querySelectorAll("script,style,noscript")

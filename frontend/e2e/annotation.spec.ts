@@ -27,6 +27,10 @@ test("edits and recovers versioned annotation without replacing source metadata"
     .getByRole("button", { name: "Guardar dicionário e contexto" })
     .click();
   await expect(form).toContainText("Anotação guardada: versão 1.");
+  await page.getByLabel("Idioma da interface").selectOption("en");
+  await expect(form).toContainText("Annotation saved: version 1.");
+  await page.getByLabel("Interface language").selectOption("pt");
+  await expect(form).toContainText("Anotação guardada: versão 1.");
   await page.reload();
   await expect(form.getByLabel("Finalidade e uso previsto")).toHaveValue(
     "Estudar medições",
