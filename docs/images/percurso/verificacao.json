@@ -1,0 +1,82 @@
+{
+  "capturedAt": "2026-10-09T18:35:13.588Z",
+  "context": "Aplicação Docker local, sem respostas simuladas. CSV sintético para demonstração.",
+  "checks": [
+    {
+      "width": 320,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/preparacao",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

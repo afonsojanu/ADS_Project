@@ -116,6 +116,7 @@ test("filtros são enviados à fonte e mantidos ao mudar de página", async ({
     return route.fulfill({ json: payload });
   });
   await page.goto("/pesquisa");
+  await page.getByText(/Refinar a pesquisa ·/).click();
   await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toBeDisabled();
   await page
     .getByRole("combobox", { name: "Fonte", exact: true })
@@ -207,4 +208,110 @@ test("falha na atualização da ficha conserva metadados da pesquisa", async ({
   await expect(
     page.getByRole("link", { name: /Abrir registo original/ }),
   ).toBeVisible();
+});
+
+test("mostra dimensões por fonte e avisa sobre critérios por aplicar", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({
+      json: {
+        ...payload,
+        items: [
+          {
+            ...dataset,
+            sources: [
+              {
+                ...dataset.sources[0],
+                distributions: [
+                  { name: "observacoes.csv", size_bytes: 1048576 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(
+    page
+      .getByRole("article")
+      .getByText("CSV (nome do ficheiro)", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Zenodo: 1 ficheiro(s) · 1 MiB", { exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("O que procura?").fill("biodiversity");
+  await expect(page.getByText(/Alterou os critérios/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Resultados para “climate”" }),
+  ).toBeVisible();
+});
+
+test("conserva a escolha ao criar uma coleção e exige confirmação para guardar", async ({
+  page,
+}) => {
+  let created = false,
+    saves = 0;
+  const collection = {
+    id: "journey-collection",
+    name: "Estudo",
+    item_count: 0,
+  };
+  await page.route("**/api/collections", (route) => {
+    if (route.request().method() === "POST") {
+      created = true;
+      return route.fulfill({ json: collection });
+    }
+    return route.fulfill({ json: created ? [collection] : [] });
+  });
+  await page.route("**/api/collections/journey-collection", (route) =>
+    route.fulfill({
+      json: { ...collection, items: [], metadata_scope: "Metadados guardados" },
+    }),
+  );
+  await page.route("**/api/collections/journey-collection/items", (route) => {
+    saves++;
+    return route.fulfill({
+      json: {
+        ...collection,
+        item_count: 1,
+        items: [dataset],
+        metadata_scope: "Metadados guardados",
+      },
+    });
+  });
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({ json: payload }),
+  );
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page
+    .getByRole("link", { name: "Criar uma coleção para guardar este dataset" })
+    .click();
+  await expect(
+    page.getByText("Dataset escolhido: Climate observations"),
+  ).toBeVisible();
+  await page.getByLabel("Nova coleção", { exact: true }).fill("Estudo");
+  await page
+    .getByRole("button", { name: "Criar coleção", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Guardar este dataset", exact: true }),
+  ).toBeEnabled();
+  expect(saves).toBe(0);
+  await page
+    .getByRole("button", { name: "Guardar este dataset", exact: true })
+    .click();
+  await expect(page.locator("#colecoes").getByRole("status")).toHaveText(
+    "Dataset guardado na coleção.",
+  );
+  await expect(
+    page.getByText("Dataset escolhido: Climate observations"),
+  ).toHaveCount(0);
+  expect(saves).toBe(1);
 });
