@@ -110,6 +110,28 @@ export default function Search() {
         Pesquise metadados de investigação no OpenAIRE e no Zenodo. Cada
         resultado conserva a sua origem.
       </p>
+      {!request && (
+        <div className="search-suggestions">
+          <span>Um ponto de partida</span>
+          {["climate", "biodiversity", "transport"].map((term) => (
+            <button
+              type="button"
+              key={term}
+              onClick={() => {
+                setQuery(term);
+                setRequest({
+                  q: term,
+                  source,
+                  page: 1,
+                  filters: { ...filters },
+                });
+              }}
+            >
+              {term} ↗
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="search-form"
         onSubmit={(e) => {

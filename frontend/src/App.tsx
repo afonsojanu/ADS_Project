@@ -13,6 +13,7 @@ import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
 import Journey from "./Journey";
+import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, {
   PreparationProvider,
@@ -68,6 +69,34 @@ const pages = [
 ];
 function PreparationSteps() {
   const { current } = usePreparation();
+  const { path } = useNavigation();
+  const [active, setActive] = useState("preparacao");
+  useEffect(() => {
+    if (path !== "/preparacao") return;
+    const update = () => {
+      const offset =
+        (document.querySelector(".header-shell")?.getBoundingClientRect()
+          .height ?? 74) + 90;
+      const sections = [
+        "preparacao",
+        "limpeza",
+        "divisao",
+        "anotacao",
+        "exportacao",
+      ];
+      setActive(
+        sections
+          .filter((id) => {
+            const element = document.getElementById(id);
+            return element && element.getBoundingClientRect().top <= offset;
+          })
+          .at(-1) ?? "preparacao",
+      );
+    };
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => window.removeEventListener("scroll", update);
+  }, [current, path]);
   return (
     <nav className="preparation-steps" aria-label="Etapas da preparação">
       {[
@@ -84,7 +113,11 @@ function PreparationSteps() {
               (current.status !== "expired" &&
                 (index === 1 || current.provenance.cleaned_profile))));
         return available ? (
-          <a key={id} href={`#${id}`}>
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={active === id ? "step" : undefined}
+          >
             <span>{index + 1}</span>
             {text}
           </a>
@@ -267,9 +300,13 @@ function Application() {
                         <h1 tabIndex={-1}>{title}</h1>
                         <p>{description}</p>
                       </div>
-                      <span className="page-watermark" aria-hidden="true">
-                        {number}
-                      </span>
+                      {pagePath === "/sobre" ? (
+                        <span className="page-watermark" aria-hidden="true">
+                          {number}
+                        </span>
+                      ) : (
+                        <WorkspaceVisual path={pagePath} />
+                      )}
                     </div>
                   </div>
                   {["/pesquisa", "/colecoes", "/preparacao"].includes(

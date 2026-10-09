@@ -43,3 +43,9 @@ Reabrir no mesmo navegador enquanto a sessão existe. Preparações expiradas co
 Nas páginas Pesquisa, Coleções e Preparação, o percurso Descobrir → Escolher → Preparar liga as áreas de trabalho. Na pesquisa, expanda “Refinar a pesquisa” para usar os filtros; alterações só produzem novos resultados após selecionar “Pesquisar datasets”.
 
 Se escolher um dataset antes de criar uma coleção, a aplicação conserva essa escolha enquanto navega. Crie a coleção e confirme “Guardar este dataset”. Recarregar a página perde essa escolha pendente. Consulte a [visita guiada do percurso](visita-percurso.md) para capturas e o roteiro de ensaio com colegas.
+
+## Páginas de trabalho
+
+Na Pesquisa, as sugestões de temas iniciam uma consulta com a fonte e filtros atuais. Nas Coleções, pode escolher a coleção pelos cartões ou pelo seletor; as opções de renomear e eliminar ficam depois dos datasets e da comparação.
+
+Na Preparação, “Ver preparação atual” leva ao perfil do ficheiro da sessão. A barra de etapas pode ser deslocada horizontalmente no telemóvel. Nos Repositórios, voltar de uma ficha conserva a lista e recupera o foco no cartão; “Tentar novamente” repete uma consulta que falhou. Consulte a [visita guiada das quatro páginas](issues/65-paginas-trabalho.md).

@@ -49,6 +49,11 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const activePath = useRef(path);
   const scrollPositions = useRef(new Map<string, number>());
   const navigationSource = useRef<"push" | "pop">("push");
+  const pointerDeparture = useRef<{
+    path: string;
+    href: string;
+    y: number;
+  } | null>(null);
   function focusHeading() {
     document
       .querySelector<HTMLElement>(
@@ -61,13 +66,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     setVisited((previous) => new Set([...previous, next]));
     setPath(next);
   }
-  function navigate(next: string) {
+  function navigate(next: string, departureY = window.scrollY) {
     if (next === path) {
       focusHeading();
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
-    scrollPositions.current.set(path, window.scrollY);
+    scrollPositions.current.set(path, departureY);
     navigationSource.current = "push";
     history.pushState(null, "", next);
     activate(next);
@@ -125,11 +130,37 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     const target = legacy[url.hash] ?? (url.hash ? null : url.pathname);
     if (!target || !routes.includes(target as Route)) return;
     event.preventDefault();
-    navigate(target);
+    const departure = pointerDeparture.current;
+    pointerDeparture.current = null;
+    navigate(
+      target,
+      event.detail > 0 &&
+        departure?.path === path &&
+        departure.href === link.href
+        ? departure.y
+        : window.scrollY,
+    );
   }
   return (
     <Context.Provider value={{ path, visited, navigate }}>
-      <div onClick={follow}>{children}</div>
+      <div
+        onClick={follow}
+        onPointerDownCapture={(event) => {
+          const link =
+            event.target instanceof Element
+              ? event.target.closest<HTMLAnchorElement>("a[href]")
+              : null;
+          pointerDeparture.current =
+            link && event.button === 0
+              ? { path, href: link.href, y: window.scrollY }
+              : null;
+        }}
+        onPointerCancel={() => {
+          pointerDeparture.current = null;
+        }}
+      >
+        {children}
+      </div>
     </Context.Provider>
   );
 }
