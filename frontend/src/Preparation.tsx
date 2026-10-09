@@ -408,6 +408,20 @@ export default function Preparation() {
           <a href="/pesquisa">Procurar no Zenodo →</a>
         </aside>
       )}
+      {state.current && (
+        <aside className="resume-preparation">
+          <div>
+            <span className="eyebrow">O SEU TRABALHO</span>
+            <strong>{state.current.provenance.filename}</strong>
+            <p>
+              {state.current.status === "expired"
+                ? "Os ficheiros expiraram; o registo conserva a proveniência."
+                : "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV."}
+            </p>
+          </div>
+          <a href="#perfil-atual">Ver preparação atual →</a>
+        </aside>
+      )}
       <form
         className="search-form preparation-form"
         onSubmit={(e) => {
@@ -531,7 +545,7 @@ export default function Preparation() {
         </>
       )}
       {state.current && profile && (
-        <div className="profile-result">
+        <div className="profile-result" id="perfil-atual">
           <h3>Perfil de {state.current.provenance.filename}</h3>
           {state.current.status !== "expired" && (
             <aside className="selection-banner">

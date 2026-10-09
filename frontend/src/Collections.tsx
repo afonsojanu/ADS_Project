@@ -392,6 +392,29 @@ export default function Collections() {
       )}
       {!!state.collections.length && (
         <>
+          <div className="collection-shelf" aria-label="As suas coleções">
+            {state.collections.map((collection) => (
+              <button
+                type="button"
+                className="collection-tile"
+                key={collection.id}
+                aria-pressed={state.activeId === collection.id}
+                disabled={state.busy}
+                onClick={() => state.setActiveId(collection.id)}
+              >
+                <span className="collection-tile-symbol" aria-hidden="true">
+                  ▱
+                </span>
+                <strong>{collection.name}</strong>
+                <span>{collection.item_count} datasets</span>
+                <small>
+                  {state.activeId === collection.id
+                    ? "Coleção selecionada"
+                    : "Abrir coleção →"}
+                </small>
+              </button>
+            ))}
+          </div>
           <label className="collection-choice" htmlFor="active-collection">
             Coleção selecionada
           </label>
@@ -407,6 +430,79 @@ export default function Collections() {
               </option>
             ))}
           </select>
+        </>
+      )}
+      {selected ? (
+        <DatasetDetail
+          dataset={selected}
+          refresh={false}
+          onClose={() => setSelected(null)}
+        />
+      ) : (
+        state.detail && (
+          <>
+            <aside className="selection-banner">
+              <div>
+                <strong>
+                  {state.detail.item_count} datasets · {state.detail.name}
+                </strong>
+                <p>
+                  {state.detail.item_count < 2
+                    ? "Guarde pelo menos dois datasets para comparar alternativas."
+                    : "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo."}
+                </p>
+              </div>
+              <a href="/pesquisa">Adicionar datasets →</a>
+            </aside>
+            <p>{state.detail.metadata_scope}</p>
+            <Comparison key={state.activeId} items={state.detail.items} />
+            {!state.detail.items.length && (
+              <div className="empty-state">
+                <h3>O seu estudo já tem um lugar.</h3>
+                <p>
+                  Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
+                  {state.detail.name}”.
+                </p>
+                <a className="primary-button" href="/pesquisa">
+                  Encontrar datasets
+                </a>
+              </div>
+            )}
+            <div className="catalogue-grid">
+              {state.detail.items.map((item) => (
+                <article className="detail-card saved-dataset" key={item.id}>
+                  <h3>
+                    {item.title ??
+                      item.sources.find((s) => s.title)?.title ??
+                      "Título não disponibilizado"}
+                  </h3>
+                  <p>{item.doi ?? "DOI não disponibilizado"}</p>
+                  <p>
+                    {item.sources.map((s) => sourceName(s.source)).join(" · ")}
+                  </p>
+                  <div className="collection-actions">
+                    <button onClick={() => setSelected(item)}>
+                      Ver ficha guardada
+                      <span className="sr-only">: {item.title ?? item.id}</span>
+                    </button>
+                    <button
+                      disabled={state.busy}
+                      className="secondary-action"
+                      onClick={() => state.removeItem(item.id)}
+                    >
+                      Retirar dataset
+                      <span className="sr-only">: {item.title ?? item.id}</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )
+      )}
+      {!!state.collections.length && (
+        <div className="collection-management">
+          <p className="eyebrow">GERIR A COLEÇÃO</p>{" "}
           <form
             className="search-form"
             onSubmit={(e) => {
@@ -449,75 +545,7 @@ export default function Collections() {
               <button onClick={() => setConfirm(false)}>Cancelar</button>
             </div>
           )}
-        </>
-      )}
-      {selected ? (
-        <DatasetDetail
-          dataset={selected}
-          refresh={false}
-          onClose={() => setSelected(null)}
-        />
-      ) : (
-        state.detail && (
-          <>
-            <aside className="selection-banner">
-              <div>
-                <strong>
-                  {state.detail.item_count} datasets · {state.detail.name}
-                </strong>
-                <p>
-                  {state.detail.item_count < 2
-                    ? "Guarde pelo menos dois datasets para comparar alternativas."
-                    : "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo."}
-                </p>
-              </div>
-              <a href="/pesquisa">Adicionar datasets →</a>
-            </aside>
-            <p>{state.detail.metadata_scope}</p>
-            <Comparison key={state.activeId} items={state.detail.items} />
-            {!state.detail.items.length && (
-              <div className="empty-state">
-                <h3>O seu estudo já tem um lugar.</h3>
-                <p>
-                  Esta coleção está vazia. Na pesquisa, use “Guardar em{" "}
-                  {state.detail.name}”.
-                </p>
-                <a className="primary-button" href="/pesquisa">
-                  Encontrar datasets
-                </a>
-              </div>
-            )}
-            <div className="catalogue-grid">
-              {state.detail.items.map((item) => (
-                <article className="detail-card" key={item.id}>
-                  <h3>
-                    {item.title ??
-                      item.sources.find((s) => s.title)?.title ??
-                      "Título não disponibilizado"}
-                  </h3>
-                  <p>{item.doi ?? "DOI não disponibilizado"}</p>
-                  <p>
-                    {item.sources.map((s) => sourceName(s.source)).join(" · ")}
-                  </p>
-                  <div className="collection-actions">
-                    <button onClick={() => setSelected(item)}>
-                      Ver ficha guardada
-                      <span className="sr-only">: {item.title ?? item.id}</span>
-                    </button>
-                    <button
-                      disabled={state.busy}
-                      className="secondary-action"
-                      onClick={() => state.removeItem(item.id)}
-                    >
-                      Retirar dataset
-                      <span className="sr-only">: {item.title ?? item.id}</span>
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </>
-        )
+        </div>
       )}
     </section>
   );

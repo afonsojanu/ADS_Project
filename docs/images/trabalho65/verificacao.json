@@ -1,0 +1,107 @@
+{
+  "capturedAt": "2026-10-09T18:57:08.461Z",
+  "context": "Aplicação Docker real, sem respostas simuladas. Coleção e CSV sintéticos de demonstração.",
+  "checks": [
+    {
+      "width": 320,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "route": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "route": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "route": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "/repositorios",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/pesquisa",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/colecoes",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/preparacao",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "/repositorios",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

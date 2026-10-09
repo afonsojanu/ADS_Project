@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { safeLink } from "./metadata";
+import { ArrowUpRight, LibraryBig, Globe2 } from "lucide-react";
 
 interface Repository {
   id: string;
@@ -18,6 +19,12 @@ interface RepositoryPage {
 }
 
 export default function Repositories() {
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const returnFocus = useRef<string | null>(null);
+  const cachedList = useRef<{ search: typeof search; retry: number } | null>(
+    null,
+  );
+  const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState({ q: "", page: 1 });
   const [result, setResult] = useState<RepositoryPage | null>(null);
@@ -28,6 +35,21 @@ export default function Repositories() {
   const [opened, setOpened] = useState(false);
   useEffect(() => {
     if (!opened) return;
+    if (
+      !detailId &&
+      cachedList.current?.search === search &&
+      cachedList.current.retry === retry
+    ) {
+      setSelected(null);
+      setError("");
+      setLoading(false);
+      requestAnimationFrame(() =>
+        document
+          .getElementById(`repository-${returnFocus.current}`)
+          ?.focus({ preventScroll: true }),
+      );
+      return;
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
     setLoading(true);
@@ -47,7 +69,10 @@ export default function Repositories() {
       .then((data) => {
         if (!controller.signal.aborted) {
           if (detailId) setSelected(data);
-          else setResult(data);
+          else {
+            setResult(data);
+            cachedList.current = { search, retry };
+          }
         }
       })
       .catch(() => {
@@ -66,7 +91,14 @@ export default function Repositories() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [search, detailId, opened]);
+  }, [search, detailId, opened, retry]);
+  useEffect(() => {
+    if (selected) detailHeading.current?.focus();
+  }, [selected]);
+  function back() {
+    setDetailId(null);
+  }
+
   return (
     <section
       className="workspace"
@@ -100,23 +132,51 @@ export default function Repositories() {
           <button type="submit">Pesquisar repositórios</button>
         </div>
       </form>
-      {loading && <p role="status">A consultar o catálogo…</p>}
+      {!opened && (
+        <div className="repository-intro">
+          <div className="repository-compass" aria-hidden="true">
+            <Globe2 size={66} strokeWidth={1} />
+            <span>re3data</span>
+          </div>
+          <div>
+            <p className="eyebrow">ONDE OS DADOS VIVEM</p>
+            <h3>Há mais do que um lugar para descobrir.</h3>
+            <p>
+              Procure um repositório pelo nome ou consulte o catálogo sem
+              preencher o campo. Abra a ficha para conhecer as áreas e as
+              condições de acesso declaradas.
+            </p>
+            <p className="filter-note">
+              Os resultados identificam repositórios. Para encontrar datasets no
+              OpenAIRE e no Zenodo, use a pesquisa de datasets.
+            </p>
+            <a className="quiet-link" href="/pesquisa">
+              Pesquisar datasets <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      )}
+      {loading && (
+        <p className="action-feedback" role="status">
+          A consultar o catálogo…
+        </p>
+      )}
       {error && (
-        <div role="alert">
+        <div className="action-error" role="alert">
           <p>{error}</p>
-          {detailId && (
-            <button onClick={() => setDetailId(null)}>
-              Voltar aos repositórios
-            </button>
-          )}
+          <button onClick={() => setRetry((value) => value + 1)}>
+            Tentar novamente
+          </button>
+          {detailId && <button onClick={back}>Voltar aos repositórios</button>}
         </div>
       )}
       {!loading && !error && selected && (
-        <article className="detail-card">
-          <button onClick={() => setDetailId(null)}>
-            Voltar aos repositórios
-          </button>
-          <h3>{selected.name}</h3>
+        <article className="detail-card repository-detail">
+          <button onClick={back}>Voltar aos repositórios</button>
+          <p className="eyebrow">FICHA DO REPOSITÓRIO</p>
+          <h3 ref={detailHeading} tabIndex={-1}>
+            {selected.name}
+          </h3>
           <p>{selected.description ?? "Descrição não disponibilizada."}</p>
           <dl>
             <dt>Áreas</dt>
@@ -147,14 +207,32 @@ export default function Repositories() {
             {result.total} repositórios encontrados · página {search.page}
           </p>
           {!result.items.length && (
-            <p>Nenhum repositório encontrado com este nome.</p>
+            <div className="empty-state">
+              <LibraryBig size={30} aria-hidden="true" />
+              <h3>Experimente um nome mais abrangente.</h3>
+              <p>Nenhum repositório encontrado com este nome.</p>
+              <p>
+                Também pode pesquisar sem preencher o campo para percorrer o
+                catálogo.
+              </p>
+            </div>
           )}
           <div className="catalogue-grid">
             {result.items.map((item) => (
-              <article className="detail-card" key={item.id}>
+              <article className="detail-card repository-card" key={item.id}>
+                <span className="repository-card-icon" aria-hidden="true">
+                  <LibraryBig size={23} />
+                </span>
+                <p className="eyebrow">REPOSITÓRIO · re3data</p>
                 <h3>{item.name}</h3>
                 <p>{item.doi ?? "DOI não disponibilizado"}</p>
-                <button onClick={() => setDetailId(item.id)}>
+                <button
+                  id={`repository-${item.id}`}
+                  onClick={() => {
+                    returnFocus.current = item.id;
+                    setDetailId(item.id);
+                  }}
+                >
                   Consultar {item.name}
                 </button>
               </article>
