@@ -52,3 +52,51 @@ test("a prontidão da instalação é confirmada pela API", async ({ request }) 
   expect(response.status()).toBe(200);
   expect((await response.json()).status).toBe("ready");
 });
+
+test("permite pausar e retomar o movimento do mapa por teclado", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const pause = page.getByRole("button", { name: "Pausar animações do mapa" });
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Retomar animações do mapa" }),
+  ).toBeFocused();
+  const flow = page.locator(".map-flow").first();
+  await expect(flow).toHaveCSS("animation-play-state", "paused");
+  await page.keyboard.press("Enter");
+  await expect(flow).toHaveCSS("animation-play-state", "running");
+  await page
+    .locator(".dataset-map")
+    .getByRole("link", { name: /^Preparar/ })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#preparacao$/);
+});
+
+test("respeita movimento reduzido e mantém o mapa dentro do ecrã pequeno", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: /Animações desativadas/ }),
+  ).toBeDisabled();
+  await expect(page.locator(".map-flow").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  const geometry = await page.evaluate(() => {
+    const stage = document.querySelector(".map-stage")!.getBoundingClientRect();
+    const card = document
+      .querySelector(".map-dataset")!
+      .getBoundingClientRect();
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      clipped: card.bottom > stage.bottom,
+    };
+  });
+  expect(geometry).toEqual({ overflow: false, clipped: false });
+});

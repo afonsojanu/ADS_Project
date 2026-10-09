@@ -8,9 +8,9 @@ import {
   GitCompareArrows,
   Layers3,
   Network,
-  Sparkles,
 } from "lucide-react";
 import { getHealth } from "./api";
+import DatasetMap from "./DatasetMap";
 import Repositories from "./Repositories";
 import Search from "./Search";
 import Collections, { CollectionsProvider } from "./Collections";
@@ -126,29 +126,7 @@ export default function App() {
                 <Check size={14} /> Metadados com origem. Escolhas informadas.
               </p>
             </div>
-            <div className="data-art" aria-hidden="true">
-              <div className="orbit orbit-one" />
-              <div className="orbit orbit-two" />
-              <span className="art-label label-one">DESCOBRIR</span>
-              <span className="art-label label-two">RELACIONAR</span>
-              <span className="art-label label-three">PREPARAR</span>
-              <div className="art-core">
-                <Database size={46} />
-                <span>dados abertos</span>
-              </div>
-              <div className="art-node node-one">
-                <Network size={24} />
-              </div>
-              <div className="art-node node-two">
-                <GitCompareArrows size={24} />
-              </div>
-              <div className="art-node node-three">
-                <Sparkles size={23} />
-              </div>
-              <div className="art-caption">
-                <span className="little-dot" /> Conhecimento que se liga.
-              </div>
-            </div>
+            <DatasetMap />
           </section>
           <section className="sources-section" id="fontes">
             <div className="section-heading">
