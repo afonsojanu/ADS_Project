@@ -1392,14 +1392,28 @@ html {
   overflow-anchor: none;
 }
 .result-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
   margin: 12px 0;
 }
 .result-actions > button {
-  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.result-actions > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.result-actions > button:first-child > svg {
+  flex-shrink: 0;
 }
 .result-actions > a {
   font-size: 12px;
