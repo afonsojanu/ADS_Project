@@ -1,0 +1,725 @@
+{
+  "context": "Pesquisa real climate nas fontes da aplicação local, sem respostas simuladas.",
+  "checks": [
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 320,
+      "width": 230,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 393,
+      "width": 303,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 768,
+      "width": 299,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1024,
+      "width": 404,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.671875,
+      "textLines": 1,
+      "overflow": false
+    },
+    {
+      "viewport": 1440,
+      "width": 312.65625,
+      "textLines": 1,
+      "overflow": false
+    }
+  ]
+}

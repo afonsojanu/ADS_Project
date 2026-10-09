@@ -444,6 +444,7 @@ export default function Search() {
                     onClick={() => setSelected(item)}
                   >
                     Ver ficha
+                    <ArrowRight size={17} aria-hidden="true" />
                     <span className="sr-only">
                       :{" "}
                       {item.title ??
