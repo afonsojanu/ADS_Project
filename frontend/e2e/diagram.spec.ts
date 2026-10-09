@@ -123,3 +123,44 @@ test("zoom, separadores por teclado e SVG exportado são utilizáveis", async ({
     page.getByRole("status").filter({ hasText: "Diagrama completo exportado" }),
   ).toBeVisible();
 });
+
+test("fluxo contínuo pode pausar e percurso automático avança sem alterar dados", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/diagrama");
+  const particle = page.locator(".diagram-particle").first();
+  const start = await particle.evaluate(
+    (el) => getComputedStyle(el).offsetDistance,
+  );
+  await expect
+    .poll(() => particle.evaluate((el) => getComputedStyle(el).offsetDistance))
+    .not.toBe(start);
+  await page.getByRole("button", { name: "Pausar animações" }).click();
+  await expect(page.locator(".diagram-panel")).toHaveAttribute(
+    "data-motion",
+    "paused",
+  );
+  await expect
+    .poll(() =>
+      particle.evaluate((el) => getComputedStyle(el).animationPlayState),
+    )
+    .toBe("paused");
+  await page.getByRole("button", { name: "Retomar animações" }).click();
+  await page.clock.install();
+  await page.getByRole("button", { name: "Percurso automático" }).click();
+  await page.clock.fastForward(4600);
+  await expect(
+    page.getByText("Passo 2 de 8 · Guardar", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Seguinte", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Percurso automático" }),
+  ).toHaveAttribute("aria-pressed", "false");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".diagram-panel")).toHaveAttribute(
+    "data-motion",
+    "paused",
+  );
+  await expect(particle).toBeHidden();
+});

@@ -22,13 +22,17 @@ OpenAIRE fornece metadados e ligações; Zenodo também expõe relações declar
 
 Carregar em **Apresentar** para abrir uma área dedicada. **Percorrer o diagrama**, **Anterior** e **Seguinte** permitem explicar cada passo ao ritmo da pessoa que apresenta. A seleção acompanha o mapa e os detalhes. Escape fecha a apresentação e devolve o foco ao botão de abertura.
 
+O mapa tem um fundo escuro com ligações luminosas, partículas que percorrem as setas continuamente e um destaque suave no bloco selecionado. O movimento é decorativo e não representa pedidos reais.
+
+**Pausar** interrompe as animações; **Animar** retoma. **Automático** percorre as etapas em ciclo, a cada 4,5 segundos. Selecionar um bloco ou usar os controlos manuais interrompe esse percurso. O movimento visual continua enquanto se lê a explicação. Numa aba do navegador em segundo plano, o percurso não avança. A preferência de movimento reduzido deixa as animações desligadas inicialmente; retomar é uma escolha explícita.
+
 O zoom permite ampliar os blocos. **Ajustar mapa** adapta a largura; em computador, a vista abre ajustada. O mapa pode deslocar-se dentro da sua área. **Exportar SVG** descarrega a vista completa, incluindo as legendas das ligações, independentemente do zoom ou da zona visível. O ficheiro é vetorial e pode ser usado nos slides.
 
 ![Modo de apresentação](../images/diagrama69/03-apresentacao.png)
 
 ## 4. Consultar no telemóvel
 
-Os detalhes passam para baixo do mapa. O mapa mantém blocos legíveis e deslocamento interno; o percurso guiado centra a etapa selecionada. Os separadores suportam setas, Home e End, e os controlos podem ser usados por teclado. A preferência de movimento reduzido desativa a animação das ligações.
+Os detalhes passam para baixo do mapa. O mapa mantém blocos legíveis e deslocamento interno; o percurso guiado centra a etapa selecionada. Os separadores suportam setas, Home e End, e os controlos podem ser usados por teclado. A preferência de movimento reduzido deixa as animações desligadas inicialmente.
 
 ![Utilização no telemóvel](../images/diagrama69/04-mobile-utilizacao.png)
 
@@ -36,10 +40,12 @@ Os detalhes passam para baixo do mapa. O mapa mantém blocos legíveis e desloca
 
 ## Verificação
 
-Os seis novos testes do diagrama passaram em computador e telemóvel, incluindo a análise de acessibilidade. A primeira execução integrada teve 74 aprovações e duas falhas: acessibilidade do painel lateral (corrigida e validada) e uma diferença de três píxeis na reposição de scroll de um teste anterior de navegação, identificada após o regresso pelo histórico. Não foi alterada a tolerância desse teste.
+Os oito testes do diagrama passaram em computador e telemóvel, incluindo a análise de acessibilidade. A primeira execução integrada teve 74 aprovações e duas falhas: acessibilidade do painel lateral (corrigida e validada) e uma diferença de três píxeis na reposição de scroll de um teste anterior de navegação, identificada após o regresso pelo histórico. Não foi alterada a tolerância desse teste.
 
 Build Docker e TypeScript; testes de interação das duas vistas, percurso, diálogo, foco, teclado, zoom e conteúdo do SVG; análise automática de acessibilidade nas duas vistas e na apresentação. Capturas reais e verificação de dez combinações de vista/largura entre 320 e 1440 píxeis em `docs/images/diagrama69/verificacao.json`.
 
 A aplicação prepara dados e pacotes; não treina modelos nem publica datasets. O diagrama é uma explicação da implementação, não uma descoberta automática do código. Não foi adicionado um serviço externo nem uma conta. Os ensaios com colegas continuam por realizar.
 
 A API e persistência e a interface/build passaram no CI do PR 70. O job Docker/navegador foi bloqueado pelo limite anónimo de downloads do Docker Hub (HTTP 429), antes de executar os testes; foi pedida uma repetição apenas desse job. A integração fica em revisão até existir confirmação.
+
+Revisão visual: oito testes aprovados em computador e telemóvel após a atualização, incluindo progressão das partículas, pausa, percurso automático e alteração da preferência de movimento. Cinco capturas renovadas e dez layouts verificados sem overflow da página.

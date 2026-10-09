@@ -10,6 +10,8 @@ import {
   Layers3,
   Network,
   Play,
+  Pause,
+  Radio,
   RotateCcw,
   X,
   ZoomIn,
@@ -96,7 +98,11 @@ export default function Diagram() {
     [guided, setGuided] = useState(false),
     [zoom, setZoom] = useState(1),
     [present, setPresent] = useState(false),
-    [feedback, setFeedback] = useState("");
+    [feedback, setFeedback] = useState(""),
+    [motion, setMotion] = useState(
+      () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+    [autoPlay, setAutoPlay] = useState(false);
   const modal = useRef<HTMLDialogElement>(null),
     viewport = useRef<HTMLDivElement>(null);
   const { path } = useNavigation();
@@ -109,6 +115,32 @@ export default function Diagram() {
     setGuided(false);
     setFeedback("");
   };
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      if (preference.matches) {
+        setMotion(false);
+        setAutoPlay(false);
+      }
+    };
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!autoPlay || !motion || path !== "/diagrama") return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setSelected(
+        (current) =>
+          graph.nodes[
+            (graph.nodes.findIndex((n) => n.id === current) + 1) %
+              graph.nodes.length
+          ].id,
+      );
+      setGuided(true);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [autoPlay, motion, path, graph]);
   useEffect(() => {
     if (!present) return;
     modal.current?.showModal();
@@ -140,7 +172,10 @@ export default function Diagram() {
     });
   }, [selected, zoom, present, view, node.x, node.y]);
   const panel = (
-    <div className={`diagram-panel ${present ? "diagram-present" : ""}`}>
+    <div
+      className={`diagram-panel ${present ? "diagram-present" : ""}`}
+      data-motion={motion && path === "/diagrama" ? "running" : "paused"}
+    >
       <div className="diagram-panel-heading">
         <div>
           <p className="eyebrow">
@@ -209,6 +244,30 @@ export default function Diagram() {
         </div>
         <div className="diagram-tools">
           <button
+            aria-label={motion ? "Pausar animações" : "Retomar animações"}
+            onClick={() => {
+              setMotion(!motion);
+              if (motion) setAutoPlay(false);
+            }}
+          >
+            {motion ? <Pause size={17} /> : <Play size={17} />}
+            <span>{motion ? "Pausar" : "Animar"}</span>
+          </button>
+          <button
+            aria-pressed={autoPlay}
+            aria-label="Percurso automático"
+            onClick={() => {
+              setAutoPlay(!autoPlay);
+              if (!autoPlay) {
+                setMotion(true);
+                setGuided(true);
+              }
+            }}
+          >
+            <Radio size={17} />
+            <span>Automático</span>
+          </button>
+          <button
             aria-label="Diminuir zoom"
             disabled={zoom <= 0.3}
             onClick={() =>
@@ -276,7 +335,11 @@ export default function Diagram() {
               {view === "usage" ? "etapas" : "componentes"} · selecione para
               explorar
             </span>
-            <span>Mapa explicativo</span>
+            <span className="diagram-flow-status">
+              <i aria-hidden="true" />
+              {motion ? "Fluxo animado" : "Movimento pausado"} · mapa
+              explicativo
+            </span>
           </div>
           <div
             className="diagram-viewport"
@@ -315,18 +378,35 @@ export default function Diagram() {
                       <path d="M0 0L10 5L0 10Z" fill="#78977c" />
                     </marker>
                   </defs>
-                  {graph.edges.map((edge) => {
+                  {graph.edges.map((edge, edgeIndex) => {
                     const line = connection(edge, graph.nodes),
                       active = edge.from === selected || edge.to === selected;
                     return (
                       <g
                         key={`${edge.from}-${edge.to}`}
-                        className={active ? "diagram-edge-active" : ""}
+                        className={`diagram-edge ${active ? "diagram-edge-active" : ""}`}
                       >
                         <path
                           d={line.d}
                           markerEnd={`url(#${present ? "present" : "page"}-arrow)`}
                         />
+                        <path
+                          className="diagram-flow-line"
+                          d={line.d}
+                          pathLength={100}
+                        />
+                        {[0, 1].map((particle) => (
+                          <circle
+                            key={particle}
+                            className="diagram-particle"
+                            r={active ? 3.8 : 2.8}
+                            style={{
+                              offsetPath: `path("${line.d}")`,
+                              animationDuration: `${3.2 + edgeIndex * 0.23}s`,
+                              animationDelay: `${-particle * 2 - edgeIndex * 0.41}s`,
+                            }}
+                          />
+                        ))}
                         <text x={line.x} y={line.y} textAnchor="middle">
                           {edge.label}
                         </text>
@@ -347,6 +427,7 @@ export default function Diagram() {
                     aria-pressed={selected === item.id}
                     onClick={() => {
                       setSelected(item.id);
+                      setAutoPlay(false);
                       setFeedback("");
                     }}
                   >
@@ -414,6 +495,7 @@ export default function Diagram() {
           <button
             className="diagram-guide-start"
             onClick={() => {
+              setAutoPlay(false);
               setGuided(true);
               setSelected(graph.nodes[0].id);
             }}
@@ -431,6 +513,7 @@ export default function Diagram() {
           <button
             disabled={index === 0}
             onClick={() => {
+              setAutoPlay(false);
               setGuided(true);
               setSelected(graph.nodes[index - 1].id);
             }}
@@ -440,6 +523,7 @@ export default function Diagram() {
           <button
             disabled={index === graph.nodes.length - 1}
             onClick={() => {
+              setAutoPlay(false);
               setGuided(true);
               setSelected(graph.nodes[index + 1].id);
             }}
