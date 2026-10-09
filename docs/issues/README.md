@@ -69,3 +69,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 
 - [#59 — Interface por páginas e globo animado](59-experiencia-multipagina.md)
 - [Visita guiada da nova interface](../visita-experiencia.md)
+
+- [#69 — Diagrama interativo de utilização e arquitetura](69-diagrama-interativo.md)

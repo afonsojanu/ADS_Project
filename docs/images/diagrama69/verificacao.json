@@ -1,0 +1,57 @@
+{
+  "capturedAt": "2026-10-09T20:44:50.184Z",
+  "context": "Diagramas explicativos da aplicação real, sem tráfego simulado.",
+  "checks": [
+    {
+      "width": 320,
+      "view": "Como se utiliza",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "view": "Como está construída",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "view": "Como se utiliza",
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "view": "Como está construída",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "view": "Como se utiliza",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "view": "Como está construída",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "view": "Como se utiliza",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "view": "Como está construída",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "view": "Como se utiliza",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "view": "Como está construída",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

@@ -8,6 +8,8 @@ Projeto da cadeira de Arquitetura e Desenho de Software.
 
 Abrir a aplicação em [127.0.0.1:5180](http://127.0.0.1:5180). O [guião](docs/apresentacao.md) cobre os pontos do enunciado e inclui alternativa com CSV local. [Manual de utilização](docs/manual.md), [operação e backup](docs/operacao-local.md), [relatório](docs/relatorio.md) e [rastreabilidade](docs/rastreabilidade.md).
 
+A página [Diagrama](http://127.0.0.1:5180/diagrama) explica o percurso e a arquitetura em duas vistas, com apresentação guiada e exportação SVG. [Visita guiada com capturas](docs/issues/69-diagrama-interativo.md).
+
 A documentação interativa da API fica em [/api/docs](http://127.0.0.1:5180/api/docs) e o contrato JSON em [/api/openapi.json](http://127.0.0.1:5180/api/openapi.json), na mesma instalação Docker.
 
 ## Planeamento

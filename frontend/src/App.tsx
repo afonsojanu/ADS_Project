@@ -12,6 +12,7 @@ import Home, { About } from "./Home";
 import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
+import Diagram from "./Diagram";
 import Journey from "./Journey";
 import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
@@ -65,6 +66,15 @@ const pages = [
       "Da ciência aberta à preparação de datasets: o projeto, as fontes e as escolhas que ligam este percurso.",
     number: "05",
     component: About,
+  },
+  {
+    path: "/diagrama",
+    label: "Diagrama",
+    title: "Veja como tudo se liga.",
+    description:
+      "Do percurso de utilização à arquitetura: explore as etapas, conheça as responsabilidades e conte a história da aplicação.",
+    number: "06",
+    component: Diagram,
   },
 ];
 function PreparationSteps() {
