@@ -33,3 +33,5 @@ O build Docker e TypeScript e os oito testes unitários passaram. Os testes cobr
 A execução integrada teve 84 aprovações e duas falhas na tradução de um erro de importação. Esse caso foi corrigido e os fluxos afetados foram novamente verificados.
 
 As capturas são da aplicação local. O registo em `docs/images/idiomas71/verificacao.json` cobre sete páginas em inglês e dez combinações de largura e idioma entre 320 e 1440 píxeis. A validação com colegas continua por realizar.
+
+Após a correção, os seis testes específicos de idioma passaram em computador e telemóvel. Uma repetição mais ampla ficou limitada pela admissão de sessões novas do servidor local; não foram alterados os limites de segurança. O reinício simultâneo dos serviços também interrompeu essa repetição; a interface foi reposta após o servidor ficar saudável. Não se afirma uma nova aprovação integral dos 86 testes.
