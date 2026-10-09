@@ -4,7 +4,7 @@ test("collections persist across reload and remain private to the browser sessio
   page,
   browser,
 }) => {
-  await page.goto("/");
+  await page.goto("/colecoes");
   const section = page.locator("#colecoes");
   await section
     .getByLabel("Nova coleção", { exact: true })
@@ -19,7 +19,7 @@ test("collections persist across reload and remain private to the browser sessio
   ).toHaveValue("Estudo de clima");
   const other = await browser.newContext();
   const otherPage = await other.newPage();
-  await otherPage.goto(new URL("/", page.url()).href);
+  await otherPage.goto(new URL("/colecoes", page.url()).href);
   await expect(otherPage.locator("#colecoes")).toContainText(
     "Ainda não tem coleções.",
   );
@@ -60,7 +60,7 @@ test("failed collection creation preserves the entered name and permits retry", 
       });
     } else await route.continue();
   });
-  await page.goto("/");
+  await page.goto("/colecoes");
   const section = page.locator("#colecoes");
   await section
     .getByLabel("Nova coleção", { exact: true })
@@ -102,7 +102,7 @@ test("a delayed initial list cannot overwrite a newly created collection", async
       await route.fulfill({ status: 200, json: [] });
     } else await route.continue();
   });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/colecoes", { waitUntil: "domcontentloaded" });
   const section = page.locator("#colecoes");
   await section
     .getByLabel("Nova coleção", { exact: true })

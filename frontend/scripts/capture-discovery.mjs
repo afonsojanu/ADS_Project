@@ -1,3 +1,4 @@
+import { navigate } from "./navigation.mjs";
 import { chromium, devices } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,9 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   const page = await context.newPage();
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(new URL("/pesquisa", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await page.getByLabel("O que procura?").fill("climate");
   const responsePromise = page.waitForResponse(
     (r) => r.url().includes("/api/datasets?") && r.request().method() === "GET",
@@ -38,6 +41,7 @@ try {
   await page.getByText(/datasets nesta página · página 2/).waitFor();
   await page.locator("#pesquisa").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/02-paginacao-real.png` });
+  await navigate(page, "/repositorios");
   await page.getByLabel("Nome do repositório").fill("Zenodo");
   await page.getByRole("button", { name: "Pesquisar repositórios" }).click();
   await page
@@ -48,7 +52,9 @@ try {
   await page.screenshot({ path: `${output}/03-repositorio-real.png` });
   const mobile = await browser.newContext({ ...devices["Pixel 7"] });
   const mobilePage = await mobile.newPage();
-  await mobilePage.goto(baseURL, { waitUntil: "networkidle" });
+  await mobilePage.goto(new URL("/pesquisa", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await mobilePage.getByLabel("O que procura?").fill("climate");
   await mobilePage.getByRole("button", { name: "Pesquisar datasets" }).click();
   await mobilePage
@@ -78,6 +84,7 @@ try {
   await page.route("**/api/datasets?**", (route) =>
     route.fulfill({ json: partial }),
   );
+  await navigate(page, "/pesquisa");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await page
     .getByText("Pesquisa parcial. Uma das fontes não respondeu.")

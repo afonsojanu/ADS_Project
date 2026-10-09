@@ -12,7 +12,9 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   const page = await context.newPage();
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(new URL("/colecoes", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   const section = page.locator("#colecoes");
   await section
     .getByLabel("Nova coleção", { exact: true })
@@ -76,7 +78,9 @@ try {
     storageState: await context.storageState(),
   });
   const mobilePage = await mobile.newPage();
-  await mobilePage.goto(baseURL, { waitUntil: "networkidle" });
+  await mobilePage.goto(new URL("/colecoes", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   const mobileComparison = mobilePage.locator(".comparison");
   await mobileComparison.getByRole("checkbox").nth(0).check();
   await mobileComparison.getByRole("checkbox").nth(1).check();

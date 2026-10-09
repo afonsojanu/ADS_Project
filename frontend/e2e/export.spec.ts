@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test("validates and downloads a prepared private bundle", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const headers = { "X-ADS-Request": "1" };
   const original =
     "x,y\n" + Array.from({ length: 30 }, (_, i) => `${i},${i * 2}`).join("\n");

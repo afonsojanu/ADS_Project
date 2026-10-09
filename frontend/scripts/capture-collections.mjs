@@ -1,3 +1,4 @@
+import { navigate } from "./navigation.mjs";
 import { chromium, devices } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -12,7 +13,9 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   const page = await context.newPage();
-  await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.goto(new URL("/colecoes", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   const section = page.locator("#colecoes");
   await section
     .getByLabel("Nova coleção", { exact: true })
@@ -23,6 +26,7 @@ try {
   await section.getByText("Coleção criada.", { exact: true }).waitFor();
   await section.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/01-criar-colecao.png` });
+  await navigate(page, "/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page
     .getByRole("combobox", { name: "Fonte", exact: true })
@@ -38,6 +42,7 @@ try {
     .getByRole("button", { name: /Guardar em Clima/ })
     .first()
     .click();
+  await navigate(page, "/colecoes");
   await section
     .getByText("Dataset guardado na coleção.", { exact: true })
     .waitFor();
@@ -56,7 +61,9 @@ try {
     storageState: await context.storageState(),
   });
   const mobilePage = await mobile.newPage();
-  await mobilePage.goto(baseURL, { waitUntil: "networkidle" });
+  await mobilePage.goto(new URL("/colecoes", baseURL).href, {
+    waitUntil: "networkidle",
+  });
   await mobilePage
     .locator("#colecoes")
     .getByRole("button", { name: /Ver ficha guardada/ })

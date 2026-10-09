@@ -8,14 +8,17 @@ test("abre a aplicação e liga às três fontes reais", async ({ page }) => {
   );
   for (const name of ["OpenAIRE", "Zenodo", "re3data"]) {
     await expect(
-      page.getByRole("heading", { name, exact: true }),
+      page
+        .locator(".ecosystem-strip")
+        .getByRole("link", { name: new RegExp(name) }),
     ).toBeVisible();
   }
-  const zenodo = page.getByRole("link", { name: /Visitar a fonte.*Zenodo/ });
-  await expect(zenodo).toHaveAttribute("href", "https://zenodo.org/");
   await expect(
-    page.getByText("Demonstração local", { exact: true }),
-  ).toBeVisible();
+    page.locator(".ecosystem-strip").getByRole("link", { name: /Zenodo/ }),
+  ).toHaveAttribute("href", "https://zenodo.org/");
+  await expect(
+    page.locator("#pesquisa, #colecoes, #preparacao, #repositorios"),
+  ).toHaveCount(0);
   const width = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     window: innerWidth,
@@ -63,16 +66,31 @@ test("permite pausar e retomar o movimento do mapa por teclado", async ({
   await expect(
     page.getByRole("button", { name: "Retomar animações do mapa" }),
   ).toBeFocused();
-  const flow = page.locator(".map-flow").first();
+  const flow = page.locator(".map-node").first();
   await expect(flow).toHaveCSS("animation-play-state", "paused");
+  const globe = page.locator(".map-globe");
+  const frozen = await globe.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
+  await page.waitForTimeout(120);
+  expect(
+    await globe.evaluate((element) =>
+      (element as HTMLCanvasElement).toDataURL(),
+    ),
+  ).toBe(frozen);
   await page.keyboard.press("Enter");
   await expect(flow).toHaveCSS("animation-play-state", "running");
+  await expect
+    .poll(() =>
+      globe.evaluate((element) => (element as HTMLCanvasElement).toDataURL()),
+    )
+    .not.toBe(frozen);
   await page
     .locator(".dataset-map")
     .getByRole("link", { name: /^Preparar/ })
     .focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#preparacao$/);
+  await expect(page).toHaveURL(/\/preparacao$/);
 });
 
 test("respeita movimento reduzido e mantém o mapa dentro do ecrã pequeno", async ({
@@ -84,7 +102,7 @@ test("respeita movimento reduzido e mantém o mapa dentro do ecrã pequeno", asy
   await expect(
     page.getByRole("button", { name: /Animações desativadas/ }),
   ).toBeDisabled();
-  await expect(page.locator(".map-flow").first()).toHaveCSS(
+  await expect(page.locator(".map-node").first()).toHaveCSS(
     "animation-name",
     "none",
   );

@@ -1,6 +1,6 @@
 import Relations from "./Relations";
 import { PrepareDistribution } from "./Preparation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   type Dataset,
   type Source,
@@ -23,6 +23,7 @@ export default function DatasetDetail({
   const [loading, setLoading] = useState(true);
   const [warnings, setWarnings] = useState<string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -70,9 +71,9 @@ export default function DatasetDetail({
     };
   }, [dataset, refresh]);
   return (
-    <section className="dataset-detail" aria-labelledby="dataset-title">
+    <section className="dataset-detail" aria-labelledby={titleId}>
       <button onClick={onClose}>Voltar aos resultados</button>
-      <h3 id="dataset-title" tabIndex={-1} ref={heading}>
+      <h3 id={titleId} tabIndex={-1} ref={heading}>
         {dataset.title ??
           dataset.sources.find((s) => s.title)?.title ??
           "Dataset sem título disponibilizado"}

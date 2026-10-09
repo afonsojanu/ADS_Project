@@ -81,7 +81,7 @@ export default function Split({
   }
   const blocked = busy || disabled;
   return (
-    <section className="cleaning" aria-labelledby="split-title">
+    <section id="divisao" className="cleaning" aria-labelledby="split-title">
       <h3 id="split-title">Treino, validação e teste</h3>
       <p>
         O alvo nunca é imputado. Médias, medianas e normalização são calculadas

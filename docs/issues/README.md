@@ -66,3 +66,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 
 - [#57 — Página inicial e mapa animado](57-inicio-animado.md)
 - [Visita guiada da página inicial](../visita-inicio.md)
+
+- [#59 — Interface por páginas e globo animado](59-experiencia-multipagina.md)
+- [Visita guiada da nova interface](../visita-experiencia.md)

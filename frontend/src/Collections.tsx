@@ -271,7 +271,7 @@ export function SaveDataset({ dataset }: { dataset: Dataset }) {
       <span className="sr-only">: {dataset.title ?? dataset.id}</span>
     </button>
   ) : (
-    <a href="#colecoes">Criar uma coleção para guardar este dataset</a>
+    <a href="/colecoes">Criar uma coleção para guardar este dataset</a>
   );
 }
 

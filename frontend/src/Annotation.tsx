@@ -155,7 +155,11 @@ export default function Annotation({
   }
   const blocked = busy || disabled || current.status === "expired";
   return (
-    <section className="cleaning" aria-labelledby="annotation-title">
+    <section
+      id="anotacao"
+      className="cleaning"
+      aria-labelledby="annotation-title"
+    >
       <h3 id="annotation-title">Documentar o dataset</h3>
       <p>
         Este dicionário é introduzido por ti. Origem, licença e checksum da

@@ -67,7 +67,11 @@ export default function Export({
     }
   }
   return (
-    <section className="cleaning" aria-labelledby="export-title">
+    <section
+      id="exportacao"
+      className="cleaning"
+      aria-labelledby="export-title"
+    >
       <h3 id="export-title">Exportar os dados preparados</h3>
       <p>
         O pacote contém original, limpeza, partições, dicionário, licença,

@@ -26,7 +26,7 @@ test("pesquisa o catálogo e consulta a ficha com metadados ausentes", async ({
       },
     }),
   );
-  await page.goto("/#repositorios");
+  await page.goto("/repositorios");
   await page.getByLabel("Nome do repositório").fill("Zenodo");
   await page.getByRole("button", { name: "Pesquisar repositórios" }).click();
   await page.getByRole("button", { name: "Consultar Zenodo" }).click();

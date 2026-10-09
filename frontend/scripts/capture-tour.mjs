@@ -1,3 +1,4 @@
+import { navigate } from "./navigation.mjs";
 import { chromium, devices } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,10 @@ try {
     path: `${output}/01-inicio-desktop.png`,
     fullPage: true,
   });
-  await page.locator("#fontes").screenshot({ path: `${output}/02-fontes.png` });
+  await navigate(page, "/sobre");
+  await page
+    .locator(".sources-section")
+    .screenshot({ path: `${output}/02-fontes.png` });
   await page
     .locator("#percurso")
     .screenshot({ path: `${output}/03-percurso-previsto.png` });

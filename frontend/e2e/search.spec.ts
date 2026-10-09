@@ -52,7 +52,7 @@ test("pesquisa parcial conserva resultados, origem e critérios na paginação",
     requests.push(route.request().url());
     return route.fulfill({ json: payload });
   });
-  await page.goto("/#pesquisa");
+  await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await expect(
@@ -94,7 +94,7 @@ test("distingue indisponibilidade de ausência de resultados e permite tentar no
           },
         });
   });
-  await page.goto("/#pesquisa");
+  await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("nothing");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await expect(page.getByRole("alert")).toContainText("indisponíveis");
@@ -115,7 +115,7 @@ test("filtros são enviados à fonte e mantidos ao mudar de página", async ({
     urls.push(route.request().url());
     return route.fulfill({ json: payload });
   });
-  await page.goto("/#pesquisa");
+  await page.goto("/pesquisa");
   await expect(page.getByLabel("Formato de ficheiro (Zenodo)")).toBeDisabled();
   await page
     .getByRole("combobox", { name: "Fonte", exact: true })
@@ -172,7 +172,7 @@ test("ficha conserva origem, bloqueia links perigosos e recupera foco", async ({
       },
     }),
   );
-  await page.goto("/#pesquisa");
+  await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await page.getByRole("button", { name: /Ver ficha/ }).click();
@@ -195,7 +195,7 @@ test("falha na atualização da ficha conserva metadados da pesquisa", async ({
   await page.route("**/api/sources/zenodo/datasets/123", (route) =>
     route.fulfill({ status: 503, json: { code: "SOURCE_UNAVAILABLE" } }),
   );
-  await page.goto("/#pesquisa");
+  await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await page.getByRole("button", { name: /Ver ficha/ }).click();

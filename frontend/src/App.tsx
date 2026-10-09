@@ -1,229 +1,318 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
+  ArrowRight,
   ArrowUpRight,
-  BookOpen,
-  Check,
-  Database,
-  GitCompareArrows,
+  ChevronRight,
   Layers3,
-  Network,
+  Menu,
+  X,
 } from "lucide-react";
 import { getHealth } from "./api";
-import DatasetMap from "./DatasetMap";
+import Home, { About } from "./Home";
+import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
 import Collections, { CollectionsProvider } from "./Collections";
-import Preparation, { PreparationProvider } from "./Preparation";
+import Preparation, {
+  PreparationProvider,
+  usePreparation,
+} from "./Preparation";
 
-const sources = [
+const pages = [
   {
-    name: "OpenAIRE",
-    kind: "Grafo de ciência aberta",
+    path: "/pesquisa",
+    label: "Pesquisar",
+    title: "A próxima descoberta.",
     description:
-      "Datasets e as ligações que os aproximam de publicações, projetos e organizações.",
-    url: "https://graph.openaire.eu/",
-    mark: "O",
+      "Explore datasets de investigação. Conheça a origem, refine as opções e encontre o seu ponto de partida.",
+    number: "01",
+    component: Search,
   },
   {
-    name: "Zenodo",
-    kind: "Repositório de investigação",
+    path: "/colecoes",
+    label: "Coleções",
+    title: "Dê contexto às escolhas.",
     description:
-      "Dados publicados, versões, licenças e ficheiros que pode consultar na origem.",
-    url: "https://zenodo.org/",
-    mark: "Z",
+      "Reúna os datasets do seu projeto, compare os metadados e explore as ligações que os aproximam.",
+    number: "02",
+    component: Collections,
   },
   {
-    name: "re3data",
-    kind: "Catálogo de repositórios",
+    path: "/preparacao",
+    label: "Preparação",
+    title: "Dos dados ao próximo passo.",
     description:
-      "Um ponto de partida para encontrar repositórios de diferentes áreas científicas.",
-    url: "https://www.re3data.org/",
-    mark: "r3",
+      "Inspecione, transforme e documente. Prepare um pacote para treino de modelos sem perder o rasto da origem.",
+    number: "03",
+    component: Preparation,
+  },
+  {
+    path: "/repositorios",
+    label: "Repositórios",
+    title: "Explore outras origens.",
+    description:
+      "Cada área tem os seus lugares de descoberta. Conheça os repositórios de ciência aberta catalogados no re3data.",
+    number: "04",
+    component: Repositories,
+  },
+  {
+    path: "/sobre",
+    label: "O projeto",
+    title: "Dados abertos. Ideias em movimento.",
+    description:
+      "Da ciência aberta à preparação de datasets: o projeto, as fontes e as escolhas que ligam este percurso.",
+    number: "05",
+    component: About,
   },
 ];
-
-export default function App() {
+function PreparationSteps() {
+  const { current } = usePreparation();
+  return (
+    <nav className="preparation-steps" aria-label="Etapas da preparação">
+      {[
+        ["preparacao", "Inspecionar"],
+        ["limpeza", "Limpar"],
+        ["divisao", "Dividir"],
+        ["anotacao", "Documentar"],
+        ["exportacao", "Exportar"],
+      ].map(([id, text], index) => {
+        const available =
+          index === 0 ||
+          (current &&
+            (index >= 3 ||
+              (current.status !== "expired" &&
+                (index === 1 || current.provenance.cleaned_profile))));
+        return available ? (
+          <a key={id} href={`#${id}`}>
+            <span>{index + 1}</span>
+            {text}
+          </a>
+        ) : (
+          <span
+            key={id}
+            className="preparation-step-disabled"
+            aria-disabled="true"
+            title={
+              index === 2 && current
+                ? "Confirme a limpeza para disponibilizar a divisão."
+                : "Importe um CSV para disponibilizar esta etapa."
+            }
+          >
+            <span>{index + 1}</span>
+            {text}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+function Application() {
+  const { path, visited } = useNavigation();
+  const [menu, setMenu] = useState(false);
+  const header = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      document.documentElement.style.setProperty(
+        "--header-height",
+        `${entry.target.getBoundingClientRect().height}px`,
+      ),
+    );
+    if (header.current) observer.observe(header.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !header.current?.contains(event.target)
+      )
+        setMenu(false);
+    };
+    window.addEventListener("pointerdown", outside);
+    return () => window.removeEventListener("pointerdown", outside);
+  }, [menu]);
   const [status, setStatus] = useState<"loading" | "online" | "offline">(
     "loading",
   );
   useEffect(() => {
-    let active = true;
+    setMenu(false);
+    document.title = `${pages.find((page) => page.path === path)?.label ?? (path === "/" ? "Ciência aberta, novas possibilidades" : "Página não encontrada")} · ADS Project`;
+  }, [path]);
+  useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     getHealth(controller.signal)
       .then((health) => {
-        if (active) setStatus(health.status === "ready" ? "online" : "offline");
+        if (!controller.signal.aborted)
+          setStatus(health.status === "ready" ? "online" : "offline");
       })
-      .catch(() => {
-        if (active) setStatus("offline");
-      })
+      .catch(() => setStatus("offline"))
       .finally(() => clearTimeout(timer));
     return () => {
-      active = false;
       controller.abort();
       clearTimeout(timer);
     };
   }, []);
-
   return (
     <PreparationProvider>
       <CollectionsProvider>
         <a className="skip-link" href="#conteudo">
           Saltar para o conteúdo
         </a>
-        <header className="header">
-          <a className="brand" href="#" aria-label="ADS Project, início">
-            <span className="brand-icon">
-              <Layers3 size={21} />
-            </span>{" "}
-            ADS<span className="brand-light">/ project</span>
-          </a>
-          <nav aria-label="Navegação principal">
-            <a href="#pesquisa">Pesquisar datasets</a>
-            <a href="#repositorios">Repositórios</a>
-            <a href="#colecoes">Coleções</a>
-            <a href="#preparacao">Preparação</a>
-            <a href="#percurso">Como funciona</a>
-            <a
-              href="https://github.com/afonsojanu/ADS_Project"
-              target="_blank"
-              rel="noreferrer"
-            >
-              O projeto <ArrowUpRight size={15} />
+        <div
+          className="header-shell"
+          ref={header}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && menu) {
+              setMenu(false);
+              header.current
+                ?.querySelector<HTMLButtonElement>(".menu-toggle")
+                ?.focus();
+            }
+          }}
+        >
+          <header className="header">
+            <a className="brand" href="/" aria-label="ADS Project, início">
+              <span className="brand-icon">
+                <Layers3 size={21} />
+              </span>{" "}
+              ADS<span className="brand-light">/ project</span>
             </a>
-          </nav>
-          <span className={`service-status ${status}`} role="status">
-            <span />
-            {status === "online"
-              ? "Serviço disponível"
-              : status === "offline"
-                ? "Serviço indisponível"
-                : "A verificar serviço"}
-          </span>
-        </header>
-        <main id="conteudo">
-          <section className="hero">
-            <div className="hero-copy">
-              <p className="eyebrow">
-                <span /> CIÊNCIA ABERTA, NOVAS POSSIBILIDADES
-              </p>
-              <h1>
-                Bons modelos
-                <br />
-                começam com
-                <br />
-                <em>bons dados.</em>
-              </h1>
-              <p className="hero-description">
-                Encontre dados de investigação, conheça a sua origem e prepare o
-                próximo passo do seu projeto de inteligência artificial.
-              </p>
-              <a className="primary-button" href="#pesquisa">
-                Descobrir datasets <ArrowDown size={18} />
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={menu}
+              aria-controls="main-navigation"
+              aria-label={menu ? "Fechar navegação" : "Abrir navegação"}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X size={22} /> : <Menu size={22} />}
+            </button>
+            <nav
+              id="main-navigation"
+              className={menu ? "is-open" : ""}
+              aria-label="Navegação principal"
+              onClick={() => setMenu(false)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setMenu(false);
+                  document
+                    .querySelector<HTMLButtonElement>(".menu-toggle")
+                    ?.focus();
+                }
+              }}
+            >
+              <a href="/" aria-current={path === "/" ? "page" : undefined}>
+                Início
               </a>
-              <p className="hero-footnote">
-                <Check size={14} /> Metadados com origem. Escolhas informadas.
-              </p>
-            </div>
-            <DatasetMap />
-          </section>
-          <section className="sources-section" id="fontes">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">UM ECOSSISTEMA, DIFERENTES CAMINHOS</p>
-                <h2>Comece pela origem.</h2>
-              </div>
-              <p>
-                Conheça os serviços de ciência aberta
-                <br />
-                que vão dar vida à pesquisa.
-              </p>
-            </div>
-            <div className="source-grid">
-              {sources.map((source) => (
-                <article className="source-card" key={source.name}>
-                  <div className="source-top">
-                    <span
-                      className={`source-mark ${source.name.toLowerCase()}`}
-                    >
-                      {source.mark}
-                    </span>
-                    <span className="source-kind">{source.kind}</span>
-                  </div>
-                  <h3>{source.name}</h3>
-                  <p>{source.description}</p>
-                  <a href={source.url} target="_blank" rel="noreferrer">
-                    Visitar a fonte <ArrowUpRight size={17} />
-                    <span className="sr-only">
-                      : {source.name} (nova janela)
-                    </span>
-                  </a>
-                </article>
+              {pages.map((page) => (
+                <a
+                  key={page.path}
+                  href={page.path}
+                  aria-current={path === page.path ? "page" : undefined}
+                >
+                  {page.label}
+                </a>
               ))}
+            </nav>
+            <span className={`service-status ${status}`} role="status">
+              <span />
+              {status === "online"
+                ? "Serviço disponível"
+                : status === "offline"
+                  ? "Serviço indisponível"
+                  : "A verificar serviço"}
+            </span>
+          </header>
+        </div>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={path === "/" ? "home-main" : "workspace-main"}
+        >
+          {path === "/" && (
+            <div className="page-enter">
+              <Home />
             </div>
-          </section>
-          <Search />
-          <Collections />
-          <Preparation />
-          <Repositories />
-          <section className="journey" id="percurso">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">DA DESCOBERTA À PREPARAÇÃO</p>
-                <h2>Um percurso com contexto.</h2>
-              </div>
-              <span className="development-badge">Demonstração local</span>
-            </div>
-            <div className="step-grid">
-              {[
-                {
-                  n: "01",
-                  icon: Database,
-                  title: "Encontre",
-                  text: "Pesquise e consulte os metadados disponíveis.",
-                },
-                {
-                  n: "02",
-                  icon: GitCompareArrows,
-                  title: "Compare",
-                  text: "Selecione opções e avalie as diferenças.",
-                },
-                {
-                  n: "03",
-                  icon: Network,
-                  title: "Relacione",
-                  text: "Explore ligações documentadas entre recursos.",
-                },
-                {
-                  n: "04",
-                  icon: BookOpen,
-                  title: "Prepare",
-                  text: "Organize os dados e registe cada transformação.",
-                },
-              ].map((step) => (
-                <article className="step" key={step.n}>
-                  <div className="step-number">
-                    {step.n}
-                    <step.icon size={20} />
+          )}
+          {pages.map(
+            ({
+              path: pagePath,
+              title,
+              label,
+              description,
+              number,
+              component: Component,
+            }) =>
+              visited.has(pagePath) && (
+                <div
+                  key={pagePath}
+                  hidden={path !== pagePath}
+                  className="page-panel page-enter"
+                  data-page={pagePath}
+                >
+                  <div className="page-intro">
+                    <div className="breadcrumbs">
+                      <a href="/">Início</a>
+                      <ChevronRight size={13} />
+                      <span>{label}</span>
+                    </div>
+                    <div className="page-intro-copy">
+                      <div>
+                        <p className="eyebrow">
+                          {number} / {label.toUpperCase()}
+                        </p>
+                        <h1 tabIndex={-1}>{title}</h1>
+                        <p>{description}</p>
+                      </div>
+                      <span className="page-watermark" aria-hidden="true">
+                        {number}
+                      </span>
+                    </div>
                   </div>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </article>
-              ))}
-            </div>
-            <p className="implementation-note">
-              Pesquisa datasets, compara metadados e prepara CSVs com limpeza,
-              divisão, anotação e exportação documentada.
-            </p>
-          </section>
+                  {pagePath === "/preparacao" && <PreparationSteps />}
+                  <Component />
+                  {pagePath === "/colecoes" && (
+                    <a className="quiet-link return-search" href="/pesquisa">
+                      Continuar a pesquisa <ArrowRight size={16} />
+                    </a>
+                  )}
+                </div>
+              ),
+          )}
+          {!routes.includes(path as (typeof routes)[number]) && (
+            <section className="not-found page-intro">
+              <p className="eyebrow">404 / NOVO CAMINHO</p>
+              <h1 tabIndex={-1}>Esta página não foi encontrada.</h1>
+              <p>Escolha uma área na navegação ou volte ao início.</p>
+              <a className="primary-button" href="/">
+                Voltar ao início <ArrowRight size={18} />
+              </a>
+            </section>
+          )}
         </main>
         <footer>
-          <span className="footer-brand">ADS / project</span>
+          <a className="footer-brand" href="/">
+            ADS / project
+          </a>
           <p>Arquitetura e Desenho de Software · Ciência aberta</p>
-          <span>Dados com contexto.</span>
+          <a
+            href="https://github.com/afonsojanu/ADS_Project"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Repositório do projeto <ArrowUpRight size={14} />
+          </a>
         </footer>
       </CollectionsProvider>
     </PreparationProvider>
+  );
+}
+export default function App() {
+  return (
+    <NavigationProvider>
+      <Application />
+    </NavigationProvider>
   );
 }

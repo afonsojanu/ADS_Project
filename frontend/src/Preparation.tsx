@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import Cleaning from "./Cleaning";
+import { useNavigation } from "./Navigation";
 import Split from "./Split";
 import Annotation from "./Annotation";
 import Export from "./Export";
@@ -142,6 +143,7 @@ export async function preparationRequest<T>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 export function PreparationProvider({ children }: { children: ReactNode }) {
+  const { navigate } = useNavigation();
   const [limits, setLimits] = useState<Limits>({
     max_upload_bytes: 20 * 1024 * 1024,
     temporary_retention_hours: 24,
@@ -257,9 +259,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
         },
         choose: (value) => {
           setCandidate(value);
-          document
-            .getElementById("preparacao")
-            ?.scrollIntoView({ behavior: "smooth" });
+          navigate("/preparacao");
         },
         select: (id) =>
           change(async () =>

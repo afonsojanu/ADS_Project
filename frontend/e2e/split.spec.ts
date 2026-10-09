@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("saves reproducible partitions and recovers their configuration", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preparacao");
   const headers = { "X-ADS-Request": "1" };
   const imported = await page.request.post(
     "/api/preparations?name=divisao.csv&rights_confirmed=true",
