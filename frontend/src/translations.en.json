@@ -973,5 +973,17 @@
   "Outros recursos relacionados": "Other related resources",
   "A fonte indica uma relação com este recurso, sem uma explicação mais específica disponível.": "The source indicates a relationship with this resource, with no more specific explanation available.",
   "Ver recurso relacionado": "View related resource",
-  "Detalhes da relação": "Relationship details"
+  "Detalhes da relação": "Relationship details",
+  "CONHECER O DATASET": "GET TO KNOW THE DATASET",
+  "Da origem aos ficheiros: o contexto para decidir o que utilizar.": "From source to files: the context to decide what to use.",
+  "Pode consultar os metadados disponíveis enquanto a atualização decorre.": "You can explore the available metadata while it updates.",
+  "Ficheiros disponibilizados": "Available files",
+  "{0} ficheiro(s)": "{0} file(s)",
+  "Sobre estes dados": "About these data",
+  "Continuar a ler a descrição": "Continue reading the description",
+  "Ficheiros · {0}": "Files · {0}",
+  "Ficheiros e preparação": "Files and preparation",
+  "Consulte o que a fonte disponibiliza antes de preparar os dados.": "Explore what the source provides before preparing the data.",
+  "Ver checksum do ficheiro": "View file checksum",
+  "Identificadores e detalhes técnicos": "Identifiers and technical details"
 }

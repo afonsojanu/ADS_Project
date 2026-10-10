@@ -77,3 +77,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#73 — Idioma da anotação no DCAT](73-dcat-idioma.md)
 
 - [#74 — Relações científicas OpenAIRE](74-relacoes-openaire.md)
+
+- [#77 — Ficha de dataset](77-ficha-dataset.md)

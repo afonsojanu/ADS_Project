@@ -315,3 +315,41 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   ).toHaveCount(0);
   expect(saves).toBe(1);
 });
+
+test("a ficha mostra o snapshot enquanto atualiza e mantém detalhes técnicos recolhidos", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({ json: payload }),
+  );
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/sources/zenodo/datasets/123", async (route) => {
+    await gate;
+    await route.fulfill({
+      json: { ...dataset.sources[0], authors: ["Updated team"] },
+    });
+  });
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: /Ver ficha/ }).click();
+  const detail = page.locator(".dataset-detail");
+  await expect(
+    detail.getByText(/Pode consultar os metadados disponíveis/),
+  ).toBeVisible();
+  await expect(
+    detail.getByRole("link", { name: /Abrir registo original/ }),
+  ).toBeVisible();
+  await expect(detail.locator(".dossier-identifiers")).not.toHaveAttribute(
+    "open",
+    "",
+  );
+  release();
+  await expect(detail.getByText("Updated team")).toBeVisible();
+  await expect(
+    detail.getByText(/Pode consultar os metadados disponíveis/),
+  ).toHaveCount(0);
+});

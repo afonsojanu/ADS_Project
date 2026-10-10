@@ -2353,3 +2353,269 @@ html {
     padding: 20px;
   }
 }
+
+/* Dataset workspace */
+.detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.detail-intro {
+  margin: 26px 0 18px;
+  padding: clamp(24px, 4vw, 46px);
+  border-radius: 22px;
+  background: #edf3e8;
+  border: 1px solid #d5e1cd;
+}
+.dataset-detail .detail-intro h3 {
+  font-size: clamp(25px, 3vw, 38px);
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  margin: 12px 0 18px;
+  max-width: 1000px;
+}
+.detail-intro > p:not(.eyebrow) {
+  color: #526e5b;
+}
+.detail-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.detail-source-chips span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid #c9d8bf;
+  border-radius: 20px;
+  font-size: 12px;
+  background: #f9fcf5;
+}
+.detail-refresh {
+  padding: 14px 18px;
+  background: #f1f6ed;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.dataset-detail .source-dossier {
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: 20px;
+}
+.source-dossier-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  align-items: flex-start;
+}
+.source-dossier-header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.dataset-detail .source-dossier-header h4 {
+  margin: 10px 0 0;
+  font-size: 21px;
+  line-height: 1.5;
+}
+.source-dossier-header .dataset-links {
+  margin-top: 0;
+  max-width: 260px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.source-dossier-header .dataset-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.source-dossier .detail-key-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: #dce6d5;
+  border: 1px solid #dce6d5;
+  border-radius: 13px;
+  overflow: hidden;
+  margin: 30px 0;
+}
+.detail-key-facts > div {
+  padding: 20px;
+  background: #f5f8f0;
+  min-width: 0;
+}
+.source-dossier .detail-key-facts dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #61735f;
+  margin: 0 0 10px;
+}
+.source-dossier .detail-key-facts dd {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dossier-context {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 40px;
+  margin: 34px 0;
+}
+.dossier-context h5 {
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+.dossier-context .full-description {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #52695b;
+}
+.dossier-context-facts {
+  border-left: 1px solid #dce5d6;
+  padding-left: 28px;
+  margin: 0;
+}
+.source-dossier .dossier-context-facts dt {
+  font-size: 11px;
+  color: #5c715f;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.source-dossier .dossier-context-facts dd {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 22px;
+}
+.dossier-files {
+  border-top: 1px solid #dce5d6;
+  padding: 28px 0;
+}
+.dossier-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dossier-section-heading > svg {
+  margin-top: 4px;
+}
+.dataset-detail .dossier-section-heading h4 {
+  margin: 0 0 7px;
+  font-size: 19px;
+}
+.dossier-section-heading p {
+  font-size: 13px;
+  color: #607265;
+  margin: 0;
+}
+.dossier-empty {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 22px;
+  border: 1px dashed #cbd8c4;
+  border-radius: 12px;
+  margin: 20px 0;
+  font-size: 14px;
+}
+.dossier-empty > svg {
+  flex-shrink: 0;
+}
+.dossier-empty p {
+  margin: 0;
+}
+.dossier-file-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.dossier-file-list li {
+  padding: 22px;
+  border: 1px solid #d9e3d3;
+  border-radius: 12px;
+  min-width: 0;
+}
+.dossier-file-title {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.dossier-file-title > svg {
+  flex-shrink: 0;
+}
+.dossier-file-list li > p {
+  font-size: 12px;
+  color: #617261;
+}
+.dossier-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.dossier-file-actions p {
+  font-size: 12px;
+}
+.dossier-relations {
+  border-top: 1px solid #dce5d6;
+  padding: 28px 0;
+}
+.dossier-relations > svg {
+  float: left;
+  margin: 2px 10px 0 0;
+}
+.dossier-relations .scientific-relations > h4 {
+  margin-top: 0;
+}
+.detail-disclosure {
+  font-size: 13px;
+  color: #52695b;
+}
+.detail-disclosure summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.dossier-identifiers {
+  border-top: 1px solid #dce5d6;
+  padding-top: 15px;
+}
+.dossier-identifiers dl {
+  margin-top: 14px;
+}
+@media (max-width: 800px) {
+  .source-dossier-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .source-dossier-header .dataset-links {
+    max-width: 100%;
+  }
+  .dossier-context {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .dossier-context-facts {
+    border-left: 0;
+    border-top: 1px solid #dce5d6;
+    padding: 22px 0 0;
+  }
+}
+@media (max-width: 600px) {
+  .source-dossier .detail-key-facts {
+    grid-template-columns: 1fr;
+  }
+  .detail-key-facts > div {
+    padding: 16px 20px;
+  }
+  .dossier-file-list {
+    grid-template-columns: 1fr;
+  }
+}
