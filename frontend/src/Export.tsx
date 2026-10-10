@@ -1,5 +1,11 @@
+import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { type Prepared, preparationRequest } from "./Preparation";
+import {
+  type Prepared,
+  preparationRequest,
+  usePreparation,
+  preparationSignature,
+} from "./Preparation";
 export default function Export({
   current,
   disabled,
@@ -7,9 +13,11 @@ export default function Export({
   current: Prepared;
   disabled: boolean;
 }) {
+  useLanguage();
+  const { reportExport } = usePreparation();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [feedback, setFeedback] = useState("");
+    [feedback, setFeedback] = useState<number | null>(null);
   const controller = useRef<AbortController | null>(null),
     changing = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
@@ -18,7 +26,7 @@ export default function Export({
     changing.current = true;
     setBusy(true);
     setError("");
-    setFeedback("");
+    setFeedback(null);
     const signal = new AbortController();
     controller.current = signal;
     try {
@@ -27,7 +35,9 @@ export default function Export({
         { signal: signal.signal },
       );
       if (!versions.length)
-        throw new Error("Guarde o dicionário e o contexto antes de exportar.");
+        throw new Error(
+          t("Guarde o dicionário e o contexto antes de exportar."),
+        );
       const response = await fetch(`/api/preparations/${current.id}/export`, {
         method: "POST",
         headers: { "X-ADS-Request": "1", "Content-Type": "application/json" },
@@ -40,7 +50,9 @@ export default function Export({
       });
       if (!response.ok) {
         const value = await response.json().catch(() => ({}));
-        throw new Error(value.message ?? "Não foi possível validar o pacote.");
+        throw new Error(
+          value.message ?? t("Não foi possível validar o pacote."),
+        );
       }
       const blob = await response.blob();
       if (signal.signal.aborted) return;
@@ -55,12 +67,13 @@ export default function Export({
       const warnings = Number(
         response.headers.get("X-ADS-Validation-Warnings") ?? 0,
       );
-      setFeedback(
-        `Pacote validado e descarregado.${warnings ? ` ${warnings} avisos conservados em validation.json.` : ""}`,
-      );
+      setFeedback(warnings);
+      reportExport(preparationSignature(current, versions[0].version));
     } catch (e) {
       if (!signal.signal.aborted)
-        setError(e instanceof Error ? e.message : "Não foi possível exportar.");
+        setError(
+          e instanceof Error ? e.message : t("Não foi possível exportar."),
+        );
     } finally {
       changing.current = false;
       if (!signal.signal.aborted) setBusy(false);
@@ -72,12 +85,11 @@ export default function Export({
       className="cleaning"
       aria-labelledby="export-title"
     >
-      <h3 id="export-title">Exportar os dados preparados</h3>
+      <h3 id="export-title">{t("Exportar os dados preparados")}</h3>
       <p>
-        O pacote contém original, limpeza, partições, dicionário, licença,
-        proveniência e instruções para reproduzir o resultado. A descrição
-        Croissant é validada e os três CSV são lidos pelo validador antes do
-        download. Licença ausente continua desconhecida.
+        {t(
+          "O pacote contém original, limpeza, partições, dicionário, licença, proveniência e instruções para reproduzir o resultado. A descrição Croissant é validada e os três CSV são lidos pelo validador antes do download. Licença ausente continua desconhecida.",
+        )}
       </p>
       <button
         disabled={
@@ -88,15 +100,24 @@ export default function Export({
         }
         onClick={download}
       >
-        Validar e descarregar pacote ZIP
+        {t("Validar e descarregar pacote ZIP")}
       </button>
       {busy && (
         <p role="status">
-          A validar metadados, ler partições e construir o pacote…
+          {t("A validar metadados, ler partições e construir o pacote…")}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {feedback && <p role="status">{feedback}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {feedback !== null && (
+        <p role="status">
+          {t(
+            "Pacote validado e descarregado.{0}",
+            feedback
+              ? t(" {0} avisos conservados em validation.json.", feedback)
+              : "",
+          )}
+        </p>
+      )}
     </section>
   );
 }

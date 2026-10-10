@@ -8,10 +8,11 @@ import zipfile
 import httpx
 import pytest
 from fastapi import HTTPException
+from rdflib import Graph, URIRef
 
 from ads.csv_cleaning import CleaningPlan, clean_csv
 from ads.csv_split import SplitPlan, split_csv
-from ads.exporting import build_package, validate_values
+from ads.exporting import DCAT, DCT, build_package, dcat_description, validate_values
 
 
 def example():
@@ -180,3 +181,21 @@ async def test_export_private_versioned_and_original_preserved(collection_app):
             assert (
                 await other.post(path + "/export", json=request, headers=headers)
             ).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "title,purpose", [("Observações", "Estudar medições"), ("Observations", "Study measurements")]
+)
+def test_dcat_preserves_annotation_without_inventing_language(title, purpose):
+    args = example()
+    args["annotation"].update(title=title, purpose=purpose)
+    content = dcat_description(
+        args["identifier"], args["annotation"], args["provenance"], args["assets"]
+    )
+    graph = Graph().parse(data=content, format="turtle", publicID="file:///bundle/")
+    dataset = URIRef("urn:uuid:" + args["identifier"])
+    for predicate, expected in [(DCT.title, title), (DCT.description, purpose)]:
+        value = graph.value(dataset, predicate)
+        assert str(value) == expected
+        assert value.language is None
+    assert len(list(graph.objects(dataset, DCAT.distribution))) == 3

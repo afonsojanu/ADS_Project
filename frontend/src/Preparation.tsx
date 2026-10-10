@@ -1,3 +1,4 @@
+import { t, useLanguage, getLocale } from "./i18n";
 import {
   createContext,
   useContext,
@@ -5,6 +6,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  useCallback,
 } from "react";
 import Cleaning from "./Cleaning";
 import { useNavigation } from "./Navigation";
@@ -102,7 +104,19 @@ interface Limits {
   max_upload_bytes: number;
   temporary_retention_hours: number;
 }
+interface AnnotationStatus {
+  id: string;
+  cleaningRevision: number | null;
+  splitRevision: number | null;
+  version: number;
+  task: string | null;
+  target: string | null;
+}
 interface State {
+  annotation: AnnotationStatus | null;
+  exported: string | null;
+  reportAnnotation: (value: AnnotationStatus) => void;
+  reportExport: (signature: string) => void;
   limits: Limits;
   current: Prepared | null;
   values: Summary[];
@@ -115,6 +129,100 @@ interface State {
   remote: (separator: string) => Promise<void>;
   remove: () => Promise<void>;
   update: (value: Prepared) => void;
+}
+export function preparationSignature(current: Prepared, version: number) {
+  return `${current.id}:${current.provenance.cleaning_revision ?? 0}:${current.provenance.split_revision ?? 0}:${version}`;
+}
+export function preparationProgress(state: State) {
+  const current = state.current;
+  const alive = !!current && current.status !== "expired";
+  const cleaned = !!current?.provenance.cleaned_profile;
+  const split = !!current?.provenance.split_report;
+  const annotation =
+    current &&
+    state.annotation?.id === current.id &&
+    state.annotation.cleaningRevision ===
+      (current.provenance.cleaning_revision ?? 0)
+      ? state.annotation
+      : null;
+  const documented = !!annotation?.version;
+  const coherent =
+    documented &&
+    split &&
+    annotation?.splitRevision === (current?.provenance.split_revision ?? 0) &&
+    annotation?.task === current?.parameters.split?.task &&
+    annotation?.target === current?.parameters.split?.target;
+  const exported =
+    !!current &&
+    !!annotation &&
+    state.exported === preparationSignature(current, annotation.version);
+  const next = !alive
+    ? "importacao"
+    : !cleaned
+      ? "limpeza"
+      : !split
+        ? "divisao"
+        : !coherent
+          ? "anotacao"
+          : "exportacao";
+  return {
+    next,
+    annotation,
+    coherent,
+    exported,
+    steps: [
+      {
+        id: "importacao",
+        title: "Importar",
+        available: true,
+        status: current
+          ? current.status === "expired"
+            ? "Ficheiros expirados"
+            : "Original preservado"
+          : "Escolher CSV",
+      },
+      {
+        id: "perfil-atual",
+        title: "Inspecionar",
+        available: !!current,
+        status: current ? "Perfil disponível" : "Aguarda importação",
+      },
+      {
+        id: "limpeza",
+        title: "Limpar",
+        available: alive,
+        status: cleaned ? "Limpeza guardada" : "Por configurar",
+      },
+      {
+        id: "divisao",
+        title: "Dividir",
+        available: alive && cleaned,
+        status: split ? "Divisão guardada" : "Aguarda limpeza",
+      },
+      {
+        id: "anotacao",
+        title: "Documentar",
+        available: !!current,
+        status: documented
+          ? coherent || !split
+            ? "Anotação guardada"
+            : "Rever anotação"
+          : annotation
+            ? "Por documentar"
+            : "Por confirmar",
+      },
+      {
+        id: "exportacao",
+        title: "Exportar",
+        available: !!current,
+        status: exported
+          ? "Descarregado nesta visita"
+          : coherent && alive
+            ? "Pronto a validar"
+            : "Aguarda divisão e anotação",
+      },
+    ],
+  };
 }
 const Context = createContext<State | null>(null);
 export function usePreparation() {
@@ -137,12 +245,13 @@ export async function preparationRequest<T>(
     const value = await response.json().catch(() => ({}));
     throw new Error(
       value.message ??
-        "Não foi possível importar ou consultar esta preparação.",
+        t("Não foi possível importar ou consultar esta preparação."),
     );
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
 export function PreparationProvider({ children }: { children: ReactNode }) {
+  useLanguage();
   const { navigate } = useNavigation();
   const [limits, setLimits] = useState<Limits>({
     max_upload_bytes: 20 * 1024 * 1024,
@@ -153,6 +262,11 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [annotation, setAnnotation] = useState<AnnotationStatus | null>(null);
+  const [exported, setExported] = useState<string | null>(null);
+  const reportAnnotation = useCallback((value: AnnotationStatus) => {
+    if (active.current === value.id) setAnnotation(value);
+  }, []);
   const revision = useRef(0);
   const active = useRef<string | null>(null);
   const changing = useRef(false);
@@ -199,7 +313,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (!controller.signal.aborted && version === revision.current)
-          setError("Não foi possível carregar as preparações desta sessão.");
+          setError(t("Não foi possível carregar as preparações desta sessão."));
       });
     return () => controller.abort();
   }, []);
@@ -238,7 +352,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível concluir a operação.",
+          : t("Não foi possível concluir a operação."),
       );
     } finally {
       setBusy(false);
@@ -249,6 +363,10 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         current,
+        annotation,
+        exported,
+        reportAnnotation,
+        reportExport: setExported,
         limits,
         values,
         candidate,
@@ -271,7 +389,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
           change(async () => {
             if (file.size > limits.max_upload_bytes)
               throw new Error(
-                "O ficheiro excede o limite configurado na aplicação.",
+                t("O ficheiro excede o limite configurado na aplicação."),
               );
             const params = new URLSearchParams({
               name: file.name,
@@ -332,6 +450,7 @@ export function PrepareDistribution({
   source: Source;
   name: string | null | undefined;
 }) {
+  useLanguage();
   const state = usePreparation();
   if (
     source.source !== "zenodo" ||
@@ -352,7 +471,8 @@ export function PrepareDistribution({
         })
       }
     >
-      Inspecionar este CSV<span className="sr-only">: {name}</span>
+      {t("Inspecionar este CSV")}
+      <span className="sr-only">: {name}</span>
     </button>
   );
 }
@@ -363,6 +483,7 @@ const kinds: Record<string, string> = {
   unknown: "Sem valores para inferir",
 };
 export default function Preparation() {
+  useLanguage();
   const state = usePreparation();
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -375,55 +496,125 @@ export default function Preparation() {
     setConfirm(false);
   }, [state.candidate, state.current?.id]);
   const profile = state.current?.provenance.profile;
+  const progress = preparationProgress(state);
   return (
     <section
       className="workspace"
       id="preparacao"
       aria-labelledby="preparation-title"
     >
-      <p className="eyebrow">ANTES DE TRANSFORMAR</p>
-      <h2 id="preparation-title">Inspecionar os dados.</h2>
+      <p className="eyebrow">{t("ANTES DE TRANSFORMAR")}</p>
+      <h2 id="preparation-title">{t("Inspecionar os dados.")}</h2>
       <p>
-        Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O
-        original fica preservado durante{" "}
-        {state.limits.temporary_retention_hours} horas nesta sessão. A amostra
-        limita-se a 20 linhas e 160 caracteres por célula.
+        {t(
+          "Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O original fica preservado durante",
+        )}{" "}
+        {state.limits.temporary_retention_hours}
+        {t(
+          " horas nesta sessão. A amostra limita-se a 20 linhas e 160 caracteres por célula.",
+        )}
       </p>
       <p className="filter-note">
-        Limites: {state.limits.max_upload_bytes / (1024 * 1024)} MiB, 50 000
-        linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes
-        únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se
-        aplicam transformações.
+        {t("Limites: ")}
+        {state.limits.max_upload_bytes / (1024 * 1024)}
+        {t(
+          " MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se aplicam transformações.",
+        )}
       </p>
+      <div
+        className="preparation-overview"
+        aria-label={t("Estado da preparação")}
+      >
+        <div className="preparation-overview-heading">
+          <div>
+            <span className="eyebrow">{t("DO FICHEIRO AO TREINO")}</span>
+            <h3>{t("Um passo de cada vez.")}</h3>
+            <p>
+              {state.current
+                ? state.current.provenance.filename
+                : t(
+                    "Comece pelo original. Cada transformação fica documentada.",
+                  )}
+            </p>
+          </div>
+          <a href={`#${progress.next}`} className="preparation-next-action">
+            {t(progress.steps.find((step) => step.id === progress.next)!.title)}{" "}
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <ol className="preparation-status-grid">
+          {progress.steps.map((step, index) => (
+            <li
+              key={step.id}
+              className={step.id === progress.next ? "is-next" : undefined}
+            >
+              <span className="preparation-status-number">0{index + 1}</span>
+              <strong>{t(step.title)}</strong>
+              <span>{t(step.status)}</span>
+            </li>
+          ))}
+        </ol>
+        {state.current && (
+          <div className="preparation-saved-revisions">
+            <span>
+              {t(
+                "Revisão de limpeza: {0}",
+                state.current.provenance.cleaning_revision ?? 0,
+              )}
+            </span>
+            <span>
+              {t(
+                "Revisão de divisão: {0}",
+                state.current.provenance.split_revision ?? 0,
+              )}
+            </span>
+            <span>
+              {progress.annotation
+                ? t("Versão da anotação: {0}", progress.annotation.version)
+                : t("Anotação por confirmar")}
+            </span>
+          </div>
+        )}
+        <p className="preparation-overview-note">
+          {t(
+            "Este resumo refere-se às versões guardadas. As alterações por guardar não contam como concluídas.",
+          )}
+        </p>
+      </div>
       {!state.current && (
         <aside className="selection-banner">
           <div>
-            <strong>Comece por conhecer o ficheiro.</strong>
+            <strong>{t("Comece por conhecer o ficheiro.")}</strong>
             <p>
-              Escolha um CSV e confirme as condições de utilização. A importação
-              apresenta o perfil; só depois decide o que limpar, dividir e
-              documentar.
+              {t(
+                "Escolha um CSV e confirme as condições de utilização. A importação apresenta o perfil; só depois decide o que limpar, dividir e documentar.",
+              )}
             </p>
           </div>
-          <a href="/pesquisa">Procurar no Zenodo →</a>
+          <a href="/pesquisa">{t("Procurar no Zenodo →")}</a>
         </aside>
       )}
       {state.current && (
         <aside className="resume-preparation">
           <div>
-            <span className="eyebrow">O SEU TRABALHO</span>
+            <span className="eyebrow">{t("O SEU TRABALHO")}</span>
             <strong>{state.current.provenance.filename}</strong>
             <p>
               {state.current.status === "expired"
-                ? "Os ficheiros expiraram; o registo conserva a proveniência."
-                : "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV."}
+                ? t(
+                    "Os ficheiros expiraram; o registo conserva a proveniência.",
+                  )
+                : t(
+                    "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV.",
+                  )}
             </p>
           </div>
-          <a href="#perfil-atual">Ver preparação atual →</a>
+          <a href="#perfil-atual">{t("Ver preparação atual →")}</a>
         </aside>
       )}
       <form
         className="search-form preparation-form"
+        id="importacao"
         onSubmit={(e) => {
           e.preventDefault();
           if (!rights) return;
@@ -433,29 +624,29 @@ export default function Preparation() {
       >
         {state.candidate ? (
           <div className="metadata-note">
-            <h3>Ficheiro escolhido no Zenodo</h3>
+            <h3>{t("Ficheiro escolhido no Zenodo")}</h3>
             <p>
               {state.candidate.title} · {state.candidate.filename}
             </p>
             <p>
-              Licença declarada pela fonte:{" "}
-              {state.candidate.license ?? "não disponibilizada"}
+              {t("Licença declarada pela fonte:")}{" "}
+              {state.candidate.license ?? t("não disponibilizada")}
             </p>
             <button
               type="button"
               disabled={state.busy}
               onClick={() => state.choose(null)}
             >
-              Escolher um ficheiro local
+              {t("Escolher um ficheiro local")}
             </button>
           </div>
         ) : (
           <>
-            <label htmlFor="csv-file">CSV local</label>
+            <label htmlFor="csv-file">{t("CSV local")}</label>
             <input
               id="csv-file"
               ref={fileInput}
-              aria-label="CSV local"
+              aria-label={t("CSV local")}
               className="sr-only"
               type="file"
               accept=".csv,text/csv"
@@ -471,34 +662,34 @@ export default function Preparation() {
                 disabled={state.busy}
                 onClick={() => fileInput.current?.click()}
               >
-                Escolher CSV
+                {t("Escolher CSV")}
               </button>
               <span aria-live="polite">
-                {file?.name ?? "Nenhum ficheiro selecionado"}
+                {file?.name ?? t("Nenhum ficheiro selecionado")}
               </span>
             </div>
             <label htmlFor="csv-license">
-              Licença ou condições de reutilização (se conhecidas)
+              {t("Licença ou condições de reutilização (se conhecidas)")}
             </label>
             <input
               id="csv-license"
               value={license}
               maxLength={512}
               onChange={(e) => setLicense(e.target.value)}
-              placeholder="Por exemplo, CC BY 4.0"
+              placeholder={t("Por exemplo, CC BY 4.0")}
             />
           </>
         )}
-        <label htmlFor="csv-separator">Separador do CSV</label>
+        <label htmlFor="csv-separator">{t("Separador do CSV")}</label>
         <select
           id="csv-separator"
           value={separator}
           disabled={state.busy}
           onChange={(e) => setSeparator(e.target.value)}
         >
-          <option value=",">Vírgula (,)</option>
-          <option value=";">Ponto e vírgula (;)</option>
-          <option value="\t">Tabulação</option>
+          <option value=",">{t("Vírgula (,)")}</option>
+          <option value=";">{t("Ponto e vírgula (;)")}</option>
+          <option value="\t">{t("Tabulação")}</option>
         </select>
         <label className="rights-choice">
           <input
@@ -507,26 +698,29 @@ export default function Preparation() {
             disabled={state.busy}
             onChange={(e) => setRights(e.target.checked)}
           />
-          Li as condições de acesso e confirmo que tenho autorização para tratar
-          este ficheiro. Uma licença ausente não é uma autorização.
+          {t(
+            "Li as condições de acesso e confirmo que tenho autorização para tratar este ficheiro. Uma licença ausente não é uma autorização.",
+          )}
         </label>
         <button disabled={state.busy || !rights || (!file && !state.candidate)}>
-          Importar e apresentar perfil
+          {t("Importar e apresentar perfil")}
         </button>
       </form>
       {state.busy && (
         <p className="action-feedback processing" role="status">
-          A importar ou consultar os dados…
+          {t("A importar ou consultar os dados…")}
         </p>
       )}
       {state.error && (
         <p className="action-error" role="alert">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
       {!!state.values.length && (
         <>
-          <label htmlFor="active-preparation">Preparação desta sessão</label>
+          <label htmlFor="active-preparation">
+            {t("Preparação desta sessão")}
+          </label>
           <select
             id="active-preparation"
             value={state.current?.id ?? ""}
@@ -534,7 +728,7 @@ export default function Preparation() {
             onChange={(e) => state.select(e.target.value)}
           >
             <option value="" disabled>
-              Escolha uma preparação
+              {t("Escolha uma preparação")}
             </option>
             {state.values.map((v) => (
               <option key={v.id} value={v.id}>
@@ -546,106 +740,109 @@ export default function Preparation() {
       )}
       {state.current && profile && (
         <div className="profile-result" id="perfil-atual">
-          <h3>Perfil de {state.current.provenance.filename}</h3>
+          <h3>
+            {t("Perfil de ")}
+            {state.current.provenance.filename}
+          </h3>
           {state.current.status !== "expired" && (
             <aside className="selection-banner">
               <div>
                 <strong>
                   {state.current.provenance.split_report
-                    ? "Divisão disponível. Documente as escolhas."
+                    ? t("Divisão disponível. Documente as escolhas.")
                     : state.current.provenance.cleaned_profile
-                      ? "Limpeza confirmada. Prepare a divisão."
-                      : "Perfil disponível. Reveja antes de transformar."}
+                      ? t("Limpeza confirmada. Prepare a divisão.")
+                      : t("Perfil disponível. Reveja antes de transformar.")}
                 </strong>
                 <p>
                   {state.current.provenance.split_report
-                    ? "Reveja a anotação e as condições de utilização antes de exportar o pacote."
+                    ? t(
+                        "Reveja a anotação e as condições de utilização antes de exportar o pacote.",
+                      )
                     : state.current.provenance.cleaned_profile
-                      ? "Defina a tarefa e a estratégia de treino, validação e teste."
-                      : "Inspecione os tipos, valores em falta e duplicados. A limpeza só é aplicada quando confirmar."}
+                      ? t(
+                          "Defina a tarefa e a estratégia de treino, validação e teste.",
+                        )
+                      : t(
+                          "Inspecione os tipos, valores em falta e duplicados. A limpeza só é aplicada quando confirmar.",
+                        )}
                 </p>
               </div>
-              <a
-                href={
-                  state.current.provenance.split_report
-                    ? "#anotacao"
-                    : state.current.provenance.cleaned_profile
-                      ? "#divisao"
-                      : "#limpeza"
-                }
-              >
-                Próximo passo →
-              </a>
+              <a href={`#${progress.next}`}>{t("Próximo passo →")}</a>
             </aside>
           )}
-          <div className="profile-metrics" aria-label="Resumo do perfil">
+          <div className="profile-metrics" aria-label={t("Resumo do perfil")}>
             <div>
-              <strong>{profile.row_count.toLocaleString("pt-PT")}</strong>
-              <span>Linhas</span>
+              <strong>{profile.row_count.toLocaleString(getLocale())}</strong>
+              <span>{t("Linhas")}</span>
             </div>
             <div>
               <strong>{profile.column_count}</strong>
-              <span>Colunas</span>
+              <span>{t("Colunas")}</span>
             </div>
             <div>
               <strong>{profile.duplicate_rows}</strong>
-              <span>Linhas duplicadas</span>
+              <span>{t("Linhas duplicadas")}</span>
             </div>
           </div>
           <p>
-            {profile.row_count.toLocaleString("pt-PT")} linhas ·{" "}
-            {profile.column_count} colunas · {profile.duplicate_rows} linhas
-            duplicadas
+            {profile.row_count.toLocaleString(getLocale())}
+            {t(" linhas ·")} {profile.column_count}
+            {t(" colunas · ")}
+            {profile.duplicate_rows}
+            {t(" linhas duplicadas")}
           </p>
           <p>
-            {profile.missing_policy} {profile.type_scope}
+            {t(profile.missing_policy)} {t(profile.type_scope)}
           </p>
           <p>
-            Origem:{" "}
+            {t("Origem:")}{" "}
             {state.current.provenance.origin === "zenodo"
               ? "Zenodo"
-              : "ficheiro local"}{" "}
-            · licença:{" "}
-            {state.current.provenance.license ?? "não disponibilizada"}
+              : t("ficheiro local")}{" "}
+            {t("· licença:")}{" "}
+            {state.current.provenance.license ?? t("não disponibilizada")}
           </p>
           <p>
-            Disponível até{" "}
-            {new Date(state.current.expires_at).toLocaleString("pt-PT")}.
+            {t("Disponível até")}{" "}
+            {new Date(state.current.expires_at).toLocaleString(getLocale())}.
           </p>
           <p className="checksum">
-            SHA-256 do original: {state.current.provenance.sha256}
+            {t("SHA-256 do original: ")}
+            {state.current.provenance.sha256}
           </p>
           {state.current.status === "expired" ? (
             <p role="status">
-              Os ficheiros expiraram. O registo e a proveniência foram
-              conservados; importe novamente para continuar.
+              {t(
+                "Os ficheiros expiraram. O registo e a proveniência foram conservados; importe novamente para continuar.",
+              )}
             </p>
           ) : (
             <a href={`/api/preparations/${state.current.id}/original`}>
-              Descarregar original preservado
+              {t("Descarregar original preservado")}
             </a>
           )}
           <div
             className="comparison-scroll"
             tabIndex={0}
             role="region"
-            aria-label="Perfil das colunas"
+            aria-label={t("Perfil das colunas")}
           >
             <table>
-              <caption>Colunas e valores em falta</caption>
+              <caption>{t("Colunas e valores em falta")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Coluna</th>
-                  <th scope="col">Tipo inferido</th>
-                  <th scope="col">Vazios</th>
-                  <th scope="col">Valores distintos</th>
+                  <th scope="col">{t("Coluna")}</th>
+                  <th scope="col">{t("Tipo inferido")}</th>
+                  <th scope="col">{t("Vazios")}</th>
+                  <th scope="col">{t("Valores distintos")}</th>
                 </tr>
               </thead>
               <tbody>
                 {profile.columns.map((c) => (
                   <tr key={c.name}>
                     <th scope="row">{c.name}</th>
-                    <td>{kinds[c.inferred_type] ?? c.inferred_type}</td>
+                    <td>{t(kinds[c.inferred_type] ?? c.inferred_type)}</td>
                     <td>{c.missing}</td>
                     <td>{c.distinct}</td>
                   </tr>
@@ -653,22 +850,25 @@ export default function Preparation() {
               </tbody>
             </table>
           </div>
-          <h4>Amostra do original</h4>
+          <h4>{t("Amostra do original")}</h4>
           {profile.sample_truncated && (
             <p>
-              Células longas foram abreviadas apenas nesta amostra; o original
-              está completo.
+              {t(
+                "Células longas foram abreviadas apenas nesta amostra; o original está completo.",
+              )}
             </p>
           )}
           <div
             className="comparison-scroll"
             tabIndex={0}
             role="region"
-            aria-label="Amostra do CSV"
+            aria-label={t("Amostra do CSV")}
           >
             <table>
               <caption>
-                Até {profile.sample_limit} linhas, sem transformação
+                {t("Até ")}
+                {profile.sample_limit}
+                {t(" linhas, sem transformação")}
               </caption>
               <thead>
                 <tr>
@@ -723,15 +923,17 @@ export default function Preparation() {
               disabled={state.busy}
               onClick={() => setConfirm(true)}
             >
-              Eliminar preparação e ficheiros
+              {t("Eliminar preparação e ficheiros")}
             </button>
           ) : (
             <div className="metadata-note">
-              <p>Eliminar o original e todos os dados desta preparação?</p>
+              <p>
+                {t("Eliminar o original e todos os dados desta preparação?")}
+              </p>
               <button disabled={state.busy} onClick={() => state.remove()}>
-                Confirmar eliminação da preparação
+                {t("Confirmar eliminação da preparação")}
               </button>
-              <button onClick={() => setConfirm(false)}>Cancelar</button>
+              <button onClick={() => setConfirm(false)}>{t("Cancelar")}</button>
             </div>
           )}
         </div>

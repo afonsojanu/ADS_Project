@@ -1,3 +1,4 @@
+import { useLanguage, t } from "./i18n";
 import {
   Database,
   FileCheck2,
@@ -39,6 +40,7 @@ const content = {
   },
 };
 export default function WorkspaceVisual({ path }: { path: string }) {
+  useLanguage();
   const value = content[path as keyof typeof content];
   if (!value) return null;
   const Icon = value.icon;
@@ -48,7 +50,7 @@ export default function WorkspaceVisual({ path }: { path: string }) {
       aria-hidden="true"
     >
       <div className="visual-top">
-        <span>{value.label}</span>
+        <span>{t(value.label)}</span>
         <span className="visual-dots">•••</span>
       </div>
       <div className="visual-network">
@@ -68,13 +70,13 @@ export default function WorkspaceVisual({ path }: { path: string }) {
           )}
         </span>
       </div>
-      <strong>{value.title}</strong>
+      <strong>{t(value.title)}</strong>
       <div className="visual-labels">
         {value.notes.map((note) => (
-          <span key={note}>{note}</span>
+          <span key={t(note)}>{t(note)}</span>
         ))}
       </div>
-      <p>{value.caption}</p>
+      <p>{t(value.caption)}</p>
     </div>
   );
 }

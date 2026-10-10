@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -68,6 +69,7 @@ const steps = [
   },
 ];
 export function SourceCards() {
+  useLanguage();
   return (
     <div className="source-grid">
       {sources.map((source) => (
@@ -76,13 +78,17 @@ export function SourceCards() {
             <span className={`source-mark ${source.name.toLowerCase()}`}>
               {source.mark}
             </span>
-            <span className="source-kind">{source.kind}</span>
+            <span className="source-kind">{t(source.kind)}</span>
           </div>
           <h3>{source.name}</h3>
-          <p>{source.description}</p>
+          <p>{t(source.description)}</p>
           <a href={source.url} target="_blank" rel="noreferrer">
-            Visitar a fonte <ArrowUpRight size={17} />
-            <span className="sr-only">: {source.name} (nova janela)</span>
+            {t("Visitar a fonte ")}
+            <ArrowUpRight size={17} />
+            <span className="sr-only">
+              : {source.name}
+              {t(" (nova janela)")}
+            </span>
           </a>
         </article>
       ))}
@@ -90,45 +96,52 @@ export function SourceCards() {
   );
 }
 export default function Home() {
+  useLanguage();
   return (
     <>
       <section className="hero home-hero">
         <div className="hero-copy">
           <p className="eyebrow">
-            <span /> CIÊNCIA ABERTA, NOVAS POSSIBILIDADES
+            <span />
+            {t(" CIÊNCIA ABERTA, NOVAS POSSIBILIDADES")}
           </p>
           <h1 tabIndex={-1}>
-            Bons modelos
+            {t("Bons modelos")}
             <br />
-            começam com
+            {t("começam com")}
             <br />
-            <em>bons dados.</em>
+            <em>{t("bons dados.")}</em>
           </h1>
           <p className="hero-description">
-            Entre a descoberta e o próximo modelo, há escolhas que fazem a
-            diferença. Encontre, compreenda e prepare dados de investigação.
+            {t(
+              "Entre a descoberta e o próximo modelo, há escolhas que fazem a diferença. Encontre, compreenda e prepare dados de investigação.",
+            )}
           </p>
           <div className="hero-actions">
             <a className="primary-button" href="/pesquisa">
-              Descobrir datasets <ArrowRight size={18} />
+              {t("Descobrir datasets ")}
+              <ArrowRight size={18} />
             </a>
             <a className="quiet-link" href="/sobre">
-              Conhecer o projeto <ArrowUpRight size={16} />
+              {t("Conhecer o projeto ")}
+              <ArrowUpRight size={16} />
             </a>
           </div>
           <p className="hero-footnote">
-            <Check size={14} /> Metadados com origem. Escolhas informadas.
+            <Check size={14} />
+            {t(" Metadados com origem. Escolhas informadas.")}
           </p>
         </div>
         <DatasetMap />
       </section>
       <section
         className="ecosystem-strip"
-        aria-label="Ecossistema de ciência aberta"
+        aria-label={t("Ecossistema de ciência aberta")}
       >
         <span>
-          UMA PORTA PARA A<br />
-          <strong>ciência aberta.</strong>
+          {t("UMA PORTA PARA A")}
+          <br />
+          <strong>{t("ciência aberta.")}</strong>
         </span>
         <div>
           {sources.map((source) => (
@@ -145,20 +158,23 @@ export default function Home() {
           ))}
         </div>
         <span className="ecosystem-note">
-          Fontes reais.
+          {t("Fontes reais.")}
           <br />
-          Contexto preservado.
+          {t("Contexto preservado.")}
         </span>
       </section>
       <section className="home-workflow">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">MENOS DISTÂNCIA ENTRE IDEIA E DADOS</p>
-            <h2>Um percurso. Novas possibilidades.</h2>
+            <p className="eyebrow">
+              {t("MENOS DISTÂNCIA ENTRE IDEIA E DADOS")}
+            </p>
+            <h2>{t("Um percurso. Novas possibilidades.")}</h2>
           </div>
           <p>
-            Uma área para cada etapa.
-            <br />O contexto acompanha-o.
+            {t("Uma área para cada etapa.")}
+            <br />
+            {t("O contexto acompanha-o.")}
           </p>
         </div>
         <div className="workflow-grid">
@@ -167,7 +183,7 @@ export default function Home() {
               <a className={`workflow-card workflow-${n}`} href={href} key={n}>
                 <div className="workflow-top">
                   <span>
-                    {n} / {short}
+                    {n} / {t(short)}
                   </span>
                   <ArrowUpRight size={19} />
                 </div>
@@ -180,15 +196,15 @@ export default function Home() {
                   <span className="workflow-dot" />
                   <span className="workflow-dot workflow-dot-second" />
                 </div>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{t(title)}</h3>
+                <p>{t(text)}</p>
                 <div className="workflow-tags">
                   {tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
+                    <span key={t(tag)}>{t(tag)}</span>
                   ))}
                 </div>
                 <span className="workflow-action">
-                  {action}
+                  {t(action)}
                   <ArrowRight size={16} />
                 </span>
               </a>
@@ -198,45 +214,53 @@ export default function Home() {
       </section>
       <section className="home-principles">
         <div>
-          <p className="eyebrow">O CONTEXTO TAMBÉM É UM DADO</p>
+          <p className="eyebrow">{t("O CONTEXTO TAMBÉM É UM DADO")}</p>
           <h2>
-            Não basta encontrar.
+            {t("Não basta encontrar.")}
             <br />
-            <em>É preciso compreender.</em>
+            <em>{t("É preciso compreender.")}</em>
           </h2>
           <p>
-            Uma licença, uma versão ou uma transformação pode mudar a forma como
-            usa um dataset. Aqui, essas escolhas ficam à vista.
+            {t(
+              "Uma licença, uma versão ou uma transformação pode mudar a forma como usa um dataset. Aqui, essas escolhas ficam à vista.",
+            )}
           </p>
           <a className="quiet-link" href="/sobre">
-            Como foi pensado <ArrowRight size={16} />
+            {t("Como foi pensado ")}
+            <ArrowRight size={16} />
           </a>
         </div>
         <div className="principle-list">
           {[
             {
               icon: Network,
-              title: "A origem acompanha os dados",
-              text: "Fontes, identificadores e relações declaradas conservam o seu contexto.",
+              title: t("A origem acompanha os dados"),
+              text: t(
+                "Fontes, identificadores e relações declaradas conservam o seu contexto.",
+              ),
             },
             {
               icon: GitCompareArrows,
-              title: "As diferenças ficam claras",
-              text: "Compare os metadados e distinga o que é conhecido do que não foi disponibilizado.",
+              title: t("As diferenças ficam claras"),
+              text: t(
+                "Compare os metadados e distinga o que é conhecido do que não foi disponibilizado.",
+              ),
             },
             {
               icon: SlidersHorizontal,
-              title: "Cada transformação deixa um rasto",
-              text: "O original é preservado e o pacote preparado inclui o percurso de transformação.",
+              title: t("Cada transformação deixa um rasto"),
+              text: t(
+                "O original é preservado e o pacote preparado inclui o percurso de transformação.",
+              ),
             },
           ].map(({ icon: Icon, title, text }) => (
-            <article key={title}>
+            <article key={t(title)}>
               <span>
                 <Icon size={21} />
               </span>
               <div>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{t(title)}</h3>
+                <p>{t(text)}</p>
               </div>
             </article>
           ))}
@@ -244,14 +268,16 @@ export default function Home() {
       </section>
       <section className="home-cta">
         <div>
-          <p className="eyebrow">DA CURIOSIDADE AO PRÓXIMO PROJETO</p>
+          <p className="eyebrow">{t("DA CURIOSIDADE AO PRÓXIMO PROJETO")}</p>
           <h2>
-            Os dados estão lá.
-            <br />A descoberta começa consigo.
+            {t("Os dados estão lá.")}
+            <br />
+            {t("A descoberta começa consigo.")}
           </h2>
         </div>
         <a className="primary-button" href="/pesquisa">
-          Começar a explorar <ArrowRight size={18} />
+          {t("Começar a explorar ")}
+          <ArrowRight size={18} />
         </a>
         <div className="cta-contours" aria-hidden="true">
           <i />
@@ -263,27 +289,28 @@ export default function Home() {
   );
 }
 export function About() {
+  useLanguage();
   return (
     <div className="about-content">
       <section className="about-intro">
-        <p className="eyebrow">ARQUITETURA E DESENHO DE SOFTWARE</p>
+        <p className="eyebrow">{t("ARQUITETURA E DESENHO DE SOFTWARE")}</p>
         <h2>
-          Ciência aberta.
+          {t("Ciência aberta.")}
           <br />
-          Escolhas com contexto.
+          {t("Escolhas com contexto.")}
         </h2>
         <p>
-          Uma aplicação para descobrir datasets, explorar os seus metadados e
-          preparar dados para treino de modelos de inteligência artificial. O
-          ponto de partida é o ecossistema EOSC/OpenAIRE.
+          {t(
+            "Uma aplicação para descobrir datasets, explorar os seus metadados e preparar dados para treino de modelos de inteligência artificial. O ponto de partida é o ecossistema EOSC/OpenAIRE.",
+          )}
         </p>
-        <span className="development-badge">Demonstração local</span>
+        <span className="development-badge">{t("Demonstração local")}</span>
       </section>
       <section className="sources-section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">AS FONTES</p>
-            <h2>Comece pela origem.</h2>
+            <p className="eyebrow">{t("AS FONTES")}</p>
+            <h2>{t("Comece pela origem.")}</h2>
           </div>
         </div>
         <SourceCards />
@@ -295,28 +322,32 @@ export function About() {
       >
         <div className="project-flow-intro">
           <div>
-            <p className="eyebrow">COMO AS PEÇAS SE LIGAM</p>
+            <p className="eyebrow">{t("COMO AS PEÇAS SE LIGAM")}</p>
             <h2 id="project-flow-title">
-              Da primeira pergunta
+              {t("Da primeira pergunta")}
               <br />
-              aos dados preparados.
+              {t("aos dados preparados.")}
             </h2>
             <p>
-              Encontrar um dataset é só o começo. O projeto liga a descoberta às
-              decisões que tornam os dados úteis para o seu estudo.
+              {t(
+                "Encontrar um dataset é só o começo. O projeto liga a descoberta às decisões que tornam os dados úteis para o seu estudo.",
+              )}
             </p>
           </div>
           <div className="project-flow-preview" aria-hidden="true">
             <span>
-              <Database size={22} /> Fontes abertas
+              <Database size={22} />
+              {t(" Fontes abertas")}
             </span>
             <i />
             <span>
-              <GitCompareArrows size={22} /> As suas escolhas
+              <GitCompareArrows size={22} />
+              {t(" As suas escolhas")}
             </span>
             <i />
             <span>
-              <SlidersHorizontal size={22} /> Dados preparados
+              <SlidersHorizontal size={22} />
+              {t(" Dados preparados")}
             </span>
           </div>
         </div>
@@ -324,36 +355,42 @@ export function About() {
           {[
             {
               n: "01",
-              title: "Descobrir com origem",
+              title: t("Descobrir com origem"),
               icon: Database,
-              input: "Uma pergunta de investigação",
-              text: "Pesquise no OpenAIRE e no Zenodo. Consulte os metadados, a licença e as versões antes de escolher.",
-              output: "Datasets identificados e fontes consultáveis",
+              input: t("Uma pergunta de investigação"),
+              text: t(
+                "Pesquise no OpenAIRE e no Zenodo. Consulte os metadados, a licença e as versões antes de escolher.",
+              ),
+              output: t("Datasets identificados e fontes consultáveis"),
               href: "/pesquisa",
-              action: "Explorar a pesquisa",
-              tags: ["Pesquisa", "Filtros", "Metadados"],
+              action: t("Explorar a pesquisa"),
+              tags: [t("Pesquisa"), t("Filtros"), t("Metadados")],
             },
             {
               n: "02",
-              title: "Escolher com critério",
+              title: t("Escolher com critério"),
               icon: GitCompareArrows,
-              input: "Datasets que vale a pena avaliar",
-              text: "Reúna alternativas numa coleção. Compare o que as fontes descrevem e explore as relações documentadas entre os registos.",
-              output: "Uma seleção com diferenças à vista",
+              input: t("Datasets que vale a pena avaliar"),
+              text: t(
+                "Reúna alternativas numa coleção. Compare o que as fontes descrevem e explore as relações documentadas entre os registos.",
+              ),
+              output: t("Uma seleção com diferenças à vista"),
               href: "/colecoes",
-              action: "Conhecer as coleções",
-              tags: ["Coleções", "Comparação", "Relações"],
+              action: t("Conhecer as coleções"),
+              tags: [t("Coleções"), t("Comparação"), t("Relações")],
             },
             {
               n: "03",
-              title: "Preparar com registo",
+              title: t("Preparar com registo"),
               icon: SlidersHorizontal,
-              input: "Um CSV e autorização para o tratar",
-              text: "Inspecione o perfil, confirme a limpeza e defina a divisão. Documente o dataset e exporte o pacote depois de o validar.",
-              output: "Dados, documentação e transformações registadas",
+              input: t("Um CSV e autorização para o tratar"),
+              text: t(
+                "Inspecione o perfil, confirme a limpeza e defina a divisão. Documente o dataset e exporte o pacote depois de o validar.",
+              ),
+              output: t("Dados, documentação e transformações registadas"),
               href: "/preparacao",
-              action: "Abrir a preparação",
-              tags: ["Perfil", "Treino e teste", "Exportação"],
+              action: t("Abrir a preparação"),
+              tags: [t("Perfil"), t("Treino e teste"), t("Exportação")],
             },
           ].map(
             ({
@@ -373,23 +410,23 @@ export function About() {
                   <Icon size={26} strokeWidth={1.5} aria-hidden="true" />
                 </div>
                 <div className="project-flow-body">
-                  <p className="project-flow-input">{input}</p>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
+                  <p className="project-flow-input">{t(input)}</p>
+                  <h3>{t(title)}</h3>
+                  <p>{t(text)}</p>
                   <div className="workflow-tags">
                     {tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
+                      <span key={t(tag)}>{t(tag)}</span>
                     ))}
                   </div>
                   <a className="quiet-link" href={href}>
-                    {action} <ArrowRight size={16} aria-hidden="true" />
+                    {t(action)} <ArrowRight size={16} aria-hidden="true" />
                   </a>
                 </div>
                 <div className="project-flow-output">
-                  <span>O QUE LEVA CONSIGO</span>
+                  <span>{t("O QUE LEVA CONSIGO")}</span>
                   <p>
                     <Check size={18} aria-hidden="true" />
-                    {output}
+                    {t(output)}
                   </p>
                 </div>
               </article>
@@ -399,32 +436,32 @@ export function About() {
         <div className="project-flow-thread">
           <Network size={21} aria-hidden="true" />
           <div>
-            <strong>O contexto acompanha cada decisão.</strong>
+            <strong>{t("O contexto acompanha cada decisão.")}</strong>
             <p>
-              Origem, licença e proveniência ficam acessíveis. Informação
-              ausente continua assinalada; as escolhas científicas pertencem ao
-              utilizador.
+              {t(
+                "Origem, licença e proveniência ficam acessíveis. Informação ausente continua assinalada; as escolhas científicas pertencem ao utilizador.",
+              )}
             </p>
           </div>
         </div>
       </section>
       <section className="standards-panel">
-        <p className="eyebrow">METADADOS QUE VIAJAM COM OS DADOS</p>
-        <h2>Preparar também é documentar.</h2>
+        <p className="eyebrow">{t("METADADOS QUE VIAJAM COM OS DADOS")}</p>
+        <h2>{t("Preparar também é documentar.")}</h2>
         <p>
-          O pacote de exportação inclui descrição Croissant, catálogo DCAT,
-          dicionário de dados e um roteiro de reprodução das transformações. A
-          validação estrutural ajuda a identificar problemas; a adequação
-          científica continua a exigir avaliação humana.
+          {t(
+            "O pacote de exportação inclui descrição Croissant, catálogo DCAT, dicionário de dados e um roteiro de reprodução das transformações. A validação estrutural ajuda a identificar problemas; a adequação científica continua a exigir avaliação humana.",
+          )}
         </p>
         <div className="workflow-tags">
           <span>Croissant</span>
           <span>DCAT</span>
-          <span>Proveniência</span>
-          <span>Reprodução</span>
+          <span>{t("Proveniência")}</span>
+          <span>{t("Reprodução")}</span>
         </div>
         <a className="quiet-link" href="/preparacao">
-          Explorar a preparação <ArrowRight size={16} />
+          {t("Explorar a preparação ")}
+          <ArrowRight size={16} />
         </a>
       </section>
     </div>

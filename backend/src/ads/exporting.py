@@ -182,8 +182,8 @@ def dcat_description(identifier, annotation, provenance, assets):
     graph.bind("spdx", SPDX)
     dataset = URIRef("urn:uuid:" + str(identifier))
     graph.add((dataset, RDF.type, DCAT.Dataset))
-    graph.add((dataset, DCT.title, Literal(annotation["title"], lang="pt")))
-    graph.add((dataset, DCT.description, Literal(annotation["purpose"], lang="pt")))
+    graph.add((dataset, DCT.title, Literal(annotation["title"])))
+    graph.add((dataset, DCT.description, Literal(annotation["purpose"])))
     known = license_url(provenance.get("license"))
     for name in NAMES:
         distribution = URIRef(name + ".csv")

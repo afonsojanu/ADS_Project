@@ -1,27 +1,30 @@
+import { t, useLanguage, getLocale } from "./i18n";
 import { useRef, useState } from "react";
 import { type Dataset, type Source, plainText, sourceName } from "./metadata";
+import { valuesDiffer } from "./comparisonValues";
 import DatasetDetail from "./DatasetDetail";
 
 const missing = "Não disponibilizado";
 const fields: { label: string; value: (source: Source) => string }[] = [
-  { label: "Título", value: (s) => s.title || missing },
-  { label: "DOI", value: (s) => s.doi || missing },
-  { label: "Versão", value: (s) => s.version || missing },
-  { label: "Temas", value: (s) => s.subjects?.join(" · ") || missing },
-  { label: "Autores", value: (s) => s.authors?.join(" · ") || missing },
+  { label: "Título", value: (s) => s.title || t(missing) },
+  { label: "DOI", value: (s) => s.doi || t(missing) },
+  { label: "Versão", value: (s) => s.version || t(missing) },
+  { label: "Temas", value: (s) => s.subjects?.join(" · ") || t(missing) },
+  { label: "Autores", value: (s) => s.authors?.join(" · ") || t(missing) },
   {
     label: "Formato declarado",
     value: (s) =>
-      s.distributions?.map((d) => d.format || missing).join(" · ") || missing,
+      s.distributions?.map((d) => d.format || t(missing)).join(" · ") ||
+      t(missing),
   },
-  { label: "Licença", value: (s) => s.license || missing },
-  { label: "Acesso declarado", value: (s) => s.access || missing },
+  { label: "Licença", value: (s) => s.license || t(missing) },
+  { label: "Acesso declarado", value: (s) => s.access || t(missing) },
   {
     label: "Ficheiros",
     value: (s) =>
       s.distributions
-        ?.map((d) => d.name || "Nome não disponibilizado")
-        .join(" · ") || missing,
+        ?.map((d) => d.name || t("Nome não disponibilizado"))
+        .join(" · ") || t(missing),
   },
   {
     label: "Tamanho dos ficheiros",
@@ -29,24 +32,49 @@ const fields: { label: string; value: (source: Source) => string }[] = [
       s.distributions
         ?.map((d) =>
           d.size_bytes == null
-            ? missing
-            : `${d.size_bytes.toLocaleString("pt-PT")} bytes`,
+            ? t(missing)
+            : `${d.size_bytes.toLocaleString(getLocale())} bytes`,
         )
-        .join(" · ") || missing,
+        .join(" · ") || t(missing),
   },
   {
     label: "Descrição",
-    value: (s) => (s.description ? plainText(s.description) : missing),
+    value: (s) => (s.description ? plainText(s.description) : t(missing)),
   },
 ];
 
 export default function Comparison({ items }: { items: Dataset[] }) {
+  useLanguage();
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [opened, setOpened] = useState(false);
+  const [onlyDifferences, setOnlyDifferences] = useState(false);
   const [detail, setDetail] = useState<Dataset | null>(null);
   const current = selected.filter((id) => items.some((item) => item.id === id));
   const datasets = items.filter((item) => current.includes(item.id));
+  const priority = [
+    "Licença",
+    "Acesso declarado",
+    "Formato declarado",
+    "Ficheiros",
+    "Tamanho dos ficheiros",
+    "Temas",
+    "Autores",
+    "DOI",
+    "Versão",
+    "Título",
+    "Descrição",
+  ];
+  const rows = [...fields]
+    .sort((a, b) => priority.indexOf(a.label) - priority.indexOf(b.label))
+    .map((field) => ({
+      ...field,
+      different: valuesDiffer(
+        datasets.map((item) => item.sources),
+        field.value,
+      ),
+    }));
+  const differenceCount = rows.filter((row) => row.different).length;
   function toggle(id: string) {
     setSelected(
       current.includes(id)
@@ -57,13 +85,14 @@ export default function Comparison({ items }: { items: Dataset[] }) {
   }
   return (
     <section className="comparison" aria-labelledby="comparison-title">
-      <h3 id="comparison-title">Comparar a seleção</h3>
+      <h3 id="comparison-title">{t("Comparar a seleção")}</h3>
       <p>
-        Escolha entre dois e quatro datasets desta coleção. Cada valor conserva
-        a sua fonte; não é atribuído um ranking automático.
+        {t(
+          "Escolha entre dois e quatro datasets desta coleção. Cada valor conserva a sua fonte; não é atribuído um ranking automático.",
+        )}
       </p>
       <fieldset className="comparison-choices">
-        <legend>Datasets para comparar</legend>
+        <legend>{t("Datasets para comparar")}</legend>
         {items.map((item) => (
           <label key={item.id}>
             <input
@@ -75,7 +104,9 @@ export default function Comparison({ items }: { items: Dataset[] }) {
             {item.title ?? item.sources.find((s) => s.title)?.title ?? item.id}
           </label>
         ))}
-        {!items.length && <p>Guarde datasets na coleção para os comparar.</p>}
+        {!items.length && (
+          <p>{t("Guarde datasets na coleção para os comparar.")}</p>
+        )}
       </fieldset>
       <button
         disabled={datasets.length < 2}
@@ -84,33 +115,70 @@ export default function Comparison({ items }: { items: Dataset[] }) {
           setDetail(null);
         }}
       >
-        Comparar datasets ({datasets.length})
+        {t("Comparar datasets (")}
+        {datasets.length})
       </button>
       {opened && datasets.length < 2 && (
         <p role="status">
-          Selecione pelo menos dois datasets para apresentar a comparação.
+          {t(
+            "Selecione pelo menos dois datasets para apresentar a comparação.",
+          )}
         </p>
       )}
       {opened && datasets.length >= 2 && (
         <>
           <p className="metadata-note">
-            Comparação dos metadados guardados. “Não disponibilizado” significa
-            desconhecido; não significa “não aplicável”. Não são inferidos
-            formatos, qualidade ou permissões a partir de nomes de ficheiros.
+            {t(
+              "Comparação dos metadados guardados. “Não disponibilizado” significa desconhecido; não significa “não aplicável”. Não são inferidos formatos, qualidade ou permissões a partir de nomes de ficheiros.",
+            )}
           </p>
+          <div className="comparison-toolbar">
+            <div>
+              <span className="eyebrow">{t("UMA ESCOLHA INFORMADA")}</span>
+              <p>
+                <strong>
+                  {t("{0} campos com valores diferentes", differenceCount)}
+                </strong>
+                <span>
+                  {t(
+                    "Diferenças nos metadados apresentados, não uma avaliação da qualidade dos dados.",
+                  )}
+                </span>
+              </p>
+            </div>
+            <label className="comparison-difference-toggle">
+              <input
+                type="checkbox"
+                checked={onlyDifferences}
+                onChange={(event) => setOnlyDifferences(event.target.checked)}
+              />
+              {t("Mostrar apenas diferenças")}
+            </label>
+          </div>
+          {onlyDifferences && differenceCount === 0 && (
+            <p role="status">
+              {t(
+                "Os valores apresentados coincidem. Campos desconhecidos continuam por confirmar.",
+              )}
+            </p>
+          )}
           <div
             className="comparison-scroll"
             tabIndex={0}
             role="region"
-            aria-label="Tabela de comparação; desloque horizontalmente se necessário"
+            aria-label={t(
+              "Tabela de comparação; desloque horizontalmente se necessário",
+            )}
           >
-            <table>
+            <table style={{ minWidth: `${160 + datasets.length * 270}px` }}>
               <caption>
-                Metadados dos {datasets.length} datasets selecionados
+                {t("Metadados dos ")}
+                {datasets.length}
+                {t(" datasets selecionados")}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Campo</th>
+                  <th scope="col">{t("Campo")}</th>
                   {datasets.map((item) => (
                     <th scope="col" key={item.id}>
                       {item.title ?? item.id}
@@ -120,7 +188,7 @@ export default function Comparison({ items }: { items: Dataset[] }) {
                           setDetail(item);
                         }}
                       >
-                        Abrir ficha guardada
+                        {t("Abrir ficha guardada")}
                         <span className="sr-only">
                           : {item.title ?? item.id}
                         </span>
@@ -129,7 +197,7 @@ export default function Comparison({ items }: { items: Dataset[] }) {
                         className="secondary-action"
                         onClick={() => toggle(item.id)}
                       >
-                        Retirar da comparação
+                        {t("Retirar da comparação")}
                         <span className="sr-only">
                           : {item.title ?? item.id}
                         </span>
@@ -140,7 +208,7 @@ export default function Comparison({ items }: { items: Dataset[] }) {
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Proveniência</th>
+                  <th scope="row">{t("Proveniência")}</th>
                   {datasets.map((item) => (
                     <td key={item.id}>
                       {item.sources.map((s) => (
@@ -151,26 +219,53 @@ export default function Comparison({ items }: { items: Dataset[] }) {
                     </td>
                   ))}
                 </tr>
-                {fields.map((field) => (
-                  <tr key={field.label}>
-                    <th scope="row">{field.label}</th>
-                    {datasets.map((item) => (
-                      <td key={item.id}>
-                        {item.sources.map((s) => (
-                          <div
-                            className="comparison-value"
-                            key={`${s.source}:${s.external_id}`}
-                          >
-                            <span className="eyebrow">
-                              {sourceName(s.source)}
-                            </span>
-                            <p>{field.value(s)}</p>
-                          </div>
-                        ))}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {rows
+                  .filter((field) => !onlyDifferences || field.different)
+                  .map((field) => (
+                    <tr
+                      key={field.label}
+                      className={
+                        field.different ? "comparison-different-row" : undefined
+                      }
+                    >
+                      <th scope="row">
+                        {t(field.label)}
+                        {field.different && (
+                          <span className="comparison-difference-badge">
+                            {t("Difere")}
+                          </span>
+                        )}
+                      </th>
+                      {datasets.map((item) => (
+                        <td key={item.id}>
+                          {item.sources.map((s) => (
+                            <div
+                              className="comparison-value"
+                              key={`${s.source}:${s.external_id}`}
+                            >
+                              <span className="eyebrow">
+                                {sourceName(s.source)}
+                              </span>
+                              {field.label === "Descrição" &&
+                              field.value(s).length > 240 ? (
+                                <div>
+                                  <p>{field.value(s).slice(0, 240)}…</p>
+                                  <details className="comparison-description">
+                                    <summary>
+                                      {t("Ler descrição completa")}
+                                    </summary>
+                                    <p>{field.value(s)}</p>
+                                  </details>
+                                </div>
+                              ) : (
+                                <p>{field.value(s)}</p>
+                              )}
+                            </div>
+                          ))}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

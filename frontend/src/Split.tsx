@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { type Prepared, preparationRequest } from "./Preparation";
 export default function Split({
@@ -9,6 +10,7 @@ export default function Split({
   onApplied: (v: Prepared) => void;
   disabled: boolean;
 }) {
+  useLanguage();
   const columns = current.provenance.cleaned_profile!.columns;
   const saved = current.parameters.split;
   const [target, setTarget] = useState(
@@ -73,7 +75,9 @@ export default function Split({
       if (!signal.signal.aborted) onApplied(value);
     } catch (e) {
       if (!signal.signal.aborted)
-        setError(e instanceof Error ? e.message : "Não foi possível dividir.");
+        setError(
+          e instanceof Error ? e.message : t("Não foi possível dividir."),
+        );
     } finally {
       changing.current = false;
       if (!signal.signal.aborted) setBusy(false);
@@ -82,15 +86,15 @@ export default function Split({
   const blocked = busy || disabled;
   return (
     <section id="divisao" className="cleaning" aria-labelledby="split-title">
-      <h3 id="split-title">Treino, validação e teste</h3>
+      <h3 id="split-title">{t("Treino, validação e teste")}</h3>
       <p>
-        O alvo nunca é imputado. Médias, medianas e normalização são calculadas
-        apenas no treino. A divisão aleatória exige linhas sem duplicados;
-        grupos e datas iguais ficam na mesma partição.
+        {t(
+          "O alvo nunca é imputado. Médias, medianas e normalização são calculadas apenas no treino. A divisão aleatória exige linhas sem duplicados; grupos e datas iguais ficam na mesma partição.",
+        )}
       </p>
       <fieldset disabled={blocked}>
-        <legend>Configuração da divisão</legend>
-        <label htmlFor="split-target">Coluna alvo</label>
+        <legend>{t("Configuração da divisão")}</legend>
+        <label htmlFor="split-target">{t("Coluna alvo")}</label>
         <select
           id="split-target"
           value={target}
@@ -100,7 +104,7 @@ export default function Split({
             <option key={c.name}>{c.name}</option>
           ))}
         </select>
-        <label htmlFor="split-task">Tarefa</label>
+        <label htmlFor="split-task">{t("Tarefa")}</label>
         <select
           id="split-task"
           value={task}
@@ -110,25 +114,29 @@ export default function Split({
               setMode("random");
           }}
         >
-          <option value="regression">Regressão</option>
-          <option value="classification">Classificação</option>
+          <option value="regression">{t("Regressão")}</option>
+          <option value="classification">{t("Classificação")}</option>
         </select>
-        <label htmlFor="split-mode">Método de divisão</label>
+        <label htmlFor="split-mode">{t("Método de divisão")}</label>
         <select
           id="split-mode"
           value={mode}
           onChange={(e) => setMode(e.target.value)}
         >
-          <option value="random">Aleatório</option>
+          <option value="random">{t("Aleatório")}</option>
           <option value="stratified" disabled={task !== "classification"}>
-            Estratificado por classe
+            {t("Estratificado por classe")}
           </option>
-          <option value="group">Por grupos independentes</option>
-          <option value="temporal">Cronológico por datas ISO 8601</option>
+          <option value="group">{t("Por grupos independentes")}</option>
+          <option value="temporal">
+            {t("Cronológico por datas ISO 8601")}
+          </option>
         </select>
         {["group", "temporal"].includes(mode) && (
           <>
-            <label htmlFor="split-partition">Coluna de grupos ou tempo</label>
+            <label htmlFor="split-partition">
+              {t("Coluna de grupos ou tempo")}
+            </label>
             <select
               id="split-partition"
               value={partition}
@@ -141,9 +149,9 @@ export default function Split({
                 ))}
             </select>
             <p>
-              As proporções aplicam-se a grupos ou datas distintas; o número de
-              linhas pode variar. Datas iguais não se separam. Não é inferido um
-              intervalo de segurança para horizontes de previsão.
+              {t(
+                "As proporções aplicam-se a grupos ou datas distintas; o número de linhas pode variar. Datas iguais não se separam. Não é inferido um intervalo de segurança para horizontes de previsão.",
+              )}
             </p>
           </>
         )}
@@ -155,8 +163,8 @@ export default function Split({
             ["Semente", seed, setSeed],
           ] as const
         ).map(([label, value, setter], i) => (
-          <div key={label}>
-            <label htmlFor={`split-number-${i}`}>{label}</label>
+          <div key={t(label)}>
+            <label htmlFor={`split-number-${i}`}>{t(label)}</label>
             <input
               id={`split-number-${i}`}
               type="number"
@@ -169,7 +177,7 @@ export default function Split({
         ))}
       </fieldset>
       <fieldset className="comparison-choices" disabled={blocked}>
-        <legend>Colunas numéricas a transformar (opcional)</legend>
+        <legend>{t("Colunas numéricas a transformar (opcional)")}</legend>
         {columns
           .filter(
             (c) =>
@@ -193,16 +201,16 @@ export default function Split({
             </label>
           ))}
       </fieldset>
-      <label htmlFor="split-imputation">Imputação numérica</label>
+      <label htmlFor="split-imputation">{t("Imputação numérica")}</label>
       <select
         id="split-imputation"
         disabled={blocked}
         value={imputation}
         onChange={(e) => setImputation(e.target.value)}
       >
-        <option value="none">Conservar vazios</option>
-        <option value="mean">Média do treino</option>
-        <option value="median">Mediana do treino</option>
+        <option value="none">{t("Conservar vazios")}</option>
+        <option value="mean">{t("Média do treino")}</option>
+        <option value="median">{t("Mediana do treino")}</option>
       </select>
       <label className="rights-choice">
         <input
@@ -211,35 +219,38 @@ export default function Split({
           checked={standardize}
           onChange={(e) => setStandardize(e.target.checked)}
         />
-        Normalizar colunas selecionadas com média e desvio padrão do treino
+        {t(
+          "Normalizar colunas selecionadas com média e desvio padrão do treino",
+        )}
       </label>
       <button
         disabled={blocked || train + validation + test !== 100 || !target}
         onClick={run}
       >
-        Dividir e guardar partições
+        {t("Dividir e guardar partições")}
       </button>
       {train + validation + test !== 100 && (
-        <p role="alert">As proporções devem somar 100%.</p>
+        <p role="alert">{t("As proporções devem somar 100%.")}</p>
       )}
-      {busy && <p role="status">A dividir e verificar as partições…</p>}
-      {error && <p role="alert">{error}</p>}
+      {busy && <p role="status">{t("A dividir e verificar as partições…")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       {current.provenance.split_report && (
         <div className="metadata-note">
-          <h4>Partições guardadas</h4>
+          <h4>{t("Partições guardadas")}</h4>
           {Object.entries(current.provenance.split_report.counts).map(
             ([name, n]) => (
               <p key={name}>
-                {name}: {n} linhas
+                {name}: {n}
+                {t(" linhas")}
               </p>
             ),
           )}
           <p>
-            Ajuste das transformações: apenas treino. Proporções sobre:{" "}
+            {t("Ajuste das transformações: apenas treino. Proporções sobre:")}{" "}
             {current.provenance.split_report.fraction_scope}.
           </p>
           <details>
-            <summary>Parâmetros aprendidos no treino</summary>
+            <summary>{t("Parâmetros aprendidos no treino")}</summary>
             <pre>
               {JSON.stringify(current.provenance.split_report.fitted, null, 2)}
             </pre>

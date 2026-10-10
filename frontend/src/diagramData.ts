@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export type View = "usage" | "architecture";
 export interface DiagramNode {
   id: string;
@@ -339,3 +340,21 @@ export const diagrams: Record<
     ].filter((edge) => edge.label),
   },
 };
+
+export function getDiagram(view: View) {
+  const graph = diagrams[view];
+  return {
+    ...graph,
+    title: t(graph.title),
+    subtitle: t(graph.subtitle),
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      title: t(node.title),
+      label: t(node.label),
+      description: t(node.description),
+      outcome: t(node.outcome),
+      facts: node.facts.map((fact) => t(fact)),
+    })),
+    edges: graph.edges.map((edge) => ({ ...edge, label: t(edge.label) })),
+  };
+}

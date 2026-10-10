@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export interface Source {
   source: string;
   external_id: string;
@@ -17,6 +18,12 @@ export interface Source {
     relation: string | null;
     scheme: string | null;
     resource_type: string | null;
+    title?: string | null;
+    direction?: "incoming" | "outgoing";
+    source_identifier?: string;
+    target_identifier?: string;
+    providers?: string[];
+    subtype?: string | null;
   }[];
   distributions?: {
     name?: string | null;
@@ -49,7 +56,7 @@ export function safeLink(value: string | null | undefined): string | undefined {
   }
 }
 export function plainText(value: string | null | undefined): string {
-  if (!value) return "Descrição não disponibilizada.";
+  if (!value) return t("Descrição não disponibilizada.");
   const parsed = new DOMParser().parseFromString(value, "text/html");
   parsed
     .querySelectorAll("script,style,noscript")
