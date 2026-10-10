@@ -68,5 +68,32 @@ test("validates and downloads a prepared private bundle", async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Descarregado nesta visita",
+  );
+  const revised = await page.request.post(path + "/split", {
+    headers,
+    data: {
+      target: "y",
+      expected_cleaning_revision: 1,
+      expected_split_revision: 1,
+    },
+  });
+  expect(revised.ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Rever anotação",
+  );
+  await expect(page.locator(".preparation-overview")).not.toContainText(
+    "Pronto a validar",
+  );
+  await page.request.put(path + "/annotations", {
+    headers,
+    data: { expected_version: 1, content: annotation },
+  });
+  await page.reload();
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Pronto a validar",
+  );
   await page.request.delete(path, { headers });
 });

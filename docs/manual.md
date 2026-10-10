@@ -12,7 +12,7 @@ O globo do início é uma ilustração, não representa tráfego ou métricas do
 
 Pesquisar um tema, escolher a fonte e combinar os filtros disponíveis. Licença específica e formato só são suportados pelo Zenodo nesta integração; a aplicação indica essa condição. Os totais pertencem a cada fonte, não representam um total global sem duplicados. Quando uma fonte falha, os resultados da outra continuam visíveis.
 
-Abrir Ver ficha para consultar descrição, autores, DOI/versão, licença, distribuições e origem. Metadados públicos não implicam autorização para descarregar ou reutilizar os dados. Relações mostram o tipo, direção e fonte declarados; não são deduzidas da semelhança entre títulos. OpenAIRE nesta integração não fornece relações científicas entre datasets.
+Abrir Ver ficha para consultar descrição, autores, DOI/versão, licença, distribuições e origem. Metadados públicos não implicam autorização para descarregar ou reutilizar os dados. Relações mostram o tipo, direção e fonte declarados; não são deduzidas da semelhança entre títulos. Nas fichas OpenAIRE, Consultar relações no OpenAIRE pesquisa ligações científicas no ScholeXplorer nas duas direções. O resultado é consultado em separado e não altera o snapshot guardado; totais, falhas e resultados parciais ficam explícitos.
 
 Criar uma coleção, guardar opções e selecionar entre dois e quatro datasets para comparar. A ficha guardada é um snapshot identificado como tal. A coleção pertence à sessão do navegador; a aplicação não tem contas de utilizador ou partilha de coleções.
 
