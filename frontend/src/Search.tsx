@@ -139,6 +139,7 @@ export default function Search() {
       )}
       <form
         className="search-form"
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           if (query.trim())

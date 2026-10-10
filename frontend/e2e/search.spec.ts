@@ -353,3 +353,32 @@ test("a ficha mostra o snapshot enquanto atualiza e mantém detalhes técnicos r
     detail.getByText(/Pode consultar os metadados disponíveis/),
   ).toHaveCount(0);
 });
+
+test("reload starts a fresh search without restoring results or issuing a query", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/datasets?**", (route) => {
+    requests++;
+    return route.fulfill({ json: payload });
+  });
+  await page.goto("/pesquisa");
+  await expect(page.locator("form.search-form")).toHaveAttribute(
+    "autocomplete",
+    "off",
+  );
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  expect(requests).toBe(1);
+  await page.reload();
+  await expect(page.getByLabel("O que procura?")).toHaveValue("");
+  await expect(page.locator("#dataset-source")).toHaveValue("all");
+  await expect(
+    page.getByRole("heading", { name: "Uma pergunta é um bom começo." }),
+  ).toBeVisible();
+  await expect(page.locator(".dataset-card")).toHaveCount(0);
+  expect(requests).toBe(1);
+});
