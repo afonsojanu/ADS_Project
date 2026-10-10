@@ -1,6 +1,10 @@
 import { t, useLanguage, getLocale } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { type Prepared, preparationRequest } from "./Preparation";
+import {
+  type Prepared,
+  preparationRequest,
+  usePreparation,
+} from "./Preparation";
 type Field = {
   name: string;
   meaning: string;
@@ -19,7 +23,13 @@ type Content = {
   fields: Field[];
   labels: Record<string, string>;
 };
-type Version = { version: number; created_at: string; content: Content };
+type Version = {
+  version: number;
+  created_at: string;
+  content: Content & {
+    preparation_revisions?: { cleaning: number; split: number };
+  };
+};
 function editable(value: Content): Content {
   const {
     title,
@@ -52,6 +62,7 @@ export default function Annotation({
   disabled: boolean;
 }) {
   useLanguage();
+  const { reportAnnotation } = usePreparation();
   const columns = (
     current.provenance.cleaned_profile ?? current.provenance.profile
   ).columns;
@@ -96,6 +107,19 @@ export default function Annotation({
       .then((v) => {
         if (signal.signal.aborted) return;
         setVersions(v);
+        const compatible =
+          v[0]?.content.fields.map((f) => f.name).join("\0") ===
+          columns.map((c) => c.name).join("\0");
+        reportAnnotation({
+          id: current.id,
+          cleaningRevision: v[0]
+            ? (v[0].content.preparation_revisions?.cleaning ?? null)
+            : (current.provenance.cleaning_revision ?? 0),
+          splitRevision: v[0]?.content.preparation_revisions?.split ?? null,
+          version: compatible ? (v[0]?.version ?? 0) : 0,
+          task: compatible ? (v[0]?.content.task ?? null) : null,
+          target: compatible ? (v[0]?.content.target ?? null) : null,
+        });
         if (
           v[0] &&
           v[0].content.fields.map((f) => f.name).join("\0") ===
@@ -144,6 +168,15 @@ export default function Annotation({
       );
       if (!signal.signal.aborted) {
         setVersions([saved, ...versions]);
+        reportAnnotation({
+          id: current.id,
+          cleaningRevision:
+            saved.content.preparation_revisions?.cleaning ?? null,
+          splitRevision: saved.content.preparation_revisions?.split ?? null,
+          version: saved.version,
+          task: saved.content.task,
+          target: saved.content.target,
+        });
         setContent(editable(saved.content));
         setFeedback(saved.version);
       }
