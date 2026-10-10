@@ -81,3 +81,7 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#77 — Ficha de dataset](77-ficha-dataset.md)
 
 - [#78 — Resultados de pesquisa](78-cartoes-pesquisa.md)
+
+- [#79 — Comparação orientada às diferenças](79-comparacao-diferencas.md)
+
+- [#80 — Preparação guiada](80-preparacao-guiada.md)

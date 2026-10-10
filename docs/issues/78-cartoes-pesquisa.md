@@ -5,3 +5,7 @@ Os cartões destacam acesso e licença junto ao título, conservando conflitos e
 Branch: `issue/78-cartoes-pesquisa`.
 
 Sem alteração dos pedidos, filtros, ordenação, paginação ou histórico. Validação conjunta e capturas na visita de ferramentas.
+
+## Evidência de revisão
+
+[Visita guiada com capturas, verificações e limites](../visita-ferramentas.md). Capturas reproduzíveis em `frontend/scripts/capture-tools.mjs`; o CSV da preparação é identificado como sintético. A avaliação com um colega permanece pendente.

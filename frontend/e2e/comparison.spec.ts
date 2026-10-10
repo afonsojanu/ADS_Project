@@ -94,6 +94,22 @@ test("compares distinct sources, preserves missing values and opens the same sav
     table.getByRole("row", { name: /^Tamanho dos ficheiros/ }),
   ).toContainText("0 bytes");
   await comparison
+    .getByRole("checkbox", { name: "Mostrar apenas diferenças" })
+    .check();
+  await expect(
+    table.getByRole("row", { name: /^Formato declarado/ }),
+  ).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /^Licença/ })).toContainText(
+    "cc-by-4.0",
+  );
+  await expect(table.getByRole("row", { name: /Proveniência/ })).toBeVisible();
+  await comparison
+    .getByRole("checkbox", { name: "Mostrar apenas diferenças" })
+    .uncheck();
+  await expect(
+    table.getByRole("row", { name: /^Formato declarado/ }),
+  ).toBeVisible();
+  await comparison
     .getByRole("button", {
       name: /Abrir ficha guardada\s*:\s*Reservoir observations/,
     })
