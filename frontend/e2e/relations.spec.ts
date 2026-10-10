@@ -56,7 +56,17 @@ test("relations preserve direction and provenance while unsafe or unresolved tar
   const relations = page.getByRole("region", {
     name: "Relações científicas · Zenodo",
   });
-  await expect(relations).toContainText("Deriva de");
+  await expect(relations).toContainText(
+    "Este dataset deriva do recurso apresentado.",
+  );
+  await expect(
+    relations.getByText("Tipo declarado: isDerivedFrom"),
+  ).not.toBeVisible();
+  await relations
+    .locator("details")
+    .first()
+    .getByText("Detalhes da relação")
+    .click();
   await expect(relations).toContainText("Tipo declarado: isDerivedFrom");
   await expect(relations).toContainText("Fonte: Zenodo · 123");
   await expect(relations.getByRole("link")).toHaveAttribute(

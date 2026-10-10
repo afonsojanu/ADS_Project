@@ -36,3 +36,7 @@ As capturas usam respostas reais, sem simulação da rede. `docs/images/relacoes
 Referências: [ScholeXplorer V3](https://graph.openaire.eu/docs/apis/scholexplorer/v3/version/), [parâmetros](https://graph.openaire.eu/docs/apis/scholexplorer/v3/query_params/) e [esquema Scholix](https://graph.openaire.eu/docs/apis/scholexplorer/v3/response_schema/).
 
 A preparação continua limitada a CSV. Esta melhoria não cria um editor de relações próprias nem treina modelos; reforça a consulta de relações científicas reais pedida no enunciado.
+
+## Apresentação das relações
+
+Os recursos são apresentados em cartões agrupados pelo significado da relação. Uma frase explica a ligação; DOI, direção, fornecedor e códigos originais ficam em Detalhes da relação. As relações de entrada invertem a perspetiva do texto sem alterar a semântica original. Oito testes de relações passaram após a alteração, incluindo abertura dos detalhes.
