@@ -37,6 +37,9 @@ test("complete preparation through the interface retains originals and produces 
     section.getByRole("button", { name: "Importar e apresentar perfil" }),
   );
   const value = await (await imported).json();
+  const progress = section.getByLabel("Estado da preparação");
+  await expect(progress).toContainText("Original preservado");
+  await expect(progress).toContainText("Perfil disponível");
   const cleaning = section.locator("section[aria-labelledby='cleaning-title']");
   await activate(
     page,
@@ -50,6 +53,7 @@ test("complete preparation through the interface retains originals and produces 
     cleaning.getByRole("button", { name: "Confirmar limpeza" }),
   );
   await expect(cleaning).toContainText("Limpeza guardada:");
+  await expect(progress).toContainText("Limpeza guardada");
   const split = section.locator("section[aria-labelledby='split-title']");
   const target = split.getByLabel("Coluna alvo", { exact: true });
   await reach(page, target);

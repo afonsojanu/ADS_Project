@@ -1,0 +1,79 @@
+{
+  "captured_at": "2026-10-10T12:26:13.309Z",
+  "source": "Real OpenAIRE Graph snapshot and ScholeXplorer responses; no mocked network",
+  "result": {
+    "pid": "10.7910/dvn/xptmgf",
+    "items": [
+      {
+        "identifier": "10.2139/ssrn.4440111",
+        "scheme": "doi",
+        "resource_type": "publication",
+        "title": "In the Eye of the Storm: Hurricanes, Climate Migration, and Climate Attitudes",
+        "relation": "IsSupplementTo",
+        "subtype": "issupplementto",
+        "direction": "outgoing",
+        "source_identifier": "10.7910/dvn/xptmgf",
+        "target_identifier": "10.2139/ssrn.4440111",
+        "providers": [
+          "Datacite"
+        ],
+        "license_url": null
+      },
+      {
+        "identifier": "10.2139/ssrn.4440111",
+        "scheme": "doi",
+        "resource_type": "publication",
+        "title": "In the Eye of the Storm: Hurricanes, Climate Migration, and Climate Attitudes",
+        "relation": "IsRelatedTo",
+        "subtype": "cites",
+        "direction": "incoming",
+        "source_identifier": "10.2139/ssrn.4440111",
+        "target_identifier": "10.7910/dvn/xptmgf",
+        "providers": [
+          "OpenCitations"
+        ],
+        "license_url": null
+      }
+    ],
+    "directions": [
+      {
+        "direction": "outgoing",
+        "total": 1,
+        "returned": 1,
+        "error": null
+      },
+      {
+        "direction": "incoming",
+        "total": 1,
+        "returned": 1,
+        "error": null
+      }
+    ],
+    "complete": true,
+    "cached": false,
+    "warnings": [],
+    "attribution": "OpenAIRE ScholeXplorer · CC-BY"
+  },
+  "layouts": [
+    {
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "overflow": false
+    }
+  ]
+}

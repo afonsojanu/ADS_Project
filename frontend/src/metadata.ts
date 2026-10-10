@@ -18,6 +18,12 @@ export interface Source {
     relation: string | null;
     scheme: string | null;
     resource_type: string | null;
+    title?: string | null;
+    direction?: "incoming" | "outgoing";
+    source_identifier?: string;
+    target_identifier?: string;
+    providers?: string[];
+    subtype?: string | null;
   }[];
   distributions?: {
     name?: string | null;

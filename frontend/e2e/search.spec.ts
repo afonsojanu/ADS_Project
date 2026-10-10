@@ -315,3 +315,70 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   ).toHaveCount(0);
   expect(saves).toBe(1);
 });
+
+test("a ficha mostra o snapshot enquanto atualiza e mantém detalhes técnicos recolhidos", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({ json: payload }),
+  );
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/sources/zenodo/datasets/123", async (route) => {
+    await gate;
+    await route.fulfill({
+      json: { ...dataset.sources[0], authors: ["Updated team"] },
+    });
+  });
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: /Ver ficha/ }).click();
+  const detail = page.locator(".dataset-detail");
+  await expect(
+    detail.getByText(/Pode consultar os metadados disponíveis/),
+  ).toBeVisible();
+  await expect(
+    detail.getByRole("link", { name: /Abrir registo original/ }),
+  ).toBeVisible();
+  await expect(detail.locator(".dossier-identifiers")).not.toHaveAttribute(
+    "open",
+    "",
+  );
+  release();
+  await expect(detail.getByText("Updated team")).toBeVisible();
+  await expect(
+    detail.getByText(/Pode consultar os metadados disponíveis/),
+  ).toHaveCount(0);
+});
+
+test("reload starts a fresh search without restoring results or issuing a query", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/datasets?**", (route) => {
+    requests++;
+    return route.fulfill({ json: payload });
+  });
+  await page.goto("/pesquisa");
+  await expect(page.locator("form.search-form")).toHaveAttribute(
+    "autocomplete",
+    "off",
+  );
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  expect(requests).toBe(1);
+  await page.reload();
+  await expect(page.getByLabel("O que procura?")).toHaveValue("");
+  await expect(page.locator("#dataset-source")).toHaveValue("all");
+  await expect(
+    page.getByRole("heading", { name: "Uma pergunta é um bom começo." }),
+  ).toBeVisible();
+  await expect(page.locator(".dataset-card")).toHaveCount(0);
+  expect(requests).toBe(1);
+});
