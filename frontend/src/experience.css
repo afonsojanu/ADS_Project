@@ -2619,3 +2619,114 @@ html {
     grid-template-columns: 1fr;
   }
 }
+
+.dataset-grid .dataset-card {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  border-radius: 18px;
+  background: #fff;
+  gap: 0;
+}
+.dataset-grid .dataset-card h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.5;
+  min-height: 4.5em;
+  margin: 0 0 20px;
+  letter-spacing: -0.025em;
+}
+.dataset-grid .dataset-card .dataset-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  min-height: 5.1em;
+  margin: 18px 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.dataset-card .result-key-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.result-key-facts > div {
+  padding: 12px 14px;
+  background: #f4f7ef;
+  border-radius: 9px;
+  min-width: 0;
+}
+.dataset-card .result-key-facts dt {
+  margin: 0 0 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #607360;
+}
+.dataset-card .result-key-facts dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dataset-card .dataset-file-facts {
+  margin: 0 0 12px;
+  font-size: 12px;
+  min-height: 28px;
+  align-items: flex-start;
+}
+.dataset-card .dataset-file-facts svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.dataset-card .result-file-counts {
+  margin: 0 0 16px;
+}
+.dataset-card .result-file-counts dt {
+  font-size: 11px;
+  margin: 0 0 5px;
+}
+.dataset-card .result-file-counts dd {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  color: #617261;
+}
+.result-identifiers {
+  font-size: 11px;
+  padding: 11px 0;
+  border-top: 1px solid #e2e9dc;
+  margin-bottom: 12px;
+}
+.result-identifiers summary {
+  cursor: pointer;
+  color: #637461;
+}
+.dataset-card .result-identifiers dl {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+.dataset-grid .dataset-card .result-actions {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.dataset-grid .dataset-card .dataset-links {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e1e9db;
+  font-size: 11px;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .dataset-grid .dataset-card {
+    padding: 22px;
+  }
+  .dataset-grid .dataset-card h3 {
+    min-height: 0;
+  }
+}

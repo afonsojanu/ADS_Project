@@ -79,3 +79,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#74 — Relações científicas OpenAIRE](74-relacoes-openaire.md)
 
 - [#77 — Ficha de dataset](77-ficha-dataset.md)
+
+- [#78 — Resultados de pesquisa](78-cartoes-pesquisa.md)
