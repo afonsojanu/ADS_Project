@@ -1,6 +1,7 @@
 import { t, useLanguage, getLocale } from "./i18n";
 import { useRef, useState } from "react";
 import { type Dataset, type Source, plainText, sourceName } from "./metadata";
+import { valuesDiffer } from "./comparisonValues";
 import DatasetDetail from "./DatasetDetail";
 
 const missing = "Não disponibilizado";
@@ -68,16 +69,10 @@ export default function Comparison({ items }: { items: Dataset[] }) {
     .sort((a, b) => priority.indexOf(a.label) - priority.indexOf(b.label))
     .map((field) => ({
       ...field,
-      different:
-        new Set(
-          datasets.map((item) =>
-            JSON.stringify(
-              [
-                ...new Set(item.sources.map((source) => field.value(source))),
-              ].sort(),
-            ),
-          ),
-        ).size > 1,
+      different: valuesDiffer(
+        datasets.map((item) => item.sources),
+        field.value,
+      ),
     }));
   const differenceCount = rows.filter((row) => row.different).length;
   function toggle(id: string) {
