@@ -986,5 +986,12 @@
   "Consulte o que a fonte disponibiliza antes de preparar os dados.": "Explore what the source provides before preparing the data.",
   "Ver checksum do ficheiro": "View file checksum",
   "Identificadores e detalhes técnicos": "Identifiers and technical details",
-  "Identificadores do resultado": "Result identifiers"
+  "Identificadores do resultado": "Result identifiers",
+  "UMA ESCOLHA INFORMADA": "AN INFORMED CHOICE",
+  "{0} campos com valores diferentes": "{0} fields with different values",
+  "Diferenças nos metadados apresentados, não uma avaliação da qualidade dos dados.": "Differences in the displayed metadata, not an assessment of data quality.",
+  "Mostrar apenas diferenças": "Show differences only",
+  "Os valores apresentados coincidem. Campos desconhecidos continuam por confirmar.": "The displayed values match. Unknown fields still need confirmation.",
+  "Difere": "Different",
+  "Ler descrição completa": "Read full description"
 }

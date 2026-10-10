@@ -47,9 +47,39 @@ export default function Comparison({ items }: { items: Dataset[] }) {
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [opened, setOpened] = useState(false);
+  const [onlyDifferences, setOnlyDifferences] = useState(false);
   const [detail, setDetail] = useState<Dataset | null>(null);
   const current = selected.filter((id) => items.some((item) => item.id === id));
   const datasets = items.filter((item) => current.includes(item.id));
+  const priority = [
+    "Licença",
+    "Acesso declarado",
+    "Formato declarado",
+    "Ficheiros",
+    "Tamanho dos ficheiros",
+    "Temas",
+    "Autores",
+    "DOI",
+    "Versão",
+    "Título",
+    "Descrição",
+  ];
+  const rows = [...fields]
+    .sort((a, b) => priority.indexOf(a.label) - priority.indexOf(b.label))
+    .map((field) => ({
+      ...field,
+      different:
+        new Set(
+          datasets.map((item) =>
+            JSON.stringify(
+              [
+                ...new Set(item.sources.map((source) => field.value(source))),
+              ].sort(),
+            ),
+          ),
+        ).size > 1,
+    }));
+  const differenceCount = rows.filter((row) => row.different).length;
   function toggle(id: string) {
     setSelected(
       current.includes(id)
@@ -107,6 +137,36 @@ export default function Comparison({ items }: { items: Dataset[] }) {
               "Comparação dos metadados guardados. “Não disponibilizado” significa desconhecido; não significa “não aplicável”. Não são inferidos formatos, qualidade ou permissões a partir de nomes de ficheiros.",
             )}
           </p>
+          <div className="comparison-toolbar">
+            <div>
+              <span className="eyebrow">{t("UMA ESCOLHA INFORMADA")}</span>
+              <p>
+                <strong>
+                  {t("{0} campos com valores diferentes", differenceCount)}
+                </strong>
+                <span>
+                  {t(
+                    "Diferenças nos metadados apresentados, não uma avaliação da qualidade dos dados.",
+                  )}
+                </span>
+              </p>
+            </div>
+            <label className="comparison-difference-toggle">
+              <input
+                type="checkbox"
+                checked={onlyDifferences}
+                onChange={(event) => setOnlyDifferences(event.target.checked)}
+              />
+              {t("Mostrar apenas diferenças")}
+            </label>
+          </div>
+          {onlyDifferences && differenceCount === 0 && (
+            <p role="status">
+              {t(
+                "Os valores apresentados coincidem. Campos desconhecidos continuam por confirmar.",
+              )}
+            </p>
+          )}
           <div
             className="comparison-scroll"
             tabIndex={0}
@@ -115,7 +175,7 @@ export default function Comparison({ items }: { items: Dataset[] }) {
               "Tabela de comparação; desloque horizontalmente se necessário",
             )}
           >
-            <table>
+            <table style={{ minWidth: `${160 + datasets.length * 270}px` }}>
               <caption>
                 {t("Metadados dos ")}
                 {datasets.length}
@@ -164,26 +224,53 @@ export default function Comparison({ items }: { items: Dataset[] }) {
                     </td>
                   ))}
                 </tr>
-                {fields.map((field) => (
-                  <tr key={t(field.label)}>
-                    <th scope="row">{t(field.label)}</th>
-                    {datasets.map((item) => (
-                      <td key={item.id}>
-                        {item.sources.map((s) => (
-                          <div
-                            className="comparison-value"
-                            key={`${s.source}:${s.external_id}`}
-                          >
-                            <span className="eyebrow">
-                              {sourceName(s.source)}
-                            </span>
-                            <p>{field.value(s)}</p>
-                          </div>
-                        ))}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {rows
+                  .filter((field) => !onlyDifferences || field.different)
+                  .map((field) => (
+                    <tr
+                      key={field.label}
+                      className={
+                        field.different ? "comparison-different-row" : undefined
+                      }
+                    >
+                      <th scope="row">
+                        {t(field.label)}
+                        {field.different && (
+                          <span className="comparison-difference-badge">
+                            {t("Difere")}
+                          </span>
+                        )}
+                      </th>
+                      {datasets.map((item) => (
+                        <td key={item.id}>
+                          {item.sources.map((s) => (
+                            <div
+                              className="comparison-value"
+                              key={`${s.source}:${s.external_id}`}
+                            >
+                              <span className="eyebrow">
+                                {sourceName(s.source)}
+                              </span>
+                              {field.label === "Descrição" &&
+                              field.value(s).length > 240 ? (
+                                <div>
+                                  <p>{field.value(s).slice(0, 240)}…</p>
+                                  <details className="comparison-description">
+                                    <summary>
+                                      {t("Ler descrição completa")}
+                                    </summary>
+                                    <p>{field.value(s)}</p>
+                                  </details>
+                                </div>
+                              ) : (
+                                <p>{field.value(s)}</p>
+                              )}
+                            </div>
+                          ))}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
