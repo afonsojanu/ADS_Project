@@ -139,6 +139,7 @@ export default function Search() {
       )}
       <form
         className="search-form"
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           if (query.trim())
@@ -473,22 +474,26 @@ export default function Search() {
                     item.sources.find((s) => s.title)?.title ??
                     t("Título não disponibilizado")}
                 </h3>
-                <div className="result-actions">
-                  <button
-                    id={`view-${item.id}`}
-                    onClick={() => setSelected(item)}
-                  >
-                    {t("Ver ficha")}
-                    <ArrowRight size={17} aria-hidden="true" />
-                    <span className="sr-only">
-                      :{" "}
-                      {item.title ??
-                        item.sources.find((s) => s.title)?.title ??
-                        item.id}
-                    </span>
-                  </button>
-                  <SaveDataset dataset={item} />
-                </div>
+                <dl className="result-key-facts">
+                  <div>
+                    {" "}
+                    <dt>{t("Acesso")}</dt>
+                    <dd>
+                      {item.conflicts.includes("access")
+                        ? t("As fontes indicam condições diferentes")
+                        : (item.access ?? t("Não disponibilizado"))}
+                    </dd>
+                  </div>
+                  <div>
+                    {" "}
+                    <dt>{t("Licença")}</dt>
+                    <dd>
+                      {item.conflicts.includes("license")
+                        ? t("As fontes indicam licenças diferentes")
+                        : (item.license ?? t("Não disponibilizada"))}
+                    </dd>
+                  </div>
+                </dl>
                 <p className="dataset-description">
                   {plainText(
                     item.description ??
@@ -524,7 +529,8 @@ export default function Search() {
                     ].join(" · ") || t("Formato não disponibilizado")}
                   </span>
                 </div>
-                <dl>
+                <dl className="result-file-counts">
+                  {" "}
                   <dt>{t("Ficheiros por fonte")}</dt>
                   <dd>
                     {item.sources
@@ -546,24 +552,18 @@ export default function Search() {
                       })
                       .join("; ")}
                   </dd>
-                  <dt>{t("Identificador")}</dt>
-                  <dd>
-                    {item.doi ??
-                      item.sources.map((s) => s.external_id).join(" · ")}
-                  </dd>
-                  <dt>{t("Acesso")}</dt>
-                  <dd>
-                    {item.conflicts.includes("access")
-                      ? t("As fontes indicam condições diferentes")
-                      : (item.access ?? t("Não disponibilizado"))}
-                  </dd>
-                  <dt>{t("Licença")}</dt>
-                  <dd>
-                    {item.conflicts.includes("license")
-                      ? t("As fontes indicam licenças diferentes")
-                      : (item.license ?? t("Não disponibilizada"))}
-                  </dd>
                 </dl>
+                <details className="result-identifiers">
+                  <summary>{t("Identificadores do resultado")}</summary>
+                  <dl>
+                    {" "}
+                    <dt>{t("Identificador")}</dt>
+                    <dd>
+                      {item.doi ??
+                        item.sources.map((s) => s.external_id).join(" · ")}
+                    </dd>
+                  </dl>
+                </details>
                 {!!item.conflicts.length && (
                   <p className="metadata-note">
                     {t(
@@ -578,6 +578,22 @@ export default function Search() {
                     )}
                   </p>
                 )}
+                <div className="result-actions">
+                  <button
+                    id={`view-${item.id}`}
+                    onClick={() => setSelected(item)}
+                  >
+                    {t("Ver ficha")}
+                    <ArrowRight size={17} aria-hidden="true" />
+                    <span className="sr-only">
+                      :{" "}
+                      {item.title ??
+                        item.sources.find((s) => s.title)?.title ??
+                        item.id}
+                    </span>
+                  </button>
+                  <SaveDataset dataset={item} />
+                </div>
                 <div className="dataset-links">
                   {item.sources.map((ref) => {
                     const url = ref.landing_urls.map(safeLink).find(Boolean);

@@ -1,6 +1,11 @@
 import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { type Prepared, preparationRequest } from "./Preparation";
+import {
+  type Prepared,
+  preparationRequest,
+  usePreparation,
+  preparationSignature,
+} from "./Preparation";
 export default function Export({
   current,
   disabled,
@@ -9,6 +14,7 @@ export default function Export({
   disabled: boolean;
 }) {
   useLanguage();
+  const { reportExport } = usePreparation();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [feedback, setFeedback] = useState<number | null>(null);
@@ -62,6 +68,7 @@ export default function Export({
         response.headers.get("X-ADS-Validation-Warnings") ?? 0,
       );
       setFeedback(warnings);
+      reportExport(preparationSignature(current, versions[0].version));
     } catch (e) {
       if (!signal.signal.aborted)
         setError(

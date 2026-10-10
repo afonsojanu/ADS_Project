@@ -1,0 +1,131 @@
+{
+  "captured_at": "2026-10-10T14:12:43.007Z",
+  "search": "Real OpenAIRE/Zenodo API responses, no network mocks",
+  "sources": [
+    {
+      "source": "openaire",
+      "page": 1,
+      "total": 126136,
+      "total_relation": "eq",
+      "has_next": true,
+      "cached": false,
+      "fetched_at": 1791641560.213584,
+      "error": null,
+      "retry_after_seconds": null
+    },
+    {
+      "source": "zenodo",
+      "page": 1,
+      "total": 25957,
+      "total_relation": "eq",
+      "has_next": true,
+      "cached": false,
+      "fetched_at": 1791641559.9616053,
+      "error": null,
+      "retry_after_seconds": null
+    }
+  ],
+  "preparation": "Explicitly synthetic 30-row local demonstration CSV, no scientific claims",
+  "layouts": [
+    {
+      "flow": "pesquisa",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "pesquisa",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "pesquisa",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "pesquisa",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "pesquisa",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "flow": "ficha",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "ficha",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "ficha",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "ficha",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "ficha",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "flow": "comparacao",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "comparacao",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "comparacao",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "comparacao",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "comparacao",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "flow": "preparacao",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "preparacao",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "preparacao",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "preparacao",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "preparacao",
+      "width": 1440,
+      "overflow": false
+    }
+  ]
+}
