@@ -14,7 +14,7 @@ O objetivo é ligar descoberta de dados de ciência aberta a uma preparação do
 
 Pesquisar climate, mostrar as fontes, filtros e totais por fonte. Explicar que a mesma página pode conter identidades agregadas e que uma fonte indisponível não elimina os resultados da outra. Mostrar uma ficha com DOI, versão, licença e origem. Consultar o catálogo re3data.
 
-Criar uma coleção, guardar duas opções e comparar. Mostrar um campo desconhecido ou conflito sem o preencher artificialmente. No Zenodo 23077368, mostrar uma relação declarada e seguir a sua origem. Dizer que a integração OpenAIRE assinala falta de suporte para estas relações científicas.
+Criar uma coleção, guardar duas opções e comparar. Mostrar um campo desconhecido ou conflito sem o preencher artificialmente. No Zenodo 23077368, mostrar uma relação declarada e seguir a sua origem. Numa ficha OpenAIRE, carregar em Consultar relações no OpenAIRE. Mostrar a direção, fornecedor e totais; explicar que uma consulta parcial não representa o grafo completo.
 
 ## 3. Preparar o exemplo real — 4 minutos
 

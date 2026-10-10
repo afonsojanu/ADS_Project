@@ -112,7 +112,7 @@ test("absence and unsupported relations are distinct", async ({ page }) => {
   ).toContainText("Sem relações declaradas");
   await expect(
     page.getByRole("region", { name: "Relações científicas · OpenAIRE" }),
-  ).toContainText("não disponibiliza relações entre recursos");
+  ).toContainText("Os metadados guardados não incluem relações");
   await expect(
     page.getByRole("region", { name: "Relações científicas · OpenAIRE" }),
   ).toContainText("não demonstra que o dataset não tem relações");
@@ -160,4 +160,108 @@ test("invalid relation metadata is not reported as absence", async ({
     "Não é possível concluir se existem relações",
   );
   await expect(region).not.toContainText("Sem relações declaradas");
+});
+
+test("OpenAIRE consulta a pedido, conserva direção, resultados parciais e permite repetir em inglês", async ({
+  page,
+}) => {
+  await page.route("**/api/collections", (route) =>
+    route.fulfill({ json: [{ id: "study", name: "Study", item_count: 1 }] }),
+  );
+  await page.route("**/api/collections/study", (route) =>
+    route.fulfill({
+      json: {
+        id: "study",
+        name: "Study",
+        item_count: 1,
+        metadata_scope: "Guardado",
+        items: [
+          {
+            id: "water",
+            title: "Water observations",
+            sources: [
+              {
+                ...source,
+                source: "openaire",
+                external_id: "graph",
+                relations: [],
+                relations_supported: false,
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  let calls = 0;
+  await page.route("**/api/relations/openaire?**", (route) => {
+    calls++;
+    if (calls === 2)
+      return route.fulfill({ status: 503, json: { message: "Unavailable" } });
+    return route.fulfill({
+      json: {
+        items: [
+          {
+            identifier: "10.1234/paper",
+            scheme: "doi",
+            resource_type: "publication",
+            relation: "References",
+            direction: "incoming",
+            source_identifier: "10.1234/paper",
+            target_identifier: "10.1234/water",
+            title: "Original scientific title",
+            providers: ["DataCite"],
+          },
+        ],
+        complete: false,
+        cached: false,
+        attribution: "OpenAIRE ScholeXplorer · CC-BY",
+        warnings: [
+          "Apenas a primeira página de relações foi consultada; podem existir outras ligações ou registos inválidos.",
+        ],
+        directions: [
+          { direction: "incoming", total: 20, returned: 1, error: null },
+          { direction: "outgoing", total: 0, returned: 0, error: null },
+        ],
+      },
+    });
+  });
+  await page.goto("/colecoes");
+  await page
+    .locator("#colecoes")
+    .getByRole("button", { name: /Ver ficha guardada/ })
+    .click();
+  const region = page.getByRole("region", {
+    name: /(?:Relações científicas|Scientific relationships) · OpenAIRE/,
+  });
+  expect(calls).toBe(0);
+  await region
+    .getByRole("button", {
+      name: "Consultar relações no OpenAIRE",
+      exact: true,
+    })
+    .click();
+  await expect(region).toContainText("Direção: 10.1234/paper → 10.1234/water");
+  await expect(region).toContainText("Recurso de origem: 10.1234/paper");
+  await expect(region).toContainText("1 apresentadas de 20 indexadas");
+  await expect(region).toContainText("Consulta parcial");
+  await expect(region).toContainText("Fonte: OpenAIRE ScholeXplorer");
+  await expect(region).not.toContainText("Fonte: OpenAIRE · graph");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await expect(region).toContainText(
+    "Direction: 10.1234/paper → 10.1234/water",
+  );
+  await expect(region).toContainText("Original scientific title");
+  await region
+    .getByRole("button", { name: "Look up again in OpenAIRE" })
+    .click();
+  await expect(region.getByRole("alert")).toContainText(
+    "Could not retrieve relationships",
+  );
+  await expect(region).toContainText("Original scientific title");
+  await region
+    .getByRole("button", { name: "Look up again in OpenAIRE" })
+    .click();
+  await expect(region.getByRole("alert")).toHaveCount(0);
+  expect(calls).toBe(3);
 });

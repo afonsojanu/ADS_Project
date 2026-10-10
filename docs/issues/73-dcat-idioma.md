@@ -8,7 +8,7 @@ Branch: `issue/73-dcat-idioma`.
 
 Dois casos de regressão analisam o grafo RDF exportado com texto português e inglês, verificam o conteúdo, a ausência de idioma inventado e as três distribuições. O teste existente constrói o ZIP, valida Croissant e reproduz os CSV sem rede.
 
-Resultado: quatro testes aprovados; um teste de integração com PostgreSQL foi ignorado nesta execução por falta de base de teste configurada. Não foi contado como aprovado. O pacote completo continua a ser verificado no percurso de navegador após atualizar o Docker.
+Resultado: quatro testes aprovados; um teste de integração com PostgreSQL foi ignorado nesta execução por falta de base de teste configurada. Não foi contado como aprovado. O percurso completo de preparação e exportação passou em computador e telemóvel após atualizar o Docker.
 
 ## Consultar
 

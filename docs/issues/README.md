@@ -75,3 +75,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#71 — Interface em português e inglês](71-interface-bilingue.md)
 
 - [#73 — Idioma da anotação no DCAT](73-dcat-idioma.md)
+
+- [#74 — Relações científicas OpenAIRE](74-relacoes-openaire.md)
