@@ -73,3 +73,5 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#69 — Diagrama interativo de utilização e arquitetura](69-diagrama-interativo.md)
 
 - [#71 — Interface em português e inglês](71-interface-bilingue.md)
+
+- [#73 — Idioma da anotação no DCAT](73-dcat-idioma.md)
