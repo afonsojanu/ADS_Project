@@ -20,6 +20,7 @@ import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, {
   PreparationProvider,
   usePreparation,
+  preparationProgress,
 } from "./Preparation";
 
 const pages = [
@@ -80,9 +81,11 @@ const pages = [
 ];
 function PreparationSteps() {
   useLanguage();
-  const { current } = usePreparation();
+  const preparation = usePreparation();
+  const { current } = preparation;
+  const progress = preparationProgress(preparation);
   const { path } = useNavigation();
-  const [active, setActive] = useState("preparacao");
+  const [active, setActive] = useState("importacao");
   useEffect(() => {
     if (path !== "/preparacao") return;
     const update = () => {
@@ -96,7 +99,8 @@ function PreparationSteps() {
         ) || 115) +
         4;
       const sections = [
-        "preparacao",
+        "importacao",
+        "perfil-atual",
         "limpeza",
         "divisao",
         "anotacao",
@@ -108,7 +112,7 @@ function PreparationSteps() {
             const element = document.getElementById(id);
             return element && element.getBoundingClientRect().top <= offset;
           })
-          .at(-1) ?? "preparacao",
+          .at(-1) ?? "importacao",
       );
     };
     window.addEventListener("scroll", update, { passive: true });
@@ -121,44 +125,34 @@ function PreparationSteps() {
   }, [current, path]);
   return (
     <nav className="preparation-steps" aria-label={t("Etapas da preparação")}>
-      {[
-        ["preparacao", t("Inspecionar")],
-        ["limpeza", t("Limpar")],
-        ["divisao", t("Dividir")],
-        ["anotacao", t("Documentar")],
-        ["exportacao", t("Exportar")],
-      ].map(([id, text], index) => {
-        const available =
-          index === 0 ||
-          (current &&
-            (index >= 3 ||
-              (current.status !== "expired" &&
-                (index === 1 || current.provenance.cleaned_profile))));
-        return available ? (
+      {progress.steps.map((step, index) =>
+        step.available ? (
           <a
-            key={id}
-            href={`#${id}`}
-            aria-current={active === id ? "step" : undefined}
+            key={step.id}
+            href={`#${step.id}`}
+            aria-current={active === step.id ? "step" : undefined}
           >
             <span>{index + 1}</span>
-            {text}
+            <div>
+              <strong>{t(step.title)}</strong>
+              <small>{t(step.status)}</small>
+            </div>
           </a>
         ) : (
           <span
-            key={id}
+            key={step.id}
             className="preparation-step-disabled"
             aria-disabled="true"
-            title={
-              index === 2 && current
-                ? t("Confirme a limpeza para disponibilizar a divisão.")
-                : t("Importe um CSV para disponibilizar esta etapa.")
-            }
+            title={t(step.status)}
           >
             <span>{index + 1}</span>
-            {text}
+            <div>
+              <strong>{t(step.title)}</strong>
+              <small>{t(step.status)}</small>
+            </div>
           </span>
-        );
-      })}
+        ),
+      )}
     </nav>
   );
 }
