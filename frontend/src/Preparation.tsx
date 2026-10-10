@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  useCallback,
 } from "react";
 import Cleaning from "./Cleaning";
 import { useNavigation } from "./Navigation";
@@ -103,7 +104,19 @@ interface Limits {
   max_upload_bytes: number;
   temporary_retention_hours: number;
 }
+interface AnnotationStatus {
+  id: string;
+  cleaningRevision: number | null;
+  splitRevision: number | null;
+  version: number;
+  task: string | null;
+  target: string | null;
+}
 interface State {
+  annotation: AnnotationStatus | null;
+  exported: string | null;
+  reportAnnotation: (value: AnnotationStatus) => void;
+  reportExport: (signature: string) => void;
   limits: Limits;
   current: Prepared | null;
   values: Summary[];
@@ -116,6 +129,100 @@ interface State {
   remote: (separator: string) => Promise<void>;
   remove: () => Promise<void>;
   update: (value: Prepared) => void;
+}
+export function preparationSignature(current: Prepared, version: number) {
+  return `${current.id}:${current.provenance.cleaning_revision ?? 0}:${current.provenance.split_revision ?? 0}:${version}`;
+}
+export function preparationProgress(state: State) {
+  const current = state.current;
+  const alive = !!current && current.status !== "expired";
+  const cleaned = !!current?.provenance.cleaned_profile;
+  const split = !!current?.provenance.split_report;
+  const annotation =
+    current &&
+    state.annotation?.id === current.id &&
+    state.annotation.cleaningRevision ===
+      (current.provenance.cleaning_revision ?? 0)
+      ? state.annotation
+      : null;
+  const documented = !!annotation?.version;
+  const coherent =
+    documented &&
+    split &&
+    annotation?.splitRevision === (current?.provenance.split_revision ?? 0) &&
+    annotation?.task === current?.parameters.split?.task &&
+    annotation?.target === current?.parameters.split?.target;
+  const exported =
+    !!current &&
+    !!annotation &&
+    state.exported === preparationSignature(current, annotation.version);
+  const next = !alive
+    ? "importacao"
+    : !cleaned
+      ? "limpeza"
+      : !split
+        ? "divisao"
+        : !coherent
+          ? "anotacao"
+          : "exportacao";
+  return {
+    next,
+    annotation,
+    coherent,
+    exported,
+    steps: [
+      {
+        id: "importacao",
+        title: "Importar",
+        available: true,
+        status: current
+          ? current.status === "expired"
+            ? "Ficheiros expirados"
+            : "Original preservado"
+          : "Escolher CSV",
+      },
+      {
+        id: "perfil-atual",
+        title: "Inspecionar",
+        available: !!current,
+        status: current ? "Perfil disponível" : "Aguarda importação",
+      },
+      {
+        id: "limpeza",
+        title: "Limpar",
+        available: alive,
+        status: cleaned ? "Limpeza guardada" : "Por configurar",
+      },
+      {
+        id: "divisao",
+        title: "Dividir",
+        available: alive && cleaned,
+        status: split ? "Divisão guardada" : "Aguarda limpeza",
+      },
+      {
+        id: "anotacao",
+        title: "Documentar",
+        available: !!current,
+        status: documented
+          ? coherent || !split
+            ? "Anotação guardada"
+            : "Rever anotação"
+          : annotation
+            ? "Por documentar"
+            : "Por confirmar",
+      },
+      {
+        id: "exportacao",
+        title: "Exportar",
+        available: !!current,
+        status: exported
+          ? "Descarregado nesta visita"
+          : coherent && alive
+            ? "Pronto a validar"
+            : "Aguarda divisão e anotação",
+      },
+    ],
+  };
 }
 const Context = createContext<State | null>(null);
 export function usePreparation() {
@@ -155,6 +262,11 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [annotation, setAnnotation] = useState<AnnotationStatus | null>(null);
+  const [exported, setExported] = useState<string | null>(null);
+  const reportAnnotation = useCallback((value: AnnotationStatus) => {
+    if (active.current === value.id) setAnnotation(value);
+  }, []);
   const revision = useRef(0);
   const active = useRef<string | null>(null);
   const changing = useRef(false);
@@ -251,6 +363,10 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         current,
+        annotation,
+        exported,
+        reportAnnotation,
+        reportExport: setExported,
         limits,
         values,
         candidate,
@@ -380,6 +496,7 @@ export default function Preparation() {
     setConfirm(false);
   }, [state.candidate, state.current?.id]);
   const profile = state.current?.provenance.profile;
+  const progress = preparationProgress(state);
   return (
     <section
       className="workspace"
@@ -404,6 +521,66 @@ export default function Preparation() {
           " MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se aplicam transformações.",
         )}
       </p>
+      <div
+        className="preparation-overview"
+        aria-label={t("Estado da preparação")}
+      >
+        <div className="preparation-overview-heading">
+          <div>
+            <span className="eyebrow">{t("DO FICHEIRO AO TREINO")}</span>
+            <h3>{t("Um passo de cada vez.")}</h3>
+            <p>
+              {state.current
+                ? state.current.provenance.filename
+                : t(
+                    "Comece pelo original. Cada transformação fica documentada.",
+                  )}
+            </p>
+          </div>
+          <a href={`#${progress.next}`} className="preparation-next-action">
+            {t(progress.steps.find((step) => step.id === progress.next)!.title)}{" "}
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <ol className="preparation-status-grid">
+          {progress.steps.map((step, index) => (
+            <li
+              key={step.id}
+              className={step.id === progress.next ? "is-next" : undefined}
+            >
+              <span className="preparation-status-number">0{index + 1}</span>
+              <strong>{t(step.title)}</strong>
+              <span>{t(step.status)}</span>
+            </li>
+          ))}
+        </ol>
+        {state.current && (
+          <div className="preparation-saved-revisions">
+            <span>
+              {t(
+                "Revisão de limpeza: {0}",
+                state.current.provenance.cleaning_revision ?? 0,
+              )}
+            </span>
+            <span>
+              {t(
+                "Revisão de divisão: {0}",
+                state.current.provenance.split_revision ?? 0,
+              )}
+            </span>
+            <span>
+              {progress.annotation
+                ? t("Versão da anotação: {0}", progress.annotation.version)
+                : t("Anotação por confirmar")}
+            </span>
+          </div>
+        )}
+        <p className="preparation-overview-note">
+          {t(
+            "Este resumo refere-se às versões guardadas. As alterações por guardar não contam como concluídas.",
+          )}
+        </p>
+      </div>
       {!state.current && (
         <aside className="selection-banner">
           <div>
@@ -437,6 +614,7 @@ export default function Preparation() {
       )}
       <form
         className="search-form preparation-form"
+        id="importacao"
         onSubmit={(e) => {
           e.preventDefault();
           if (!rights) return;
@@ -590,17 +768,7 @@ export default function Preparation() {
                         )}
                 </p>
               </div>
-              <a
-                href={
-                  state.current.provenance.split_report
-                    ? "#anotacao"
-                    : state.current.provenance.cleaned_profile
-                      ? "#divisao"
-                      : "#limpeza"
-                }
-              >
-                {t("Próximo passo →")}
-              </a>
+              <a href={`#${progress.next}`}>{t("Próximo passo →")}</a>
             </aside>
           )}
           <div className="profile-metrics" aria-label={t("Resumo do perfil")}>
