@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { safeLink } from "./metadata";
 import { ArrowUpRight, LibraryBig, Globe2 } from "lucide-react";
@@ -19,6 +20,7 @@ interface RepositoryPage {
 }
 
 export default function Repositories() {
+  useLanguage();
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef<string | null>(null);
   const cachedList = useRef<{ search: typeof search; retry: number } | null>(
@@ -62,7 +64,7 @@ export default function Repositories() {
       .then(async (response) => {
         if (!response.ok)
           throw new Error(
-            "Não foi possível consultar o catálogo. Tente novamente.",
+            t("Não foi possível consultar o catálogo. Tente novamente."),
           );
         return response.json();
       })
@@ -77,9 +79,11 @@ export default function Repositories() {
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError("Não foi possível consultar o catálogo. Tente novamente.");
+          setError(
+            t("Não foi possível consultar o catálogo. Tente novamente."),
+          );
         else if (!disposed)
-          setError("A consulta demorou demasiado. Tente novamente.");
+          setError(t("A consulta demorou demasiado. Tente novamente."));
       })
       .finally(() => {
         clearTimeout(timer);
@@ -105,11 +109,12 @@ export default function Repositories() {
       id="repositorios"
       aria-labelledby="repositories-title"
     >
-      <p className="eyebrow">CATÁLOGO re3data</p>
-      <h2 id="repositories-title">Encontre um repositório.</h2>
+      <p className="eyebrow">{t("CATÁLOGO re3data")}</p>
+      <h2 id="repositories-title">{t("Encontre um repositório.")}</h2>
       <p>
-        Pesquisa por nome no índice completo do re3data. Este catálogo descreve
-        repositórios; a pesquisa de datasets usa OpenAIRE e Zenodo.
+        {t(
+          "Pesquisa por nome no índice completo do re3data. Este catálogo descreve repositórios; a pesquisa de datasets usa OpenAIRE e Zenodo.",
+        )}
       </p>
       <form
         className="search-form"
@@ -120,16 +125,16 @@ export default function Repositories() {
           setSearch({ q: query.trim(), page: 1 });
         }}
       >
-        <label htmlFor="repository-query">Nome do repositório</label>
+        <label htmlFor="repository-query">{t("Nome do repositório")}</label>
         <div>
           <input
             id="repository-query"
             value={query}
             maxLength={200}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Por exemplo, Zenodo"
+            placeholder={t("Por exemplo, Zenodo")}
           />
-          <button type="submit">Pesquisar repositórios</button>
+          <button type="submit">{t("Pesquisar repositórios")}</button>
         </div>
       </form>
       {!opened && (
@@ -139,55 +144,62 @@ export default function Repositories() {
             <span>re3data</span>
           </div>
           <div>
-            <p className="eyebrow">ONDE OS DADOS VIVEM</p>
-            <h3>Há mais do que um lugar para descobrir.</h3>
+            <p className="eyebrow">{t("ONDE OS DADOS VIVEM")}</p>
+            <h3>{t("Há mais do que um lugar para descobrir.")}</h3>
             <p>
-              Procure um repositório pelo nome ou consulte o catálogo sem
-              preencher o campo. Abra a ficha para conhecer as áreas e as
-              condições de acesso declaradas.
+              {t(
+                "Procure um repositório pelo nome ou consulte o catálogo sem preencher o campo. Abra a ficha para conhecer as áreas e as condições de acesso declaradas.",
+              )}
             </p>
             <p className="filter-note">
-              Os resultados identificam repositórios. Para encontrar datasets no
-              OpenAIRE e no Zenodo, use a pesquisa de datasets.
+              {t(
+                "Os resultados identificam repositórios. Para encontrar datasets no OpenAIRE e no Zenodo, use a pesquisa de datasets.",
+              )}
             </p>
             <a className="quiet-link" href="/pesquisa">
-              Pesquisar datasets <ArrowUpRight size={16} aria-hidden="true" />
+              {t("Pesquisar datasets ")}
+              <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           </div>
         </div>
       )}
       {loading && (
         <p className="action-feedback" role="status">
-          A consultar o catálogo…
+          {t("A consultar o catálogo…")}
         </p>
       )}
       {error && (
         <div className="action-error" role="alert">
-          <p>{error}</p>
+          <p>{t(error)}</p>
           <button onClick={() => setRetry((value) => value + 1)}>
-            Tentar novamente
+            {t("Tentar novamente")}
           </button>
-          {detailId && <button onClick={back}>Voltar aos repositórios</button>}
+          {detailId && (
+            <button onClick={back}>{t("Voltar aos repositórios")}</button>
+          )}
         </div>
       )}
       {!loading && !error && selected && (
         <article className="detail-card repository-detail">
-          <button onClick={back}>Voltar aos repositórios</button>
-          <p className="eyebrow">FICHA DO REPOSITÓRIO</p>
+          <button onClick={back}>{t("Voltar aos repositórios")}</button>
+          <p className="eyebrow">{t("FICHA DO REPOSITÓRIO")}</p>
           <h3 ref={detailHeading} tabIndex={-1}>
             {selected.name}
           </h3>
-          <p>{selected.description ?? "Descrição não disponibilizada."}</p>
+          <p>{selected.description ?? t("Descrição não disponibilizada.")}</p>
           <dl>
-            <dt>Áreas</dt>
-            <dd>{selected.subjects.join(" · ") || "Não disponibilizadas"}</dd>
-            <dt>Acesso aos dados declarado pelo repositório</dt>
-            <dd>{selected.access.join(" · ") || "Não disponibilizado"}</dd>
+            <dt>{t("Áreas")}</dt>
+            <dd>
+              {selected.subjects.join(" · ") || t("Não disponibilizadas")}
+            </dd>
+            <dt>{t("Acesso aos dados declarado pelo repositório")}</dt>
+            <dd>{selected.access.join(" · ") || t("Não disponibilizado")}</dd>
           </dl>
-          <p>As condições de cada dataset podem ser diferentes.</p>
+          <p>{t("As condições de cada dataset podem ser diferentes.")}</p>
           {safeLink(selected.url) && (
             <a href={safeLink(selected.url)} target="_blank" rel="noreferrer">
-              Visitar {selected.name}
+              {t("Visitar ")}
+              {selected.name}
             </a>
           )}
           <p>
@@ -196,7 +208,7 @@ export default function Repositories() {
               target="_blank"
               rel="noreferrer"
             >
-              Ficha no re3data
+              {t("Ficha no re3data")}
             </a>
           </p>
         </article>
@@ -204,16 +216,19 @@ export default function Repositories() {
       {!loading && !error && !detailId && result && (
         <>
           <p aria-live="polite">
-            {result.total} repositórios encontrados · página {search.page}
+            {result.total}
+            {t(" repositórios encontrados · página ")}
+            {search.page}
           </p>
           {!result.items.length && (
             <div className="empty-state">
               <LibraryBig size={30} aria-hidden="true" />
-              <h3>Experimente um nome mais abrangente.</h3>
-              <p>Nenhum repositório encontrado com este nome.</p>
+              <h3>{t("Experimente um nome mais abrangente.")}</h3>
+              <p>{t("Nenhum repositório encontrado com este nome.")}</p>
               <p>
-                Também pode pesquisar sem preencher o campo para percorrer o
-                catálogo.
+                {t(
+                  "Também pode pesquisar sem preencher o campo para percorrer o catálogo.",
+                )}
               </p>
             </div>
           )}
@@ -223,9 +238,9 @@ export default function Repositories() {
                 <span className="repository-card-icon" aria-hidden="true">
                   <LibraryBig size={23} />
                 </span>
-                <p className="eyebrow">REPOSITÓRIO · re3data</p>
+                <p className="eyebrow">{t("REPOSITÓRIO · re3data")}</p>
                 <h3>{item.name}</h3>
-                <p>{item.doi ?? "DOI não disponibilizado"}</p>
+                <p>{item.doi ?? t("DOI não disponibilizado")}</p>
                 <button
                   id={`repository-${item.id}`}
                   onClick={() => {
@@ -233,7 +248,8 @@ export default function Repositories() {
                     setDetailId(item.id);
                   }}
                 >
-                  Consultar {item.name}
+                  {t("Consultar ")}
+                  {item.name}
                 </button>
               </article>
             ))}
@@ -243,13 +259,13 @@ export default function Repositories() {
               disabled={search.page === 1}
               onClick={() => setSearch({ ...search, page: search.page - 1 })}
             >
-              Página anterior
+              {t("Página anterior")}
             </button>
             <button
               disabled={!result.has_next}
               onClick={() => setSearch({ ...search, page: search.page + 1 })}
             >
-              Página seguinte
+              {t("Página seguinte")}
             </button>
           </div>
         </>

@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -35,6 +36,7 @@ const nodes = [
 ];
 
 export default function DatasetMap() {
+  useLanguage();
   const [active, setActive] = useState("discover");
   const panel = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
@@ -64,9 +66,12 @@ export default function DatasetMap() {
     >
       <div className="map-heading">
         <span className="map-kicker">
-          <span /> UM UNIVERSO DE DADOS
+          <span />
+          {t(" UM UNIVERSO DE DADOS")}
         </span>
-        <span className="map-heading-detail">Um mundo de possibilidades.</span>
+        <span className="map-heading-detail">
+          {t("Um mundo de possibilidades.")}
+        </span>
       </div>
       <div className="map-stage">
         <Globe running={!paused && !reduced && visible} active={active} />
@@ -87,8 +92,8 @@ export default function DatasetMap() {
               <Icon size={21} strokeWidth={1.6} />
             </span>
             <span>
-              <strong>{title}</strong>
-              <small>{subtitle}</small>
+              <strong>{t(title)}</strong>
+              <small>{t(subtitle)}</small>
             </span>
             <ArrowUpRight className="map-node-arrow" size={14} />
           </a>
@@ -98,17 +103,17 @@ export default function DatasetMap() {
           <span>
             <strong>
               {active === "discover"
-                ? "Conheça a origem"
+                ? t("Conheça a origem")
                 : active === "compare"
-                  ? "Compare os contextos"
-                  : "Prepare o próximo passo"}
+                  ? t("Compare os contextos")
+                  : t("Prepare o próximo passo")}
             </strong>
             <small>
               {active === "discover"
-                ? "Metadados e proveniência"
+                ? t("Metadados e proveniência")
                 : active === "compare"
-                  ? "Coleções e relações"
-                  : "Limpeza, divisão e anotação"}
+                  ? t("Coleções e relações")
+                  : t("Limpeza, divisão e anotação")}
             </small>
           </span>
           <span className="map-mini-bars">
@@ -125,7 +130,8 @@ export default function DatasetMap() {
       </div>
       <div className="map-footer">
         <span>
-          <span className="map-footer-dot" /> Ilustração do ecossistema
+          <span className="map-footer-dot" />
+          {t(" Ilustração do ecossistema")}
         </span>
         <button
           type="button"
@@ -134,14 +140,14 @@ export default function DatasetMap() {
           disabled={reduced}
           aria-label={
             reduced
-              ? "Animações desativadas: preferência de movimento reduzido"
+              ? t("Animações desativadas: preferência de movimento reduzido")
               : paused
-                ? "Retomar animações do mapa"
-                : "Pausar animações do mapa"
+                ? t("Retomar animações do mapa")
+                : t("Pausar animações do mapa")
           }
         >
           {paused || reduced ? <Play size={13} /> : <Pause size={13} />}
-          {reduced ? "Sem movimento" : paused ? "Retomar" : "Pausar"}
+          {reduced ? t("Sem movimento") : paused ? t("Retomar") : t("Pausar")}
         </button>
       </div>
     </div>

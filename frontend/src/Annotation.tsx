@@ -1,5 +1,10 @@
+import { t, useLanguage, getLocale } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { type Prepared, preparationRequest } from "./Preparation";
+import {
+  type Prepared,
+  preparationRequest,
+  usePreparation,
+} from "./Preparation";
 type Field = {
   name: string;
   meaning: string;
@@ -18,7 +23,13 @@ type Content = {
   fields: Field[];
   labels: Record<string, string>;
 };
-type Version = { version: number; created_at: string; content: Content };
+type Version = {
+  version: number;
+  created_at: string;
+  content: Content & {
+    preparation_revisions?: { cleaning: number; split: number };
+  };
+};
 function editable(value: Content): Content {
   const {
     title,
@@ -50,6 +61,8 @@ export default function Annotation({
   current: Prepared;
   disabled: boolean;
 }) {
+  useLanguage();
+  const { reportAnnotation } = usePreparation();
   const columns = (
     current.provenance.cleaned_profile ?? current.provenance.profile
   ).columns;
@@ -80,7 +93,7 @@ export default function Annotation({
     [labels, setLabels] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
-    [feedback, setFeedback] = useState("");
+    [feedback, setFeedback] = useState<number | null>(null);
   const [classCode, setClassCode] = useState("");
   const controller = useRef<AbortController | null>(null),
     changing = useRef(false);
@@ -94,6 +107,19 @@ export default function Annotation({
       .then((v) => {
         if (signal.signal.aborted) return;
         setVersions(v);
+        const compatible =
+          v[0]?.content.fields.map((f) => f.name).join("\0") ===
+          columns.map((c) => c.name).join("\0");
+        reportAnnotation({
+          id: current.id,
+          cleaningRevision: v[0]
+            ? (v[0].content.preparation_revisions?.cleaning ?? null)
+            : (current.provenance.cleaning_revision ?? 0),
+          splitRevision: v[0]?.content.preparation_revisions?.split ?? null,
+          version: compatible ? (v[0]?.version ?? 0) : 0,
+          task: compatible ? (v[0]?.content.task ?? null) : null,
+          target: compatible ? (v[0]?.content.target ?? null) : null,
+        });
         if (
           v[0] &&
           v[0].content.fields.map((f) => f.name).join("\0") ===
@@ -116,14 +142,14 @@ export default function Annotation({
   }, [current.id]);
   function edit(key: keyof Content, value: string) {
     setContent((old) => ({ ...old, [key]: value }));
-    setFeedback("");
+    setFeedback(null);
   }
   async function save() {
     if (changing.current || disabled) return;
     changing.current = true;
     setBusy(true);
     setError("");
-    setFeedback("");
+    setFeedback(null);
     const signal = new AbortController();
     controller.current = signal;
     try {
@@ -142,12 +168,23 @@ export default function Annotation({
       );
       if (!signal.signal.aborted) {
         setVersions([saved, ...versions]);
+        reportAnnotation({
+          id: current.id,
+          cleaningRevision:
+            saved.content.preparation_revisions?.cleaning ?? null,
+          splitRevision: saved.content.preparation_revisions?.split ?? null,
+          version: saved.version,
+          task: saved.content.task,
+          target: saved.content.target,
+        });
         setContent(editable(saved.content));
-        setFeedback(`Anotação guardada: versão ${saved.version}.`);
+        setFeedback(saved.version);
       }
     } catch (e) {
       if (!signal.signal.aborted)
-        setError(e instanceof Error ? e.message : "Não foi possível guardar.");
+        setError(
+          e instanceof Error ? e.message : t("Não foi possível guardar."),
+        );
     } finally {
       changing.current = false;
       if (!signal.signal.aborted) setBusy(false);
@@ -160,29 +197,30 @@ export default function Annotation({
       className="cleaning"
       aria-labelledby="annotation-title"
     >
-      <h3 id="annotation-title">Documentar o dataset</h3>
+      <h3 id="annotation-title">{t("Documentar o dataset")}</h3>
       <p>
-        Este dicionário é introduzido por ti. Origem, licença e checksum da
-        fonte são conservados separadamente. Os tipos inferidos são uma sugestão
-        que deves confirmar.
+        {t(
+          "Este dicionário é introduzido por ti. Origem, licença e checksum da fonte são conservados separadamente. Os tipos inferidos são uma sugestão que deves confirmar.",
+        )}
       </p>
       <p>
-        A exportação atual exige uma divisão de classificação ou regressão. Uma
-        tarefa não supervisionada pode ser documentada neste dicionário.
+        {t(
+          "A exportação atual exige uma divisão de classificação ou regressão. Uma tarefa não supervisionada pode ser documentada neste dicionário.",
+        )}
       </p>
       <fieldset disabled={blocked}>
-        <legend>Finalidade e contexto</legend>
+        <legend>{t("Finalidade e contexto")}</legend>
         {(["title", "purpose", "author", "limitations", "biases"] as const).map(
           (key, i) => (
             <div key={key}>
               <label htmlFor={`annotation-field-${key}`}>
                 {
                   [
-                    "Título do dataset preparado",
-                    "Finalidade e uso previsto",
-                    "Autoria das anotações",
-                    "Limitações conhecidas",
-                    "Possíveis enviesamentos",
+                    t("Título do dataset preparado"),
+                    t("Finalidade e uso previsto"),
+                    t("Autoria das anotações"),
+                    t("Limitações conhecidas"),
+                    t("Possíveis enviesamentos"),
                   ][i]
                 }
               </label>
@@ -195,7 +233,7 @@ export default function Annotation({
             </div>
           ),
         )}
-        <label htmlFor="annotation-task">Tarefa documentada</label>
+        <label htmlFor="annotation-task">{t("Tarefa documentada")}</label>
         <select
           id="annotation-task"
           value={content.task}
@@ -221,13 +259,13 @@ export default function Annotation({
             });
           }}
         >
-          <option value="regression">Regressão</option>
-          <option value="classification">Classificação</option>
-          <option value="unsupervised">Não supervisionada</option>
+          <option value="regression">{t("Regressão")}</option>
+          <option value="classification">{t("Classificação")}</option>
+          <option value="unsupervised">{t("Não supervisionada")}</option>
         </select>
         {content.task !== "unsupervised" && (
           <>
-            <label htmlFor="annotation-target">Alvo documentado</label>
+            <label htmlFor="annotation-target">{t("Alvo documentado")}</label>
             <select
               id="annotation-target"
               value={content.target ?? ""}
@@ -255,14 +293,16 @@ export default function Annotation({
         )}
       </fieldset>
       <fieldset disabled={blocked}>
-        <legend>Dicionário das colunas</legend>
+        <legend>{t("Dicionário das colunas")}</legend>
         {content.fields.map((f, i) => (
           <div className="metadata-note" key={f.name}>
             <h4>{f.name}</h4>
             {(["meaning", "unit"] as const).map((key, j) => (
               <div key={key}>
                 <label htmlFor={`field-${i}-${key}`}>
-                  {["Significado", "Unidade (se aplicável)"][j]} de {f.name}
+                  {[t("Significado"), t("Unidade (se aplicável)")][j]}
+                  {t(" de ")}
+                  {f.name}
                 </label>
                 <input
                   id={`field-${i}-${key}`}
@@ -280,7 +320,8 @@ export default function Annotation({
               </div>
             ))}
             <label htmlFor={`field-${i}-type`}>
-              Tipo documentado de {f.name}
+              {t("Tipo documentado de ")}
+              {f.name}
             </label>
             <select
               id={`field-${i}-type`}
@@ -301,22 +342,25 @@ export default function Annotation({
                 "datetime",
                 "boolean",
                 "unknown",
-              ].map((t) => (
-                <option key={t} value={t}>
+              ].map((kind) => (
+                <option key={kind} value={kind}>
                   {
                     {
-                      text: "Texto",
-                      integer: "Inteiro",
-                      number: "Número",
-                      datetime: "Data e hora",
-                      boolean: "Verdadeiro/falso",
-                      unknown: "Desconhecido",
-                    }[t]
+                      text: t("Texto"),
+                      integer: t("Inteiro"),
+                      number: t("Número"),
+                      datetime: t("Data e hora"),
+                      boolean: t("Verdadeiro/falso"),
+                      unknown: t("Desconhecido"),
+                    }[kind]
                   }
                 </option>
               ))}
             </select>
-            <label htmlFor={`field-${i}-role`}>Papel de {f.name}</label>
+            <label htmlFor={`field-${i}-role`}>
+              {t("Papel de ")}
+              {f.name}
+            </label>
             <select
               id={`field-${i}-role`}
               value={f.role}
@@ -330,38 +374,42 @@ export default function Annotation({
                 })
               }
             >
-              {["feature", "target", "identifier", "group", "time"].map((t) => (
-                <option
-                  key={t}
-                  value={t}
-                  disabled={t === "target" && f.name !== content.target}
-                >
-                  {
+              {["feature", "target", "identifier", "group", "time"].map(
+                (kind) => (
+                  <option
+                    key={kind}
+                    value={kind}
+                    disabled={kind === "target" && f.name !== content.target}
+                  >
                     {
-                      feature: "Variável explicativa",
-                      target: "Alvo",
-                      identifier: "Identificador",
-                      group: "Grupo",
-                      time: "Tempo",
-                    }[t]
-                  }
-                </option>
-              ))}
+                      {
+                        feature: t("Variável explicativa"),
+                        target: t("Alvo"),
+                        identifier: t("Identificador"),
+                        group: t("Grupo"),
+                        time: t("Tempo"),
+                      }[kind]
+                    }
+                  </option>
+                ),
+              )}
             </select>
           </div>
         ))}
       </fieldset>
       {content.task === "classification" && (
         <fieldset disabled={blocked}>
-          <legend>Classes e significados</legend>
+          <legend>{t("Classes e significados")}</legend>
           <p>
-            Documenta cada valor observado no alvo. Usa os nomes publicados nos
-            dados, sem inventar classes.
+            {t(
+              "Documenta cada valor observado no alvo. Usa os nomes publicados nos dados, sem inventar classes.",
+            )}
           </p>
           {Object.entries(labels).map(([code, meaning], i) => (
             <div className="metadata-note" key={code}>
               <label htmlFor={`class-meaning-${i}`}>
-                Significado da classe {code}
+                {t("Significado da classe ")}
+                {code}
               </label>
               <input
                 id={`class-meaning-${i}`}
@@ -381,11 +429,14 @@ export default function Annotation({
                   )
                 }
               >
-                Retirar classe {code}
+                {t("Retirar classe ")}
+                {code}
               </button>
             </div>
           ))}
-          <label htmlFor="class-code">Valor da classe a acrescentar</label>
+          <label htmlFor="class-code">
+            {t("Valor da classe a acrescentar")}
+          </label>
           <input
             id="class-code"
             maxLength={256}
@@ -400,24 +451,31 @@ export default function Annotation({
               setClassCode("");
             }}
           >
-            Acrescentar classe
+            {t("Acrescentar classe")}
           </button>
         </fieldset>
       )}
       <button disabled={blocked} onClick={save}>
-        Guardar dicionário e contexto
+        {t("Guardar dicionário e contexto")}
       </button>
-      {busy && <p role="status">A carregar ou guardar as anotações…</p>}
-      {error && <p role="alert">{error}</p>}
-      {feedback && <p role="status">{feedback}</p>}
+      {busy && <p role="status">{t("A carregar ou guardar as anotações…")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {feedback !== null && (
+        <p role="status">{t("Anotação guardada: versão {0}.", feedback)}</p>
+      )}
       {versions.length > 0 && (
         <details>
-          <summary>Histórico de anotações ({versions.length} versões)</summary>
+          <summary>
+            {t("Histórico de anotações (")}
+            {versions.length}
+            {t(" versões)")}
+          </summary>
           {versions.map((v) => (
             <details key={v.version}>
               <summary>
-                Versão {v.version} ·{" "}
-                {new Date(v.created_at).toLocaleString("pt-PT")}
+                {t("Versão ")}
+                {v.version} ·{" "}
+                {new Date(v.created_at).toLocaleString(getLocale())}
               </summary>
               <pre>{JSON.stringify(v.content, null, 2)}</pre>
             </details>

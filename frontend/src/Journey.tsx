@@ -1,28 +1,30 @@
+import { t, useLanguage } from "./i18n";
 import { ArrowRight, Search, Layers3, SlidersHorizontal } from "lucide-react";
 
 export default function Journey({ current }: { current: number }) {
+  useLanguage();
   const steps = [
     {
       href: "/pesquisa",
-      title: "Descobrir",
-      text: "Pesquise e consulte a origem.",
+      title: t("Descobrir"),
+      text: t("Pesquise e consulte a origem."),
       icon: Search,
     },
     {
       href: "/colecoes",
-      title: "Escolher",
-      text: "Guarde e compare metadados.",
+      title: t("Escolher"),
+      text: t("Guarde e compare metadados."),
       icon: Layers3,
     },
     {
       href: "/preparacao",
-      title: "Preparar",
-      text: "Trate um CSV e documente.",
+      title: t("Preparar"),
+      text: t("Trate um CSV e documente."),
       icon: SlidersHorizontal,
     },
   ];
   return (
-    <nav className="journey" aria-label="Percurso dos datasets">
+    <nav className="journey" aria-label={t("Percurso dos datasets")}>
       {steps.map(({ href, title, text, icon: Icon }, index) => (
         <a
           key={href}

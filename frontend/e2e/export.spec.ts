@@ -59,10 +59,41 @@ test("validates and downloads a prepared private bundle", async ({ page }) => {
   expect(data.subarray(0, 2).toString()).toBe("PK");
   expect(download.suggestedFilename()).toBe("ADS_dataset_preparado.zip");
   await expect(section).toContainText("Pacote validado e descarregado.");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await expect(section).toContainText("Package validated and downloaded.");
+  await page.getByRole("button", { name: "Português", exact: true }).click();
+  await expect(section).toContainText("Pacote validado e descarregado.");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Descarregado nesta visita",
+  );
+  const revised = await page.request.post(path + "/split", {
+    headers,
+    data: {
+      target: "y",
+      expected_cleaning_revision: 1,
+      expected_split_revision: 1,
+    },
+  });
+  expect(revised.ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Rever anotação",
+  );
+  await expect(page.locator(".preparation-overview")).not.toContainText(
+    "Pronto a validar",
+  );
+  await page.request.put(path + "/annotations", {
+    headers,
+    data: { expected_version: 1, content: annotation },
+  });
+  await page.reload();
+  await expect(page.locator(".preparation-overview")).toContainText(
+    "Pronto a validar",
+  );
   await page.request.delete(path, { headers });
 });

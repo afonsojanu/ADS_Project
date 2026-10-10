@@ -8,6 +8,8 @@ Projeto da cadeira de Arquitetura e Desenho de Software.
 
 Abrir a aplicação em [127.0.0.1:5180](http://127.0.0.1:5180). O [guião](docs/apresentacao.md) cobre os pontos do enunciado e inclui alternativa com CSV local. [Manual de utilização](docs/manual.md), [operação e backup](docs/operacao-local.md), [relatório](docs/relatorio.md) e [rastreabilidade](docs/rastreabilidade.md).
 
+A página [Diagrama](http://127.0.0.1:5180/diagrama) explica o percurso e a arquitetura em duas vistas, com apresentação guiada e exportação SVG. [Visita guiada com capturas](docs/issues/69-diagrama-interativo.md).
+
 A documentação interativa da API fica em [/api/docs](http://127.0.0.1:5180/api/docs) e o contrato JSON em [/api/openapi.json](http://127.0.0.1:5180/api/openapi.json), na mesma instalação Docker.
 
 ## Planeamento
@@ -63,7 +65,7 @@ Com a aplicação em execução, `npx playwright install chromium` e `npm run te
 
 ## Estado atual
 
-Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com filtros globais, resultados parciais, paginação e proveniência, ficha interna com distribuições e catálogo pesquisável de repositórios re3data. Coleções persistentes permitem selecionar e conservar metadados durante 30 dias na sessão do navegador. A comparação lado a lado conserva os valores por fonte. As fichas apresentam relações declaradas pelo Zenodo e identificam a falta de suporte nesta integração OpenAIRE. É possível importar CSVs locais ou públicos do Zenodo e consultar o perfil, conservando o original. A limpeza permite selecionar colunas, remover duplicados e tratar vazios com pré-visualização, confirmação e original preservado. A divisão permite métodos aleatório, estratificado, por grupos e cronológico com ajuste das transformações apenas no treino. O dicionário é editável e versionado. A exportação produz ZIP com Croissant validado, mapeamento DCAT e reprodução sem dependências externas.
+Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com filtros globais, resultados parciais, paginação e proveniência, ficha interna com distribuições e catálogo pesquisável de repositórios re3data. Coleções persistentes permitem selecionar e conservar metadados durante 30 dias na sessão do navegador. A comparação lado a lado conserva os valores por fonte. As fichas apresentam relações declaradas pelo Zenodo e permitem consultar, a pedido, ligações de entrada e saída no OpenAIRE ScholeXplorer, com totais e indicação de resultados parciais. É possível importar CSVs locais ou públicos do Zenodo e consultar o perfil, conservando o original. A limpeza permite selecionar colunas, remover duplicados e tratar vazios com pré-visualização, confirmação e original preservado. A divisão permite métodos aleatório, estratificado, por grupos e cronológico com ajuste das transformações apenas no treino. O dicionário é editável e versionado. A exportação produz ZIP com Croissant validado, mapeamento DCAT e reprodução sem dependências externas.
 
 Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets` e `/api/sources/zenodo/datasets`. Usar `q`, `page` e `page_size` na pesquisa; acrescentar o identificador da fonte para a ficha. São consultas reais, sujeitas a timeout e quotas externas. Ver os registos das [issues #11](docs/issues/11-conector-openaire.md) e [#12](docs/issues/12-conector-zenodo.md).
 
@@ -113,3 +115,5 @@ Regressão local: 102 testes API/persistência, cinco testes unitários da inter
 - [Segurança](docs/visita-seguranca.md)
 - [Usabilidade](docs/visita-usabilidade.md)
 - [Instalação limpa](docs/visita-instalacao.md)
+
+A interface permite escolher Português ou English no cabeçalho e conserva a preferência no navegador. Os metadados científicos e textos introduzidos mantêm a língua original. [Visita guiada](docs/issues/71-interface-bilingue.md).

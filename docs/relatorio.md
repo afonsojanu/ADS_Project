@@ -12,7 +12,7 @@ O âmbito resulta do enunciado fornecido: usar EOSC/OpenAIRE e repositórios de 
 
 A pesquisa federada consulta OpenAIRE Graph e Zenodo. re3data apresenta um catálogo pesquisável de repositórios. Cada resultado conserva a origem e distingue campos ausentes de conflitos. Filtros são enviados antes da paginação; licença específica e formato estão limitados ao Zenodo nesta integração.
 
-Coleções guardam snapshots na sessão do navegador. A comparação apresenta dois a quatro datasets com valores por fonte. Relações conservam tipo, direção e identificador declarados; não são inventadas a partir de títulos. As relações científicas estão disponíveis no Zenodo; a integração OpenAIRE assinala a falta desse suporte.
+Coleções guardam snapshots na sessão do navegador. A comparação apresenta dois a quatro datasets com valores por fonte. Relações conservam tipo, direção e identificador declarados; não são inventadas a partir de títulos. As relações científicas declaradas pelo Zenodo são complementadas por uma consulta a pedido ao OpenAIRE ScholeXplorer, com direção, fornecedores, cache e indicação de resultados parciais.
 
 O utilizador importa CSV local ou público do Zenodo, confirma as condições, inspeciona o perfil e escolhe uma limpeza. A pré-visualização não altera o original. Após confirmação, divide para treino/validação/teste e documenta o dicionário. A exportação liga partições, relatórios, licença/proveniência e descrições normalizadas.
 

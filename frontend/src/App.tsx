@@ -1,3 +1,4 @@
+import { t, useLanguage, LanguageSelector } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -12,12 +13,14 @@ import Home, { About } from "./Home";
 import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
+import Diagram from "./Diagram";
 import Journey from "./Journey";
 import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, {
   PreparationProvider,
   usePreparation,
+  preparationProgress,
 } from "./Preparation";
 
 const pages = [
@@ -66,11 +69,23 @@ const pages = [
     number: "05",
     component: About,
   },
+  {
+    path: "/diagrama",
+    label: "Diagrama",
+    title: "Veja como tudo se liga.",
+    description:
+      "Do percurso de utilização à arquitetura: explore as etapas, conheça as responsabilidades e conte a história da aplicação.",
+    number: "06",
+    component: Diagram,
+  },
 ];
 function PreparationSteps() {
-  const { current } = usePreparation();
+  useLanguage();
+  const preparation = usePreparation();
+  const { current } = preparation;
+  const progress = preparationProgress(preparation);
   const { path } = useNavigation();
-  const [active, setActive] = useState("preparacao");
+  const [active, setActive] = useState("importacao");
   useEffect(() => {
     if (path !== "/preparacao") return;
     const update = () => {
@@ -84,7 +99,8 @@ function PreparationSteps() {
         ) || 115) +
         4;
       const sections = [
-        "preparacao",
+        "importacao",
+        "perfil-atual",
         "limpeza",
         "divisao",
         "anotacao",
@@ -96,7 +112,7 @@ function PreparationSteps() {
             const element = document.getElementById(id);
             return element && element.getBoundingClientRect().top <= offset;
           })
-          .at(-1) ?? "preparacao",
+          .at(-1) ?? "importacao",
       );
     };
     window.addEventListener("scroll", update, { passive: true });
@@ -108,49 +124,40 @@ function PreparationSteps() {
     };
   }, [current, path]);
   return (
-    <nav className="preparation-steps" aria-label="Etapas da preparação">
-      {[
-        ["preparacao", "Inspecionar"],
-        ["limpeza", "Limpar"],
-        ["divisao", "Dividir"],
-        ["anotacao", "Documentar"],
-        ["exportacao", "Exportar"],
-      ].map(([id, text], index) => {
-        const available =
-          index === 0 ||
-          (current &&
-            (index >= 3 ||
-              (current.status !== "expired" &&
-                (index === 1 || current.provenance.cleaned_profile))));
-        return available ? (
+    <nav className="preparation-steps" aria-label={t("Etapas da preparação")}>
+      {progress.steps.map((step, index) =>
+        step.available ? (
           <a
-            key={id}
-            href={`#${id}`}
-            aria-current={active === id ? "step" : undefined}
+            key={step.id}
+            href={`#${step.id}`}
+            aria-current={active === step.id ? "step" : undefined}
           >
             <span>{index + 1}</span>
-            {text}
+            <div>
+              <strong>{t(step.title)}</strong>
+              <small>{t(step.status)}</small>
+            </div>
           </a>
         ) : (
           <span
-            key={id}
+            key={step.id}
             className="preparation-step-disabled"
             aria-disabled="true"
-            title={
-              index === 2 && current
-                ? "Confirme a limpeza para disponibilizar a divisão."
-                : "Importe um CSV para disponibilizar esta etapa."
-            }
+            title={t(step.status)}
           >
             <span>{index + 1}</span>
-            {text}
+            <div>
+              <strong>{t(step.title)}</strong>
+              <small>{t(step.status)}</small>
+            </div>
           </span>
-        );
-      })}
+        ),
+      )}
     </nav>
   );
 }
 function Application() {
+  const language = useLanguage();
   const { path, visited } = useNavigation();
   const [menu, setMenu] = useState(false);
   const header = useRef<HTMLDivElement>(null);
@@ -181,8 +188,8 @@ function Application() {
   );
   useEffect(() => {
     setMenu(false);
-    document.title = `${pages.find((page) => page.path === path)?.label ?? (path === "/" ? "Ciência aberta, novas possibilidades" : "Página não encontrada")} · ADS Project`;
-  }, [path]);
+    document.title = `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Ciência aberta, novas possibilidades") : t("Página não encontrada")))} · ADS Project`;
+  }, [path, language]);
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
@@ -202,10 +209,10 @@ function Application() {
     <PreparationProvider>
       <CollectionsProvider>
         <a className="skip-link" href="#conteudo">
-          Saltar para o conteúdo
+          {t("Saltar para o conteúdo")}
         </a>
         <div
-          className="header-shell"
+          className={`header-shell ${path === "/diagrama" ? "diagram-page-header" : ""}`}
           ref={header}
           onKeyDown={(event) => {
             if (event.key === "Escape" && menu) {
@@ -217,7 +224,7 @@ function Application() {
           }}
         >
           <header className="header">
-            <a className="brand" href="/" aria-label="ADS Project, início">
+            <a className="brand" href="/" aria-label={t("ADS Project, início")}>
               <span className="brand-icon">
                 <Layers3 size={21} />
               </span>{" "}
@@ -228,7 +235,7 @@ function Application() {
               className="menu-toggle"
               aria-expanded={menu}
               aria-controls="main-navigation"
-              aria-label={menu ? "Fechar navegação" : "Abrir navegação"}
+              aria-label={menu ? t("Fechar navegação") : t("Abrir navegação")}
               onClick={() => setMenu(!menu)}
             >
               {menu ? <X size={22} /> : <Menu size={22} />}
@@ -236,7 +243,7 @@ function Application() {
             <nav
               id="main-navigation"
               className={menu ? "is-open" : ""}
-              aria-label="Navegação principal"
+              aria-label={t("Navegação principal")}
               onClick={() => setMenu(false)}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
@@ -248,7 +255,7 @@ function Application() {
               }}
             >
               <a href="/" aria-current={path === "/" ? "page" : undefined}>
-                Início
+                {t("Início")}
               </a>
               {pages.map((page) => (
                 <a
@@ -256,17 +263,18 @@ function Application() {
                   href={page.path}
                   aria-current={path === page.path ? "page" : undefined}
                 >
-                  {page.label}
+                  {t(page.label)}
                 </a>
               ))}
             </nav>
+            <LanguageSelector />
             <span className={`service-status ${status}`} role="status">
               <span />
               {status === "online"
-                ? "Serviço disponível"
+                ? t("Serviço disponível")
                 : status === "offline"
-                  ? "Serviço indisponível"
-                  : "A verificar serviço"}
+                  ? t("Serviço indisponível")
+                  : t("A verificar serviço")}
             </span>
           </header>
         </div>
@@ -298,17 +306,17 @@ function Application() {
                 >
                   <div className="page-intro">
                     <div className="breadcrumbs">
-                      <a href="/">Início</a>
+                      <a href="/">{t("Início")}</a>
                       <ChevronRight size={13} />
-                      <span>{label}</span>
+                      <span>{t(label)}</span>
                     </div>
                     <div className="page-intro-copy">
                       <div>
                         <p className="eyebrow">
-                          {number} / {label.toUpperCase()}
+                          {number} / {t(label).toUpperCase()}
                         </p>
-                        <h1 tabIndex={-1}>{title}</h1>
-                        <p>{description}</p>
+                        <h1 tabIndex={-1}>{t(title)}</h1>
+                        <p>{t(description)}</p>
                       </div>
                       {pagePath === "/sobre" ? (
                         <span className="page-watermark" aria-hidden="true">
@@ -334,7 +342,8 @@ function Application() {
                   <Component />
                   {pagePath === "/colecoes" && (
                     <a className="quiet-link return-search" href="/pesquisa">
-                      Continuar a pesquisa <ArrowRight size={16} />
+                      {t("Continuar a pesquisa ")}
+                      <ArrowRight size={16} />
                     </a>
                   )}
                 </div>
@@ -342,11 +351,12 @@ function Application() {
           )}
           {!routes.includes(path as (typeof routes)[number]) && (
             <section className="not-found page-intro">
-              <p className="eyebrow">404 / NOVO CAMINHO</p>
-              <h1 tabIndex={-1}>Esta página não foi encontrada.</h1>
-              <p>Escolha uma área na navegação ou volte ao início.</p>
+              <p className="eyebrow">{t("404 / NOVO CAMINHO")}</p>
+              <h1 tabIndex={-1}>{t("Esta página não foi encontrada.")}</h1>
+              <p>{t("Escolha uma área na navegação ou volte ao início.")}</p>
               <a className="primary-button" href="/">
-                Voltar ao início <ArrowRight size={18} />
+                {t("Voltar ao início ")}
+                <ArrowRight size={18} />
               </a>
             </section>
           )}
@@ -355,13 +365,14 @@ function Application() {
           <a className="footer-brand" href="/">
             ADS / project
           </a>
-          <p>Arquitetura e Desenho de Software · Ciência aberta</p>
+          <p>{t("Arquitetura e Desenho de Software · Ciência aberta")}</p>
           <a
             href="https://github.com/afonsojanu/ADS_Project"
             target="_blank"
             rel="noreferrer"
           >
-            Repositório do projeto <ArrowUpRight size={14} />
+            {t("Repositório do projeto ")}
+            <ArrowUpRight size={14} />
           </a>
         </footer>
       </CollectionsProvider>
@@ -369,6 +380,7 @@ function Application() {
   );
 }
 export default function App() {
+  useLanguage();
   return (
     <NavigationProvider>
       <Application />

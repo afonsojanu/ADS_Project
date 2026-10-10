@@ -16,6 +16,7 @@ export const routes = [
   "/preparacao",
   "/repositorios",
   "/sobre",
+  "/diagrama",
 ] as const;
 export type Route = (typeof routes)[number];
 const legacy: Record<string, Route> = {
