@@ -11,9 +11,7 @@ try {
     checks = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("http://127.0.0.1:5180/");
-  await page
-    .getByRole("combobox", { name: "Idioma da interface" })
-    .selectOption("en");
+  await page.getByRole("button", { name: "English", exact: true }).click();
   const copy = {};
   for (const route of [
     "/",
@@ -42,7 +40,9 @@ try {
   for (const width of [320, 393, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     for (const language of ["pt", "en"]) {
-      await page.locator(".language-selector select").selectOption(language);
+      await page
+        .locator(`.language-selector button[data-language="${language}"]`)
+        .click();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
       );

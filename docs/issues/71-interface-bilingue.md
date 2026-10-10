@@ -1,6 +1,6 @@
 # Issue 71 — Português e inglês
 
-O cabeçalho permite escolher **Português** ou **English** em qualquer página. A interface muda imediatamente e a preferência fica guardada neste navegador, incluindo depois de atualizar ou voltar a abrir a aplicação. A primeira visita usa português.
+O cabeçalho apresenta duas bandeiras lado a lado: **🇵🇹 Português** e **🇬🇧 English**. Basta carregar na bandeira pretendida; um contorno destaca a escolha ativa. Os botões têm nomes acessíveis e indicam o estado selecionado aos leitores de ecrã. A interface muda imediatamente e a preferência fica guardada neste navegador, incluindo depois de atualizar ou voltar a abrir a aplicação. A primeira visita usa português.
 
 Branch: `issue/71-interface-bilingue`.
 

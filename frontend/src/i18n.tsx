@@ -72,20 +72,29 @@ export function t<T>(value: T, ...parameters: unknown[]): T {
 export function LanguageSelector() {
   const current = useLanguage();
   return (
-    <label className="language-selector">
-      <span className="sr-only">{t("Idioma da interface")}</span>
-      <select
-        aria-label={t("Idioma da interface")}
-        value={current}
-        onChange={(event) => setLanguage(event.target.value as Language)}
-      >
-        <option value="pt" lang="pt-PT">
-          Português
-        </option>
-        <option value="en" lang="en">
-          English
-        </option>
-      </select>
-    </label>
+    <div
+      className="language-selector"
+      role="group"
+      aria-label={t("Idioma da interface")}
+    >
+      {(
+        [
+          ["pt", "🇵🇹", "Português"],
+          ["en", "🇬🇧", "English"],
+        ] as const
+      ).map(([code, flag, label]) => (
+        <button
+          key={code}
+          type="button"
+          data-language={code}
+          aria-label={label}
+          title={label}
+          aria-pressed={current === code}
+          onClick={() => setLanguage(code)}
+        >
+          <span aria-hidden="true">{flag}</span>
+        </button>
+      ))}
+    </div>
   );
 }

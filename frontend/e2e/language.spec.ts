@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 async function language(page: Page, next: "pt" | "en") {
-  await page.locator(".language-selector select").selectOption(next);
+  await page
+    .locator(`.language-selector button[data-language="${next}"]`)
+    .click();
 }
 async function navigate(page: Page, path: string) {
   const menu = page.locator(".menu-toggle");
@@ -20,8 +22,8 @@ test("idioma persiste em todas as páginas, atualiza acessibilidade e o SVG", as
   );
   await page.reload();
   await expect(
-    page.getByRole("combobox", { name: "Interface language" }),
-  ).toHaveValue("en");
+    page.getByRole("button", { name: "English", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   for (const [path, title] of [
     ["/pesquisa", "Your next discovery."],
     ["/colecoes", "Give your choices context."],
