@@ -1,49 +1,136 @@
-# ADS_Project
+# ADS Project
 
-Aplicação para descobrir datasets de ciência aberta, comparar os seus metadados e preparar dados para treino de modelos de inteligência artificial.
+Aplicação para descobrir datasets em repositórios de ciência aberta, comparar os seus metadados e preparar dados para treino de modelos de inteligência artificial. Desenvolvida para a cadeira de **Arquitetura e Desenho de Software**.
 
-Projeto da cadeira de Arquitetura e Desenho de Software.
+A descoberta usa as APIs do OpenAIRE Graph e do Zenodo. O catálogo de repositórios usa o re3data, e as relações científicas podem ser consultadas através do OpenAIRE ScholeXplorer. A aplicação prepara dados; não treina modelos.
 
-## Demonstração
+[Manual de utilização](docs/manual.md) · [Arquitetura](docs/arquitetura/visao.md) · [Guião de apresentação](docs/apresentacao.md) · [Issues](https://github.com/afonsojanu/ADS_Project/issues) · [Kanban](https://github.com/users/afonsojanu/projects/1)
 
-Abrir a aplicação em [127.0.0.1:5180](http://127.0.0.1:5180). O [guião](docs/apresentacao.md) cobre os pontos do enunciado e inclui alternativa com CSV local. [Manual de utilização](docs/manual.md), [operação e backup](docs/operacao-local.md), [relatório](docs/relatorio.md) e [rastreabilidade](docs/rastreabilidade.md).
+![Resultados de pesquisa com licença, acesso, proveniência e ações de seleção.](docs/images/ferramentas77-80/01-pesquisa.png)
 
-A página [Diagrama](http://127.0.0.1:5180/diagrama) explica o percurso e a arquitetura em duas vistas, com apresentação guiada e exportação SVG. [Visita guiada com capturas](docs/issues/69-diagrama-interativo.md).
+## O que permite fazer
 
-A documentação interativa da API fica em [/api/docs](http://127.0.0.1:5180/api/docs) e o contrato JSON em [/api/openapi.json](http://127.0.0.1:5180/api/openapi.json), na mesma instalação Docker.
+| Área                  | Funcionalidades                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Descoberta            | Pesquisa federada, filtros, ordenação e paginação; resultados parciais quando uma fonte falha.                                                                |
+| Metadados             | Ficha por fonte, descrições, autores, temas, licença, acesso, identificadores e ficheiros disponibilizados.                                                   |
+| Seleção e comparação  | Coleções persistentes, comparação de dois a quatro datasets, diferenças destacadas e filtro de campos diferentes, conservando a proveniência.                 |
+| Relações científicas  | Relações declaradas pelo Zenodo e consulta a pedido de ligações de entrada e saída no OpenAIRE ScholeXplorer.                                                 |
+| Preparação            | Importação de CSV local ou público do Zenodo, perfil, limpeza com pré-visualização e divisão em treino, validação e teste.                                    |
+| Anotação e exportação | Dicionário de dados versionado e pacote ZIP com dados, proveniência, Croissant validado, mapeamento DCAT e script de reprodução.                              |
+| Apresentação          | Interface em português e inglês, mapa animado ilustrativo e diagrama interativo com vistas de utilização e arquitetura, apresentação guiada e exportação SVG. |
 
-## Planeamento
+A [visita das ferramentas](docs/visita-ferramentas.md) mostra a pesquisa, a ficha, a comparação e as seis etapas da preparação com capturas e exemplos para experimentar.
 
-- [Issues](https://github.com/afonsojanu/ADS_Project/issues)
-- [Kanban](https://github.com/users/afonsojanu/projects/1)
+## Executar localmente com Docker
 
-O desenvolvimento é organizado por issue, com uma branch própria e commits que permitem consultar e recuperar cada etapa.
-
-## Executar com Docker
-
-Precisa de Docker com Compose. Na raiz do repositório:
+É necessário Docker com Compose, instalado e em execução, e acesso a este repositório privado. Numa primeira instalação:
 
 ```sh
+git clone https://github.com/afonsojanu/ADS_Project.git
+cd ADS_Project
 docker compose up --build -d --wait
 ```
 
-Abrir [localhost:5180](http://localhost:5180). A API está acessível pelo mesmo endereço em `/api/health` e `/api/ready`. PostgreSQL fica na rede privada do projeto; os volumes são persistentes. Não usar `docker compose down -v` se quiser conservar os dados.
+Se já tiver o repositório, execute apenas o último comando na sua raiz.
 
-O ambiente usa credenciais de desenvolvimento. Antes de publicar, definir uma palavra-passe própria em `.env`, configurar HTTPS e cumprir a revisão de acesso/segurança. Não é uma configuração pronta para exposição à Internet.
+Quando os serviços estiverem prontos, abra **[http://127.0.0.1:5180](http://127.0.0.1:5180)**. O endereço só funciona enquanto a aplicação estiver em execução. A instalação padrão fica acessível apenas no próprio computador.
+
+| Endereço                     | Utilização                                                  |
+| ---------------------------- | ----------------------------------------------------------- |
+| `/`                          | Página inicial                                              |
+| `/pesquisa`                  | Descoberta de datasets                                      |
+| `/colecoes`                  | Seleção e comparação                                        |
+| `/preparacao`                | Importação, perfil, limpeza, divisão, anotação e exportação |
+| `/repositorios`              | Catálogo re3data                                            |
+| `/sobre`                     | Explicação do projeto                                       |
+| `/diagrama`                  | Percurso de utilização e arquitetura                        |
+| `/api/docs`                  | Documentação interativa da API                              |
+| `/api/openapi.json`          | Contrato OpenAPI                                            |
+| `/api/health` e `/api/ready` | Saúde e prontidão dos serviços                              |
+
+Para consultar o estado e os logs:
+
+```sh
+docker compose ps
+docker compose logs --tail=100
+```
+
+### Parar e voltar a iniciar
+
+Na raiz do repositório, para parar o site, a API e a base de dados sem apagar os dados:
+
+```sh
+docker compose stop
+```
+
+Para voltar a iniciar a versão já construída:
+
+```sh
+docker compose up -d --wait
+```
+
+Depois de atualizar o código, use novamente `docker compose up --build -d --wait` para reconstruir a aplicação.
+
+Os dados persistem no volume PostgreSQL. `docker compose down` remove os contentores e a rede, conservando o volume; **`docker compose down -v` apaga também o volume e os dados**. Parar os serviços não prolonga os prazos de retenção dos ficheiros. Consulte [operação e backup](docs/operacao-local.md) para cópia e recuperação.
+
+### Configuração
+
+Os valores padrão permitem a demonstração local sem criar contas nas fontes externas. O exemplo da raiz está em [.env.example](.env.example); pode copiá-lo para `.env` antes do primeiro arranque.
+
+| Variável                | Valor padrão / finalidade                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `ADS_WEB_PORT`          | `5180`: porta local da interface.                                                    |
+| `ADS_POSTGRES_PASSWORD` | `ads_local`: palavra-passe de desenvolvimento da base.                               |
+| `ADS_OPENAIRE_TOKEN`    | Opcional: token para pedidos autenticados ao OpenAIRE, sujeito às quotas do serviço. |
+
+Não colocar tokens no frontend nem em commits. Alterar a palavra-passe no ficheiro não altera automaticamente uma base já criada; ver [operação local](docs/operacao-local.md). Uma publicação na Internet requer configuração própria de HTTPS, credenciais e controlo de acesso; o Compose fornecido destina-se à execução local.
+
+## Como usar na demonstração
+
+1. Pesquisar um tema e abrir a ficha de um dataset, verificando a fonte, a licença e os ficheiros.
+2. Guardar dois datasets numa coleção e comparar os seus metadados. Ativar **Mostrar apenas diferenças**.
+3. Consultar as relações científicas disponíveis, distinguindo a direção e a proveniência das ligações.
+4. Importar um CSV autorizado, rever o perfil e confirmar a limpeza antes da divisão.
+5. Configurar a divisão, documentar os campos e as limitações, guardar a anotação e exportar o pacote validado.
+6. Usar a página **Diagrama** para explicar o percurso e a arquitetura.
+
+O [guião de apresentação](docs/apresentacao.md) detalha o percurso e inclui uma alternativa com CSV local para indisponibilidade das APIs.
+
+As páginas conservam resultados e rascunhos durante a navegação interna. **Recarregar a página limpa a pesquisa e as alterações por guardar**; coleções, preparações e anotações já guardadas podem ser recuperadas na mesma sessão do navegador, dentro dos prazos de retenção. A preferência de idioma também é conservada. Os metadados científicos e os textos introduzidos mantêm o idioma original.
+
+## Arquitetura e tecnologias
+
+```mermaid
+flowchart LR
+    U[Utilizador] --> F[React e TypeScript\nInterface e proxy Nginx]
+    F --> A[FastAPI e Python\nAPI e processamento de CSV]
+    A --> P[(PostgreSQL)]
+    A --> O[OpenAIRE Graph]
+    A --> Z[Zenodo]
+    A --> R[re3data]
+    A --> S[OpenAIRE ScholeXplorer]
+```
+
+A interface comunica com a API no mesmo endereço através de `/api`. Em Docker, só a porta da interface é exposta no computador; a API e o PostgreSQL comunicam pela rede privada do Compose. Os conectores mantêm a origem dos metadados, e a preparação preserva o ficheiro original e regista as operações e revisões.
+
+Tecnologias: React, TypeScript e Vite na interface; FastAPI, SQLAlchemy, Alembic e Python na API; PostgreSQL na persistência; Docker Compose no ambiente local. Os testes usam pytest, Vitest, Playwright e axe. GitHub Actions verifica a API, persistência, build e percurso de navegador.
+
+[Visão de arquitetura](docs/arquitetura/visao.md) · [Modelo de domínio](docs/arquitetura/dominio.md) · [Contratos e sequências](docs/arquitetura/contratos.md) · [Decisões](docs/arquitetura/decisoes.md) · [APIs e normas](docs/fontes.md)
 
 ## Desenvolver fora do Docker
 
-Python 3.12, [uv](https://docs.astral.sh/uv/) e Node.js 24 ou superior.
+Requisitos: Python 3.12, uv, Node.js 24 ou superior e Docker para PostgreSQL. Na raiz do repositório:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml up -d db
 cd backend
 uv sync --locked
-uv run alembic upgrade head
-uv run uvicorn ads.main:app --reload --host 127.0.0.1 --port 8010
+uv run --locked alembic upgrade head
+uv run --locked uvicorn ads.main:app --reload --host 127.0.0.1 --port 8010
 ```
 
-Noutro terminal:
+Noutro terminal, a partir da raiz do repositório:
 
 ```sh
 cd frontend
@@ -51,69 +138,75 @@ npm ci
 npm run dev
 ```
 
-A interface usa a porta 5180 e encaminha `/api` para a API na porta 8010. O exemplo de configuração está em `backend/.env.example`; os valores por defeito servem apenas para execução local. A documentação executável da API está em [localhost:8010/api/docs](http://localhost:8010/api/docs).
+A interface fica em `127.0.0.1:5180` e encaminha `/api` para `127.0.0.1:8010`. PostgreSQL fica em `127.0.0.1:5440` com o override de desenvolvimento. Evite manter a interface Docker ligada na mesma porta.
 
-## Verificações
+Os valores de ligação padrão estão em [backend/.env.example](backend/.env.example). Se configurar credenciais diferentes no Compose, ajuste também a configuração do backend. A documentação da API fica em [127.0.0.1:8010/api/docs](http://127.0.0.1:8010/api/docs).
 
-Na pasta `backend`: `uv run ruff check src tests`, `uv run ruff format --check src tests` e `uv run pytest`.
+## Testes e validação
 
-As migrações são aplicadas automaticamente no arranque Docker. Para verificar o schema fora do Docker: `uv run alembic check`. Os testes de persistência usam uma base separada: criar `ads_test`, aplicar as migrações com `ADS_DATABASE_URL` a apontar para essa base e executar `pytest` com `ADS_TEST_DATABASE_URL=postgresql+asyncpg://ads:ads_local@127.0.0.1:5440/ads_test`. Não usar uma base com dados de trabalho para estes testes.
+Na pasta `backend`:
 
-Na pasta `frontend`: `npm run build` e `npm test`. Os testes de rotina não consultam serviços externos.
+```sh
+uv run --locked ruff check src tests migrations
+uv run --locked ruff format --check src tests migrations
+uv run --locked pytest
+```
 
-Com a aplicação em execução, `npx playwright install chromium` e `npm run test:e2e` na pasta `frontend` verificam o arranque e a interface em computador e telemóvel. Ver [verificação e CI](docs/verificacao.md) para os comandos completos.
+Sem `ADS_TEST_DATABASE_URL`, os testes que requerem PostgreSQL são ignorados; esse resultado não valida a persistência. Para os incluir, use uma base de teste separada. Com PostgreSQL de desenvolvimento em execução e credenciais padrão, crie a base uma única vez, a partir da raiz:
 
-## Estado atual
+```sh
+docker compose exec db createdb -U ads ads_test
+cd backend
+ADS_DATABASE_URL=postgresql+asyncpg://ads:ads_local@127.0.0.1:5440/ads_test uv run --locked alembic upgrade head
+ADS_TEST_DATABASE_URL=postgresql+asyncpg://ads:ads_local@127.0.0.1:5440/ads_test uv run --locked pytest
+```
 
-Disponíveis: documentação inicial de arquitetura, API de saúde/prontidão, ambiente local, pesquisa federada OpenAIRE/Zenodo com filtros globais, resultados parciais, paginação e proveniência, ficha interna com distribuições e catálogo pesquisável de repositórios re3data. Coleções persistentes permitem selecionar e conservar metadados durante 30 dias na sessão do navegador. A comparação lado a lado conserva os valores por fonte. As fichas apresentam relações declaradas pelo Zenodo e permitem consultar, a pedido, ligações de entrada e saída no OpenAIRE ScholeXplorer, com totais e indicação de resultados parciais. É possível importar CSVs locais ou públicos do Zenodo e consultar o perfil, conservando o original. A limpeza permite selecionar colunas, remover duplicados e tratar vazios com pré-visualização, confirmação e original preservado. A divisão permite métodos aleatório, estratificado, por grupos e cronológico com ajuste das transformações apenas no treino. O dicionário é editável e versionado. A exportação produz ZIP com Croissant validado, mapeamento DCAT e reprodução sem dependências externas.
+Nunca apontar os testes para uma base com dados de trabalho. As migrações da aplicação são aplicadas automaticamente no arranque Docker; fora dele, `uv run --locked alembic check` verifica a correspondência entre o schema e o modelo.
 
-Os conectores têm pesquisa e ficha por fonte em `/api/sources/openaire/datasets` e `/api/sources/zenodo/datasets`. Usar `q`, `page` e `page_size` na pesquisa; acrescentar o identificador da fonte para a ficha. São consultas reais, sujeitas a timeout e quotas externas. Ver os registos das [issues #11](docs/issues/11-conector-openaire.md) e [#12](docs/issues/12-conector-zenodo.md).
+Na pasta `frontend`:
 
-## Navegação da aplicação
+```sh
+npm run format:check
+npm run build
+npm test
+```
 
-O início é uma apresentação do projeto. As ferramentas têm páginas próprias: [pesquisa](http://127.0.0.1:5180/pesquisa), [coleções](http://127.0.0.1:5180/colecoes), [preparação](http://127.0.0.1:5180/preparacao), [repositórios](http://127.0.0.1:5180/repositorios) e [projeto](http://127.0.0.1:5180/sobre). A navegação conserva resultados e formulários durante a visita; um recarregamento conserva apenas o trabalho já guardado na API. No telemóvel, usar o botão de menu.
+Com a aplicação em execução, na mesma pasta:
 
-O globo do início é ilustrativo e pode ser pausado. [Visita guiada da interface por páginas](docs/visita-experiencia.md).
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
 
-## Documentação
+Numa instalação Linux limpa, use `npx playwright install --with-deps chromium` para instalar também as bibliotecas do sistema necessárias ao navegador.
 
-- [Visita guiada com screenshots](docs/visita-guiada.md)
-- [Visita guiada dos conectores OpenAIRE e Zenodo](docs/visita-conectores.md)
-- [Visita guiada da pesquisa e catálogo](docs/visita-descoberta.md)
-- [Visita guiada dos filtros e fichas](docs/visita-metadados.md)
-- [Visita guiada das coleções](docs/visita-colecoes.md)
-- [Visita guiada da comparação](docs/visita-comparacao.md)
-- [Visita guiada das relações](docs/visita-relacoes.md)
-- [Visita guiada da importação e perfil](docs/visita-perfil-csv.md)
-- [Visita guiada da limpeza](docs/visita-limpeza.md)
-- [Registo detalhado das issues trabalhadas](docs/issues/README.md)
+Os testes de rotina simulam as fontes externas para serem reproduzíveis. Não provam que uma fonte remota está disponível naquele momento. [Comandos, CI e registos de verificação](docs/verificacao.md).
 
-- [Âmbito e hipóteses](docs/ambito.md)
-- [Requisitos e aceitação](docs/requisitos.md)
-- [Planeamento e recuperação de versões](docs/planeamento.md)
-- [Arquitetura](docs/arquitetura/visao.md)
-- [Modelo de domínio](docs/arquitetura/dominio.md)
-- [Contratos e sequências](docs/arquitetura/contratos.md)
-- [Decisões e implantação](docs/arquitetura/decisoes.md)
-- [APIs e normas](docs/fontes.md)
+A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os três grupos de testes do [GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions/runs/38061006080): API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel. Este resultado refere-se a esse commit; consulte o CI do respetivo PR para alterações posteriores.
 
-## Limites da primeira versão
+## Normas, limites e tratamento dos dados
 
-A preparação aceita CSV UTF-8, até 20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Os ficheiros e amostras expiram ao fim de 24 horas por defeito; as sessões e coleções duram 30 dias. A divisão supervisionada suporta aleatório, estratificado, grupos ou tempo; não combina automaticamente estes métodos nem define um intervalo de previsão. A aplicação prepara dados e não treina modelos.
+- A preparação aceita CSV UTF-8, com cabeçalho, até **20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células**.
+- Ficheiros e amostras expiram após **24 horas**, por defeito; as sessões e coleções duram **30 dias**. O acesso depende da sessão anónima do navegador, não de uma conta pessoal.
+- A divisão suporta métodos aleatório, estratificado, por grupos e cronológico. Não combina automaticamente esses métodos nem define um intervalo de previsão. As transformações ajustáveis usam apenas o treino.
+- O pacote exportado inclui Croissant validado com o SDK oficial, mapeamento DCAT em RDF e reprodução independente das APIs externas. A inferência CSV do SDK pode interpretar valores como `NA`, zeros iniciais ou inteiros grandes de forma diferente; os CSV preparados e o script de reprodução são a referência dos valores.
+- FAIR é usado como orientação, sem alegar certificação. Licença ausente significa desconhecida; acesso aberto não substitui autorização para reutilização.
+- As consultas externas têm timeout, cache e limites de pedidos. Os resultados podem ser parciais; a interface indica falhas e metadados não disponibilizados. Semelhança de títulos não prova uma relação científica.
+- O mapa inicial é ilustrativo. As animações podem ser pausadas e respeitam a preferência de movimento reduzido.
 
-Croissant é validado com o SDK oficial e todas as linhas são lidas; a inferência CSV do SDK pode interpretar NA, zeros iniciais ou inteiros grandes de outra forma. O pacote regista essa limitação. Os CSV e a reprodução independente são a referência dos valores preparados. DCAT é um mapeamento RDF verificado; FAIR não é apresentado como certificação. Licença ausente continua desconhecida.
+## Documentação e estado da entrega
 
-## Verificação final
+| Documento                                                                                           | Conteúdo                                                 |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Manual](docs/manual.md)                                                                            | Utilização das ferramentas.                              |
+| [Relatório](docs/relatorio.md)                                                                      | Implementação e decisões do projeto.                     |
+| [Rastreabilidade](docs/rastreabilidade.md)                                                          | Requisitos, implementação e evidências.                  |
+| [Apresentação](docs/apresentacao.md) e [slides](docs/slides.md)                                     | Guião da demonstração e apoio à apresentação.            |
+| [Operação local](docs/operacao-local.md)                                                            | Retenção, backup e recuperação.                          |
+| [Visita das ferramentas](docs/visita-ferramentas.md)                                                | Capturas da pesquisa, ficha, comparação e preparação.    |
+| [Diagrama](docs/issues/69-diagrama-interativo.md) e [idiomas](docs/issues/71-interface-bilingue.md) | Registos das funcionalidades de apresentação.            |
+| [Registos das issues](docs/issues/README.md)                                                        | Documentação por etapa e ligações às visitas anteriores. |
 
-Regressão local: 102 testes API/persistência, cinco testes unitários da interface e 52 percursos desktop/mobile passaram. O ensaio Docker de checkout limpo confirmou saúde, migração, persistência e recuperação de backup numa base separada. [Detalhes](docs/rastreabilidade.md). A experiência por outro membro do grupo continua por validar; não foi registada como execução humana.
+As alterações implementadas estão integradas na `main`. O estado **Em Produção** do Kanban indica versão integrada para demonstração local, sem publicação na Internet. O desenvolvimento conserva branches e commits por issue para consultar e recuperar etapas anteriores.
 
-## Visitas das etapas finais
-
-- [Divisão para treino](docs/visita-divisao.md)
-- [Anotação](docs/visita-anotacao.md)
-- [Exportação](docs/visita-exportacao.md)
-- [Segurança](docs/visita-seguranca.md)
-- [Usabilidade](docs/visita-usabilidade.md)
-- [Instalação limpa](docs/visita-instalacao.md)
-
-A interface permite escolher Português ou English no cabeçalho e conserva a preferência no navegador. Os metadados científicos e textos introduzidos mantêm a língua original. [Visita guiada](docs/issues/71-interface-bilingue.md).
+Continuam pendentes o ensaio de utilização com um colega ([#18](https://github.com/afonsojanu/ADS_Project/issues/18)), a execução independente do README por outro membro ([#31](https://github.com/afonsojanu/ADS_Project/issues/31)) e o ensaio/entrega da apresentação ([#32](https://github.com/afonsojanu/ADS_Project/issues/32)). O único enunciado disponível é a descrição registada em [âmbito e hipóteses](docs/ambito.md); não existe uma grelha de avaliação confirmada.
