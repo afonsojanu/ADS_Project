@@ -40,6 +40,32 @@ interface SavedSearch {
     }[];
   };
 }
+function criterionValue(key: string, value: string | number) {
+  if (key === "source")
+    return value === "all" ? t("OpenAIRE e Zenodo") : sourceName(String(value));
+  if (key === "sort")
+    return t(
+      (
+        {
+          relevance: "Relevância",
+          newest: "Mais recentes",
+          oldest: "Mais antigos",
+        } as Record<string, string>
+      )[value] ?? String(value),
+    );
+  if (key === "access")
+    return t(
+      (
+        {
+          open: "Aberto",
+          closed: "Fechado",
+          restricted: "Restrito",
+          embargoed: "Sob embargo",
+        } as Record<string, string>
+      )[value] ?? String(value),
+    );
+  return String(value);
+}
 export function SaveSearch({
   token,
   onSaved,
@@ -246,7 +272,7 @@ export function SearchHistory() {
                         )[key] ?? key,
                       )}
                     </dt>
-                    <dd>{String(v)}</dd>
+                    <dd>{criterionValue(key, v)}</dd>
                   </div>
                 ))}
             </dl>
@@ -266,9 +292,24 @@ export function SearchHistory() {
                 <li key={s.source}>
                   <strong>{sourceName(s.source)}</strong>:{" "}
                   {s.error
-                    ? `${t("Falha na fonte")}: ${s.error}`
+                    ? t(
+                        s.error === "SOURCE_TIMEOUT"
+                          ? "O tempo de resposta foi excedido nesta execução."
+                          : s.error === "SOURCE_RATE_LIMIT"
+                            ? "A fonte limitou os pedidos nesta execução."
+                            : "Não foi possível consultar a fonte nesta execução.",
+                      )
                     : `${s.total ?? "?"} ${t("resultados declarados pela fonte")}`}
                   {s.cached ? ` · ${t("Resposta em cache")}` : ""}
+                  {s.fetched_at && (
+                    <small>
+                      {" "}
+                      · {t("Recolhido em")}{" "}
+                      {new Date(s.fetched_at * 1000).toLocaleString(
+                        getLocale(),
+                      )}
+                    </small>
+                  )}
                 </li>
               ))}
             </ul>

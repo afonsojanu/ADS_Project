@@ -9,3 +9,5 @@ Os registos são imutáveis, associados à coleção e acessíveis apenas pela r
 A interface distingue índice guardado de pesquisa repetida. Repetir faz uma consulta nova com os critérios e a página anteriores; resultados podem mudar. Guardar uma nova execução é uma ação explícita. Não se restaura a última pesquisa ao recarregar o site.
 
 Branch: `issue/91-historico-pesquisas`. A validação integrada, capturas e preparação assistida são documentadas na entrega conjunta.
+
+[Visita conjunta com capturas e passos de utilização](../visita-investigacao.md). A assinatura identifica a resposta da nossa API, sem certificar a fonte científica. A pesquisa simultânea das duas fontes mantém o comportamento anterior.

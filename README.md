@@ -10,15 +10,15 @@ A descoberta usa as APIs do OpenAIRE Graph e do Zenodo. O catálogo de repositó
 
 ## O que permite fazer
 
-| Área                  | Funcionalidades                                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Descoberta            | Pesquisa federada, filtros, ordenação e paginação; resultados parciais quando uma fonte falha.                                                                |
-| Metadados             | Ficha por fonte, descrições, autores, temas, licença, acesso, identificadores e ficheiros disponibilizados.                                                   |
-| Seleção e comparação  | Coleções persistentes, comparação de dois a quatro datasets, diferenças destacadas e filtro de campos diferentes, conservando a proveniência.                 |
-| Relações científicas  | Relações declaradas pelo Zenodo e consulta a pedido de ligações de entrada e saída no OpenAIRE ScholeXplorer.                                                 |
-| Preparação            | Importação de CSV local ou público do Zenodo, perfil, limpeza com pré-visualização e divisão em treino, validação e teste.                                    |
-| Anotação e exportação | Dicionário de dados versionado e pacote ZIP com dados, proveniência, Croissant validado, mapeamento DCAT e script de reprodução.                              |
-| Apresentação          | Interface em português e inglês, mapa animado ilustrativo e diagrama interativo com vistas de utilização e arquitetura, apresentação guiada e exportação SVG. |
+| Área                  | Funcionalidades                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Descoberta            | Pesquisa federada, filtros, ordenação e paginação; resultados parciais quando uma fonte falha.                                                                                                             |
+| Metadados             | Ficha por fonte, descrições, autores, temas, licença, acesso, identificadores e ficheiros disponibilizados.                                                                                                |
+| Seleção e comparação  | Coleções com histórico de pesquisas, filtros e índice de referências sem ficheiros; comparação de dois a quatro datasets, diferenças destacadas e filtro de campos diferentes, conservando a proveniência. |
+| Relações científicas  | Relações declaradas pelo Zenodo e consulta a pedido de ligações de entrada e saída no OpenAIRE ScholeXplorer.                                                                                              |
+| Preparação            | Importação explícita de CSV, diagnóstico assistido e decisões versionadas; limpeza com pré-visualização e divisão em treino, validação e teste.                                                            |
+| Anotação e exportação | Dicionário de dados versionado e pacote ZIP com dados, proveniência, Croissant validado, mapeamento DCAT e script de reprodução.                                                                           |
+| Apresentação          | Interface em português e inglês, mapa animado ilustrativo e diagrama interativo com vistas de utilização e arquitetura, apresentação guiada e exportação SVG.                                              |
 
 A [visita das ferramentas](docs/visita-ferramentas.md) mostra a pesquisa, a ficha, a comparação e as seis etapas da preparação com capturas e exemplos para experimentar.
 
@@ -210,3 +210,11 @@ A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os tr
 As alterações implementadas estão integradas na `main`. O estado **Em Produção** do Kanban indica versão integrada para demonstração local, sem publicação na Internet. O desenvolvimento conserva branches e commits por issue para consultar e recuperar etapas anteriores.
 
 Continuam pendentes o ensaio de utilização com um colega ([#18](https://github.com/afonsojanu/ADS_Project/issues/18)), a execução independente do README por outro membro ([#31](https://github.com/afonsojanu/ADS_Project/issues/31)) e o ensaio/entrega da apresentação ([#32](https://github.com/afonsojanu/ADS_Project/issues/32)). O único enunciado disponível é a descrição registada em [âmbito e hipóteses](docs/ambito.md); não existe uma grelha de avaliação confirmada.
+
+## Histórico de pesquisa e preparação assistida
+
+Nas coleções pode guardar a pesquisa executada, os filtros, a ordenação, a página, o estado das fontes e um índice das referências encontradas. Guardar não descarrega ficheiros dos datasets. Pode exportar o índice em JSON ou repetir a consulta sem alterar o registo histórico.
+
+Na preparação, escolha a tarefa e use Analisar e recomendar. As sugestões incluem evidência e riscos; aceitar uma sugestão não altera os dados. As decisões ficam versionadas e a limpeza continua a exigir pré-visualização e confirmação. O plano JSON não inclui ficheiros nem executa transformações. A preparação efetiva continua limitada aos CSV e tamanhos documentados acima.
+
+[Estratégia baseada no artigo](docs/estrategia-preparacao.md) · [Visita com capturas](docs/visita-investigacao.md).

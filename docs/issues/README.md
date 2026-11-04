@@ -89,3 +89,6 @@ Registos apenas das issues efetivamente trabalhadas. A documentação inicial fo
 - [#85 — Pesquisa vazia após recarregamento](85-pesquisa-sem-restauro.md)
 - [#87 — Integração final na main](87-integracao-main.md)
 - [#89 — README da versão integrada](89-readme-atualizado.md)
+
+- [#91 — Histórico de pesquisas e índice sem ficheiros](91-historico-pesquisas.md)
+- [#92 — Preparação assistida baseada no artigo](92-preparacao-assistida.md)
