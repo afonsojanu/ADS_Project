@@ -328,7 +328,7 @@ export default function Collections() {
       <h2 id="collections-title">{t("Coleções de datasets.")}</h2>
       <p>
         {t(
-          "As coleções ficam guardadas para esta sessão no mesmo navegador. Guarde opções durante a pesquisa e volte a consultá-las.",
+          "Guarde pesquisas, filtros e referências nesta sessão do navegador. Os datasets selecionados para comparar ficam separados do histórico.",
         )}
       </p>
       <p className="filter-note">
@@ -452,7 +452,9 @@ export default function Collections() {
                   ▱
                 </span>
                 <strong>{collection.name}</strong>
-                <span>{collection.item_count} datasets</span>
+                <span>
+                  {collection.item_count} {t("datasets selecionados")}
+                </span>
                 <small>
                   {state.activeId === collection.id
                     ? t("Coleção selecionada")
@@ -511,7 +513,9 @@ export default function Collections() {
               <div className="empty-state">
                 <h3>{t("O seu estudo já tem um lugar.")}</h3>
                 <p>
-                  {t("Esta coleção está vazia. Na pesquisa, use “Guardar em")}{" "}
+                  {t(
+                    "Ainda não selecionou datasets para comparar. Na pesquisa, use “Guardar em",
+                  )}{" "}
                   {state.detail.name}”.
                 </p>
                 <a className="primary-button" href="/pesquisa">

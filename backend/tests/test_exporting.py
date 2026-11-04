@@ -142,6 +142,23 @@ async def test_export_private_versioned_and_original_preserved(collection_app):
                 headers=headers,
             )
         ).status_code == 200
+        context = {"task": "regression", "target": "y"}
+        diagnosis = (await client.post(path + "/advice", headers=headers, json=context)).json()
+        review = await client.put(
+            path + "/reviews",
+            headers=headers,
+            json={
+                "context": context,
+                "expected_version": 0,
+                "expected_cleaning_revision": 1,
+                "expected_split_revision": 1,
+                "decisions": [
+                    {"id": r["id"], "choice": "defer", "note": "Rever"}
+                    for r in diagnosis["recommendations"]
+                ],
+            },
+        )
+        assert review.status_code == 200
         request = {
             "expected_cleaning_revision": 1,
             "expected_split_revision": 1,
@@ -153,6 +170,9 @@ async def test_export_private_versioned_and_original_preserved(collection_app):
         assert result.headers["Cache-Control"] == "private, no-store"
         with zipfile.ZipFile(io.BytesIO(result.content)) as archive:
             assert archive.read("original.csv") == args["assets"]["original"]
+            report = json.loads(archive.read("report.json"))
+            assert report["provenance"]["assistance_reviews"][0]["version"] == 1
+            assert report["provenance"]["assistance_reviews"][0]["content"]["context"] == context
         reclean = await client.post(
             path + "/cleaning/confirm",
             json={

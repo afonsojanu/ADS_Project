@@ -205,3 +205,14 @@ class SearchHistory(Identity, Base):
     __table_args__ = (
         UniqueConstraint("collection_id", "receipt_digest", name="uq_history_receipt"),
     )
+
+
+class PreparationReview(Base):
+    __tablename__ = "preparation_reviews"
+    preparation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("preparations.id", ondelete="CASCADE"), primary_key=True
+    )
+    version: Mapped[int] = mapped_column(primary_key=True)
+    content: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (CheckConstraint("version > 0 AND version <= 20", name="ck_review_version"),)

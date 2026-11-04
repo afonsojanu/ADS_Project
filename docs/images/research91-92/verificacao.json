@@ -1,0 +1,85 @@
+{
+  "captured_at": "2026-11-04T19:47:40.124Z",
+  "search": {
+    "query": "climate",
+    "real_api_response": true,
+    "sources": [
+      {
+        "source": "openaire",
+        "page": 1,
+        "total": 127431,
+        "total_relation": "eq",
+        "has_next": true,
+        "cached": false,
+        "fetched_at": 1793821658.274313,
+        "error": null,
+        "retry_after_seconds": null
+      },
+      {
+        "source": "zenodo",
+        "page": 1,
+        "total": 26936,
+        "total_relation": "eq",
+        "has_next": true,
+        "cached": true,
+        "fetched_at": 1793821402.092261,
+        "error": null,
+        "retry_after_seconds": null
+      }
+    ],
+    "returned_count": 24
+  },
+  "preparation": "Explicit synthetic local CSV with 4 rows; no scientific claims",
+  "layouts": [
+    {
+      "flow": "historico",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "historico",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "historico",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "historico",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "historico",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "flow": "assistencia",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "flow": "assistencia",
+      "width": 393,
+      "overflow": false
+    },
+    {
+      "flow": "assistencia",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "flow": "assistencia",
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "flow": "assistencia",
+      "width": 1440,
+      "overflow": false
+    }
+  ]
+}

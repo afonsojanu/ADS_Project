@@ -10,7 +10,13 @@ from starlette.concurrency import run_in_threadpool
 
 from ads.collections import Owner, Session
 from ads.exporting import NAMES, build_package
-from ads.models import AnonymousSession, Preparation, PreparationAnnotation, PreparationAsset
+from ads.models import (
+    AnonymousSession,
+    Preparation,
+    PreparationAnnotation,
+    PreparationAsset,
+    PreparationReview,
+)
 from ads.preparations import owned_preparation
 from ads.processing import preparation_slot
 
@@ -85,6 +91,17 @@ async def export_preparation(
         parameters = json.loads(json.dumps(value.parameters))
         provenance = json.loads(json.dumps(value.provenance))
         annotation_content = json.loads(json.dumps(annotation.content))
+        review_values = (
+            await session.scalars(
+                select(PreparationReview)
+                .where(PreparationReview.preparation_id == identifier)
+                .order_by(PreparationReview.version)
+            )
+        ).all()
+        provenance["assistance_reviews"] = [
+            {"version": r.version, "created_at": r.created_at.isoformat(), "content": r.content}
+            for r in review_values
+        ]
         expires_at = value.expires_at
         await session.commit()
         content, validation = await run_in_threadpool(

@@ -56,11 +56,11 @@ As visitas guiadas contêm capturas reais da pesquisa, filtros, fichas, coleçõ
 
 A regressão integrada local passou 102 testes de API/persistência, cinco testes unitários frontend e 52 percursos desktop/mobile. Tipos, formatação e build passaram. Os testes usam fixtures para não depender de APIs externas; as visitas e medições reais são registadas separadamente. Axe verificou contraste e regras WCAG nos estados observados; teclado, foco, IDs e overflow também foram testados. Isto não certifica acessibilidade integral.
 
-| Medição | Resultado | Meta |
-| --- | --- | --- |
-| Pesquisa com cache, 30 pedidos e 5 simultâneos | p95 0,056 s | até 1 s |
-| Perfil de 20 MiB/100 colunas, 2 CPU/4 GiB | 1,373 / 0,999 / 1,040 s | até 10 s |
-| Pesquisa externa real inicial, duas fontes | 0,893 s nesta execução | prazo máximo de 15 s por fonte |
+| Medição                                        | Resultado               | Meta                           |
+| ---------------------------------------------- | ----------------------- | ------------------------------ |
+| Pesquisa com cache, 30 pedidos e 5 simultâneos | p95 0,056 s             | até 1 s                        |
+| Perfil de 20 MiB/100 colunas, 2 CPU/4 GiB      | 1,373 / 0,999 / 1,040 s | até 10 s                       |
+| Pesquisa externa real inicial, duas fontes     | 0,893 s nesta execução  | prazo máximo de 15 s por fonte |
 
 O checkout limpo arrancou com os três serviços saudáveis, migração 0004, persistência após reinício e recuperação de backup numa base separada. Imagens são fixadas por digest e dependências por lockfiles. A matriz RF01–RF12/RQ01–RQ08 liga requisitos a testes, capturas e limites.
 
@@ -79,3 +79,11 @@ Referências: [OpenAIRE Graph](https://graph.openaire.eu/), [Zenodo](https://zen
 ## Evolução da interface após a primeira entrega
 
 A issue 59 separou o início das ferramentas de pesquisa, coleções, preparação e repositórios, e acrescentou uma página sobre o projeto. A navegação preserva os rascunhos e resultados durante a visita, com histórico e foco no destino. O mapa evoluiu para um globo ilustrativo com movimento que pode ser pausado. A regressão desta evolução passou 60 percursos desktop/mobile. A primeira entrega permanece identificada pela tag v1.0.0; as novas capturas e o manual estão na [visita guiada da interface](visita-experiencia.md).
+
+## Evolução de novembro — pesquisas rastreáveis e preparação assistida
+
+As coleções passam a conservar pesquisas explicitamente guardadas, com critérios aplicados, estado das fontes e índice de referências. Um recibo HMAC emitido pela API impede trocar os resultados ou filtros durante a gravação. A gravação não descarrega ficheiros, não reconsulta as fontes e distingue índices históricos de novas consultas.
+
+A preparação acrescenta diagnóstico por regras e decisões humanas versionadas, inspirado em Mladenovic, Lindauer e Doerr (2026), secções 4, 5 e 7.2.3. Não implementa um algoritmo único nem otimização preditiva. As recomendações incluem evidência e riscos; aceitar não altera dados. A execução mantém a pré-visualização e confirmação existentes, e o ajuste numérico continua restrito ao treino.
+
+[Estratégia e limites](estrategia-preparacao.md) e [visita com capturas](visita-investigacao.md). Os limites do executor CSV permanecem explícitos: guardar o índice de um dataset grande não significa que o ficheiro inteiro possa ser processado localmente.
