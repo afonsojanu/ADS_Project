@@ -10,6 +10,11 @@ import {
 import { type Dataset, sourceName } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
 import Comparison from "./Comparison";
+import {
+  SearchHistory,
+  SaveSearch,
+  type SearchCriteria,
+} from "./SearchHistory";
 
 export interface Collection {
   id: string;
@@ -46,6 +51,10 @@ export async function collectionRequest<T>(
 }
 
 interface State {
+  pendingSearch: string | null;
+  setPendingSearch: (token: string | null) => void;
+  replay: SearchCriteria | null;
+  setReplay: (criteria: SearchCriteria | null) => void;
   pending: Dataset | null;
   setPending: (dataset: Dataset | null) => void;
   collections: Collection[];
@@ -71,6 +80,8 @@ export function useCollections() {
 
 export function CollectionsProvider({ children }: { children: ReactNode }) {
   useLanguage();
+  const [pendingSearch, setPendingSearch] = useState<string | null>(null);
+  const [replay, setReplay] = useState<SearchCriteria | null>(null);
   const [pending, setPending] = useState<Dataset | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeId, setActiveId] = useState(
@@ -184,6 +195,10 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        pendingSearch,
+        setPendingSearch,
+        replay,
+        setReplay,
         pending,
         setPending,
         collections,
@@ -313,7 +328,7 @@ export default function Collections() {
       <h2 id="collections-title">{t("Coleções de datasets.")}</h2>
       <p>
         {t(
-          "As coleções ficam guardadas para esta sessão no mesmo navegador. Guarde opções durante a pesquisa e volte a consultá-las.",
+          "Guarde pesquisas, filtros e referências nesta sessão do navegador. Os datasets selecionados para comparar ficam separados do histórico.",
         )}
       </p>
       <p className="filter-note">
@@ -321,6 +336,21 @@ export default function Collections() {
           "Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias. Limpar cookies ou mudar de navegador não recupera estas coleções.",
         )}
       </p>
+      {state.pendingSearch && (
+        <aside className="saved-search-pending">
+          <p>{t("Pesquisa pronta a guardar. Escolha ou crie uma coleção.")}</p>
+          <SaveSearch
+            token={state.pendingSearch}
+            onSaved={() => state.setPendingSearch(null)}
+          />
+          <button
+            className="secondary-action"
+            onClick={() => state.setPendingSearch(null)}
+          >
+            {t("Cancelar")}
+          </button>
+        </aside>
+      )}
       {state.pending && (
         <aside className="selection-banner">
           <div>
@@ -422,7 +452,9 @@ export default function Collections() {
                   ▱
                 </span>
                 <strong>{collection.name}</strong>
-                <span>{collection.item_count} datasets</span>
+                <span>
+                  {collection.item_count} {t("datasets selecionados")}
+                </span>
                 <small>
                   {state.activeId === collection.id
                     ? t("Coleção selecionada")
@@ -475,12 +507,15 @@ export default function Collections() {
               <a href="/pesquisa">{t("Adicionar datasets →")}</a>
             </aside>
             <p>{t(state.detail.metadata_scope)}</p>
+            <SearchHistory key={state.activeId} />
             <Comparison key={state.activeId} items={state.detail.items} />
             {!state.detail.items.length && (
               <div className="empty-state">
                 <h3>{t("O seu estudo já tem um lugar.")}</h3>
                 <p>
-                  {t("Esta coleção está vazia. Na pesquisa, use “Guardar em")}{" "}
+                  {t(
+                    "Ainda não selecionou datasets para comparar. Na pesquisa, use “Guardar em",
+                  )}{" "}
                   {state.detail.name}”.
                 </p>
                 <a className="primary-button" href="/pesquisa">

@@ -49,3 +49,13 @@ Se escolher um dataset antes de criar uma coleção, a aplicação conserva essa
 Na Pesquisa, as sugestões de temas iniciam uma consulta com a fonte e filtros atuais. Nas Coleções, pode escolher a coleção pelos cartões ou pelo seletor; as opções de renomear e eliminar ficam depois dos datasets e da comparação.
 
 Na Preparação, “Ver preparação atual” leva ao perfil do ficheiro da sessão. A barra de etapas pode ser deslocada horizontalmente no telemóvel. Nos Repositórios, voltar de uma ficha conserva a lista e recupera o foco no cartão; “Tentar novamente” repete uma consulta que falhou. Consulte a [visita guiada das quatro páginas](issues/65-paginas-trabalho.md).
+
+## Pesquisas guardadas e assistência na preparação
+
+Na página de pesquisa, Guardar pesquisa conserva os critérios aplicados e o índice da página devolvida, na coleção escolhida. Não guarda os campos entretanto editados e ainda por aplicar, nem descarrega ficheiros. Se ainda não houver coleção, crie uma e confirme a gravação. O recibo é válido por uma hora e até a API reiniciar; depois disso, repita a pesquisa antes de guardar.
+
+Na coleção, abra Histórico de pesquisas para consultar referências, exportar o índice JSON, repetir a pesquisa ou retirar um registo. Repetir consulta as fontes novamente e pode produzir resultados diferentes; o índice histórico fica intacto.
+
+Na preparação, o painel Preparação assistida permite indicar a tarefa/alvo, pedir recomendações, examinar a evidência e registar aceitação, rejeição ou adiamento. Usar opções sugeridas apenas configura o formulário: pré-visualize e confirme a limpeza para executar. Quando a preparação muda, atualize o diagnóstico; decisões antigas permanecem no histórico. Exportar plano JSON não inclui dados e não executa operações.
+
+[Visita das novas ferramentas](visita-investigacao.md) e [fundamentação e limites](estrategia-preparacao.md).

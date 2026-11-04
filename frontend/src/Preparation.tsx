@@ -9,6 +9,7 @@ import {
   useCallback,
 } from "react";
 import Cleaning from "./Cleaning";
+import PreparationAdvice from "./PreparationAdvice";
 import { useNavigation } from "./Navigation";
 import Split from "./Split";
 import Annotation from "./Annotation";
@@ -890,6 +891,13 @@ export default function Preparation() {
               </tbody>
             </table>
           </div>
+          {state.current.status === "expired" && (
+            <PreparationAdvice
+              current={state.current}
+              disabled={true}
+              onChoosePlan={() => {}}
+            />
+          )}
           {state.current.status !== "expired" && (
             <Cleaning
               key={`cleaning-${state.current.id}`}

@@ -104,13 +104,20 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     if (previousPath.current === path) return;
     previousPath.current = path;
     focusHeading();
-    window.scrollTo({
-      top:
-        navigationSource.current === "pop"
-          ? (scrollPositions.current.get(path) ?? 0)
-          : 0,
-      behavior: "instant",
+    const top =
+      navigationSource.current === "pop"
+        ? (scrollPositions.current.get(path) ?? 0)
+        : 0;
+    const restore = () => window.scrollTo({ top, behavior: "instant" });
+    restore();
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(restore);
     });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
   }, [path]);
   function follow(event: MouseEvent<HTMLDivElement>) {
     if (

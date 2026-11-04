@@ -307,7 +307,7 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   await page
     .getByRole("button", { name: "Guardar este dataset", exact: true })
     .click();
-  await expect(page.locator("#colecoes").getByRole("status")).toHaveText(
+  await expect(page.locator("#colecoes .action-feedback")).toHaveText(
     "Dataset guardado na coleção.",
   );
   await expect(

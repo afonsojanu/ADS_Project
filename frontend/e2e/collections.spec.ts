@@ -12,7 +12,9 @@ test("collections persist across reload and remain private to the browser sessio
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
-  await expect(section.getByRole("status")).toHaveText("Coleção criada.");
+  await expect(section.locator(".action-feedback")).toHaveText(
+    "Coleção criada.",
+  );
   await page.reload();
   await expect(
     section.getByLabel("Nome da coleção", { exact: true }),
@@ -30,7 +32,9 @@ test("collections persist across reload and remain private to the browser sessio
   await section
     .getByRole("button", { name: "Renomear coleção", exact: true })
     .click();
-  await expect(section.getByRole("status")).toHaveText("Nome atualizado.");
+  await expect(section.locator(".action-feedback")).toHaveText(
+    "Nome atualizado.",
+  );
   await section
     .getByRole("button", { name: "Eliminar coleção", exact: true })
     .click();
@@ -77,7 +81,9 @@ test("failed collection creation preserves the entered name and permits retry", 
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
-  await expect(section.getByRole("status")).toHaveText("Coleção criada.");
+  await expect(section.locator(".action-feedback")).toHaveText(
+    "Coleção criada.",
+  );
   await section
     .getByRole("button", { name: "Eliminar coleção", exact: true })
     .click();
@@ -110,7 +116,9 @@ test("a delayed initial list cannot overwrite a newly created collection", async
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
-  await expect(section.getByRole("status")).toHaveText("Coleção criada.");
+  await expect(section.locator(".action-feedback")).toHaveText(
+    "Coleção criada.",
+  );
   const delivered = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/collections") && r.request().method() === "GET",

@@ -2,6 +2,7 @@ import { t, useLanguage, getLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
+import { SaveSearch } from "./SearchHistory";
 import { SaveDataset, useCollections } from "./Collections";
 import {
   ArrowRight,
@@ -20,6 +21,7 @@ interface SourceStatus {
   retry_after_seconds?: number | null;
 }
 interface SearchResult {
+  history_token?: string | null;
   items: Dataset[];
   sources: SourceStatus[];
   complete: boolean;
@@ -43,6 +45,7 @@ export default function Search() {
     q: string;
     source: string;
     page: number;
+    page_size?: number;
     filters: typeof emptyFilters;
   } | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -50,6 +53,27 @@ export default function Search() {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<Dataset | null>(null);
+  useEffect(() => {
+    if (!collections.replay) return;
+    const {
+      q,
+      source,
+      page,
+      page_size,
+      subject,
+      license,
+      access,
+      format,
+      sort,
+    } = collections.replay;
+    const restored = { subject, license, access, format, sort };
+    setQuery(q);
+    setSource(source);
+    setFilters(restored);
+    setRequest({ q, source, page, page_size, filters: restored });
+    collections.setReplay(null);
+  }, [collections.replay]);
+
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -63,7 +87,7 @@ export default function Search() {
       q: request.q,
       source: request.source,
       page: String(request.page),
-      page_size: "12",
+      page_size: String(request.page_size ?? 12),
       ...request.filters,
     });
     fetch(`/api/datasets?${params}`, { signal: controller.signal })
@@ -369,6 +393,10 @@ export default function Search() {
       {result && request && !selected && (
         <>
           <div className="result-summary" aria-live="polite">
+            {result.history_token && (
+              <SaveSearch token={result.history_token} />
+            )}
+
             <h3>
               {t("Resultados para “")}
               {request.q}”
