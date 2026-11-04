@@ -18,7 +18,7 @@ test("idioma persiste em todas as páginas, atualiza acessibilidade e o SVG", as
   await language(page, "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "From discovery to prepared data.",
+    "Every discovery opens new connections.",
   );
   await page.reload();
   await expect(

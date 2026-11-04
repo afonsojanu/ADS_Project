@@ -8,7 +8,11 @@ import {
   Network,
   SlidersHorizontal,
 } from "lucide-react";
-import DatasetMap from "./DatasetMap";
+import ResearchAtlas from "./ResearchAtlas";
+import { useState } from "react";
+import { useNavigation } from "./Navigation";
+import { useCollections } from "./Collections";
+import { Search as SearchIcon } from "lucide-react";
 
 export const sources = [
   {
@@ -97,123 +101,144 @@ export function SourceCards() {
 }
 export default function Home() {
   useLanguage();
+  const [query, setQuery] = useState("");
+  const navigation = useNavigation();
+  const collections = useCollections();
   return (
-    <div className="institutional-home">
-      <section className="hero home-hero">
-        <div className="hero-copy">
-          <p className="home-kicker">
-            {t("Ciência aberta, investigação com contexto")}
-          </p>
-          <h1 tabIndex={-1}>{t("Da descoberta aos dados preparados.")}</h1>
-          <p className="hero-description">
-            {t(
-              "Encontre datasets de investigação, compare as fontes e documente cada decisão. Um espaço de trabalho entre o catálogo e o seu próximo estudo.",
-            )}
-          </p>
-          <div className="hero-actions">
-            <a className="primary-button" href="/pesquisa">
-              {t("Descobrir datasets ")}
-              <ArrowRight size={18} />
-            </a>
-            <a className="quiet-link" href="/sobre">
-              {t("Conhecer o projeto ")}
-              <ArrowUpRight size={16} />
+    <div className="atlas-home">
+      <section className="atlas-hero">
+        <div className="atlas-hero-heading">
+          <div>
+            <p className="atlas-product-name">
+              {t("Um espaço para a ciência aberta")}
+            </p>
+            <h1 tabIndex={-1}>{t("Cada descoberta abre novas ligações.")}</h1>
+          </div>
+          <div className="atlas-hero-introduction">
+            <p>
+              {t(
+                "Descubra datasets, aproxime referências e prepare os seus dados. A investigação ganha contexto quando as peças se ligam.",
+              )}
+            </p>
+            <a href="/pesquisa" className="atlas-text-link">
+              {t("Descobrir datasets")}
+              <ArrowUpRight size={19} />
             </a>
           </div>
-          <p className="hero-footnote">
-            <Check size={16} />
-            {t("Metadados com origem. Seleção sem downloads.")}
-          </p>
         </div>
-        <DatasetMap />
+        <form
+          className="atlas-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!query.trim()) return;
+            collections.setReplay({
+              q: query.trim(),
+              source: "all",
+              page: 1,
+              page_size: 12,
+              subject: "",
+              license: "",
+              access: "",
+              format: "",
+              sort: "relevance",
+            });
+            navigation.navigate("/pesquisa");
+          }}
+        >
+          <SearchIcon size={22} aria-hidden="true" />
+          <label className="sr-only" htmlFor="home-dataset-query">
+            {t("Pesquisar datasets de ciência aberta")}
+          </label>
+          <input
+            id="home-dataset-query"
+            required
+            maxLength={200}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("Qual é a sua pergunta de investigação?")}
+          />
+          <span>{t("OpenAIRE e Zenodo")}</span>
+          <button type="submit">
+            {t("Pesquisar")}
+            <ArrowRight size={18} />
+          </button>
+        </form>
+        <ResearchAtlas />
       </section>
       <section
-        className="research-source-strip"
+        className="atlas-source-directory research-source-strip"
         aria-label={t("Ecossistema de ciência aberta")}
       >
-        <p>{t("Explore o ecossistema de ciência aberta")}</p>
+        <p>{t("Fontes que dão contexto")}</p>
         <div>
           {sources.map((source) => (
             <a
-              key={source.name}
               href={source.url}
+              key={source.name}
               target="_blank"
               rel="noreferrer"
             >
-              <span>{source.mark}</span>
               <strong>{source.name}</strong>
-              <ArrowUpRight size={16} />
+              <span>{t(source.kind)}</span>
+              <ArrowUpRight size={18} />
             </a>
           ))}
         </div>
       </section>
-      <section className="research-workflow">
-        <div className="section-heading">
-          <h2>{t("Uma área de trabalho para cada etapa.")}</h2>
+      <section className="atlas-method">
+        <div className="atlas-method-intro">
+          <span className="atlas-section-symbol">
+            <Network size={28} />
+          </span>
+          <h2>{t("O resultado é só o início.")}</h2>
           <p>
             {t(
-              "Da pergunta inicial à preparação, o contexto acompanha os dados.",
+              "Uma pesquisa encontra referências. O trabalho científico exige perceber de onde vêm, como se relacionam e o que pode fazer com os dados.",
             )}
           </p>
-        </div>
-        <div className="research-tool-grid">
-          {steps.map(({ n, short, title, text, href, action, icon: Icon }) => (
-            <a href={href} key={n}>
-              <div className="research-tool-heading">
-                <span>{n}</span>
-                <Icon size={24} />
-              </div>
-              <p>{t(short)}</p>
-              <h3>{t(title)}</h3>
-              <p>{t(text)}</p>
-              <strong>
-                {t(action)}
-                <ArrowRight size={17} />
-              </strong>
-            </a>
-          ))}
-        </div>
-      </section>
-      <section className="research-principles">
-        <div>
-          <Network size={30} />
-          <h2>{t("A origem faz parte do resultado.")}</h2>
-          <p>
-            {t(
-              "Uma licença, uma versão ou uma transformação pode mudar a forma como usa um dataset. Consulte as fontes, conserve os critérios da pesquisa e registe as decisões de preparação.",
-            )}
-          </p>
-          <a className="quiet-link" href="/diagrama">
-            {t("Veja como a aplicação funciona")}
-            <ArrowRight size={17} />
+          <a href="/sobre" className="atlas-text-link">
+            {t("Conhecer o projeto")}
+            <ArrowUpRight size={18} />
           </a>
         </div>
-        <dl>
-          <div>
-            <dt>{t("Descoberta")}</dt>
-            <dd>
-              {t(
-                "Metadados de OpenAIRE e Zenodo, com as diferenças entre fontes à vista.",
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Seleção")}</dt>
-            <dd>
-              {t(
-                "Histórico, filtros e índice de resultados. Os datasets permanecem nas fontes.",
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Preparação")}</dt>
-            <dd>
-              {t(
-                "Importação explícita, diagnóstico e decisões humanas antes de transformar os dados.",
-              )}
-            </dd>
-          </div>
-        </dl>
+        <div className="atlas-method-steps">
+          {steps.map(({ n, short, text, href, action, icon: Icon }) => (
+            <article key={n}>
+              <div className="atlas-method-marker">
+                <Icon size={22} />
+                <span>{n}</span>
+              </div>
+              <div>
+                <h3>{t(short)}</h3>
+                <p>{t(text)}</p>
+                <a href={href}>
+                  {t(action)}
+                  <ArrowRight size={16} />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="atlas-provenance">
+        <div className="atlas-provenance-mark" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <Check size={35} />
+        </div>
+        <div>
+          <h2>{t("O contexto não se perde pelo caminho.")}</h2>
+          <p>
+            {t(
+              "Guarde os critérios da pesquisa, mantenha as fontes acessíveis e registe as decisões de preparação. As coleções guardam um índice; os datasets permanecem na origem.",
+            )}
+          </p>
+        </div>
+        <a href="/diagrama">
+          {t("Explorar a aplicação")}
+          <ArrowUpRight size={20} />
+        </a>
       </section>
     </div>
   );

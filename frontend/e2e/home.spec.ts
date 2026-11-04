@@ -4,7 +4,7 @@ test("abre a aplicação e liga às três fontes reais", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Da descoberta aos dados preparados.",
+    "Cada descoberta abre novas ligações.",
   );
   for (const name of ["OpenAIRE", "Zenodo", "re3data"]) {
     await expect(
@@ -58,44 +58,44 @@ test("a prontidão da instalação é confirmada pela API", async ({ request }) 
   expect((await response.json()).status).toBe("ready");
 });
 
-test("permite pausar e retomar o movimento do mapa por teclado", async ({
-  page,
-}) => {
+test("permite explorar e pausar o atlas por teclado", async ({ page }) => {
   await page.goto("/");
-  const pause = page.getByRole("button", { name: "Pausar animações do mapa" });
+  const atlas = page.locator(".research-atlas");
+  const selector = page.getByRole("group", { name: "Explorar o percurso" });
+  await selector
+    .getByRole("button", { name: "Relacionar", exact: true })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(atlas).toHaveAttribute("data-stage", "organise");
+  await expect(page.locator("#atlas-stage-detail")).toContainText(
+    "Guarde o índice da pesquisa",
+  );
+  const pause = page.getByRole("button", { name: "Pausar animações do atlas" });
   await pause.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Retomar animações do mapa" }),
+    page.getByRole("button", { name: "Retomar animações do atlas" }),
   ).toBeFocused();
-  const flow = page.locator(".map-node").first();
-  await expect(flow).toHaveCSS("animation-play-state", "paused");
-  const globe = page.locator(".map-globe");
-  const frozen = await globe.evaluate((element) =>
-    (element as HTMLCanvasElement).toDataURL(),
+  const signal = page.locator(".atlas-signal").first();
+  await expect(signal).toHaveCSS("animation-play-state", "paused");
+  const before = await signal.evaluate(
+    (el) => getComputedStyle(el).strokeDashoffset,
   );
   await page.waitForTimeout(120);
   expect(
-    await globe.evaluate((element) =>
-      (element as HTMLCanvasElement).toDataURL(),
-    ),
-  ).toBe(frozen);
+    await signal.evaluate((el) => getComputedStyle(el).strokeDashoffset),
+  ).toBe(before);
   await page.keyboard.press("Enter");
-  await expect(flow).toHaveCSS("animation-play-state", "running");
-  await expect
-    .poll(() =>
-      globe.evaluate((element) => (element as HTMLCanvasElement).toDataURL()),
-    )
-    .not.toBe(frozen);
+  await expect(signal).toHaveCSS("animation-play-state", "running");
+  await selector.getByRole("button", { name: "Preparar", exact: true }).click();
   await page
-    .locator(".dataset-map")
-    .getByRole("link", { name: /^Preparar/ })
-    .focus();
-  await page.keyboard.press("Enter");
+    .locator("#atlas-stage-detail")
+    .getByRole("link", { name: "Preparar dados" })
+    .click();
   await expect(page).toHaveURL(/\/preparacao$/);
 });
 
-test("respeita movimento reduzido e mantém o mapa dentro do ecrã pequeno", async ({
+test("respeita movimento reduzido e mantém o atlas legível a 320px", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -104,19 +104,56 @@ test("respeita movimento reduzido e mantém o mapa dentro do ecrã pequeno", asy
   await expect(
     page.getByRole("button", { name: /Animações desativadas/ }),
   ).toBeDisabled();
-  await expect(page.locator(".map-node").first()).toHaveCSS(
+  await expect(page.locator(".atlas-signal").first()).toHaveCSS(
     "animation-name",
     "none",
   );
-  const geometry = await page.evaluate(() => {
-    const stage = document.querySelector(".map-stage")!.getBoundingClientRect();
-    const card = document
-      .querySelector(".map-dataset")!
-      .getBoundingClientRect();
-    return {
-      overflow: document.documentElement.scrollWidth > innerWidth,
-      clipped: card.bottom > stage.bottom,
-    };
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  const geometry = await page.locator(".atlas-field").evaluate((field) => {
+    const region = field.getBoundingClientRect();
+    return [
+      ...field.querySelectorAll(".atlas-source,.atlas-core,.atlas-out"),
+    ].every((el) => {
+      const box = el.getBoundingClientRect();
+      return (
+        box.left >= region.left &&
+        box.right <= region.right &&
+        box.top >= region.top &&
+        box.bottom <= region.bottom
+      );
+    });
   });
-  expect(geometry).toEqual({ overflow: false, clipped: false });
+  expect(geometry).toBe(true);
+});
+
+test("a pesquisa na entrada só consulta fontes após confirmação e passa os critérios à pesquisa", async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  await page.route("**/api/datasets?**", (route) => {
+    queries.push(route.request().url());
+    return route.fulfill({
+      json: { items: [], complete: true, returned_count: 0, sources: [] },
+    });
+  });
+  await page.goto("/");
+  await page
+    .getByLabel("Pesquisar datasets de ciência aberta", { exact: true })
+    .fill("biodiversity");
+  expect(queries).toHaveLength(0);
+  await page
+    .locator(".atlas-search")
+    .getByRole("button", { name: "Pesquisar", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/pesquisa$/);
+  await expect(page.getByLabel("O que procura?")).toHaveValue("biodiversity");
+  await expect.poll(() => queries.length).toBe(1);
+  expect(new URL(queries[0]).searchParams.get("source")).toBe("all");
+  expect(new URL(queries[0]).searchParams.get("q")).toBe("biodiversity");
 });

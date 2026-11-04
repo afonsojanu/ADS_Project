@@ -165,16 +165,16 @@ function saveSVG(view: View) {
   const edges = graph.edges
     .map((edge) => {
       const line = connection(edge, graph.nodes);
-      return `<path d="${line.d}" fill="none" stroke="#78977c" stroke-width="2" marker-end="url(#arrow)"/><text x="${line.x}" y="${line.y}" font-size="10" text-anchor="middle" fill="#4c6650" stroke="#fafcf6" stroke-width="4" paint-order="stroke">${escape(edge.label)}</text>`;
+      return `<path d="${line.d}" fill="none" stroke="#7b7d94" stroke-width="2" marker-end="url(#arrow)"/><text x="${line.x}" y="${line.y}" font-size="10" text-anchor="middle" fill="#43476f" stroke="#f7f7fb" stroke-width="4" paint-order="stroke">${escape(edge.label)}</text>`;
     })
     .join("");
   const nodes = graph.nodes
     .map(
       (node) =>
-        `<g><rect x="${node.x}" y="${node.y}" width="220" height="130" rx="14" fill="${node.tone === "gold" ? "#f4eedf" : node.tone === "teal" ? "#e5f0eb" : "#ecf3e3"}" stroke="#91aa83"/><text x="${node.x + 18}" y="${node.y + 32}" font-size="10" fill="#4c6650">${escape(node.label)}</text><text x="${node.x + 18}" y="${node.y + 72}" font-size="18" font-weight="bold" fill="#233e31">${escape(node.title)}</text><text x="${node.x + 18}" y="${node.y + 105}" font-size="11" fill="#4c6650">${escape(node.id === "database" ? t("Registos e ficheiros privados") : "ADS / project")}</text></g>`,
+        `<g><rect x="${node.x}" y="${node.y}" width="220" height="130" rx="14" fill="${node.tone === "gold" ? "#f4eedf" : node.tone === "teal" ? "#e6e7ef" : "#e4e6f2"}" stroke="#878aa6"/><text x="${node.x + 18}" y="${node.y + 32}" font-size="10" fill="#43476f">${escape(node.label)}</text><text x="${node.x + 18}" y="${node.y + 72}" font-size="18" font-weight="bold" fill="#24273d">${escape(node.title)}</text><text x="${node.x + 18}" y="${node.y + 105}" font-size="11" fill="#43476f">${escape(node.id === "database" ? t("Registos e ficheiros privados") : "ADS / project")}</text></g>`,
     )
     .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${graph.width}" height="${graph.height + 70}" viewBox="0 -45 ${graph.width} ${graph.height + 70}" role="img"><title>${escape(graph.title)}</title><desc>${escape(t("Diagrama explicativo da aplicação. As ligações representam responsabilidades, não tráfego em tempo real."))}</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#78977c"/></marker></defs><rect x="0" y="-45" width="100%" height="100%" fill="#fafcf6"/><g font-family="Arial,sans-serif"><text x="40" y="-10" font-size="20" fill="#233e31">${escape(graph.title)}</text>${edges}${nodes}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${graph.width}" height="${graph.height + 70}" viewBox="0 -45 ${graph.width} ${graph.height + 70}" role="img"><title>${escape(graph.title)}</title><desc>${escape(t("Diagrama explicativo da aplicação. As ligações representam responsabilidades, não tráfego em tempo real."))}</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#7b7d94"/></marker></defs><rect x="0" y="-45" width="100%" height="100%" fill="#f7f7fb"/><g font-family="Arial,sans-serif"><text x="40" y="-10" font-size="20" fill="#24273d">${escape(graph.title)}</text>${edges}${nodes}</g></svg>`;
   const url = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
   );
@@ -566,7 +566,7 @@ export default function Diagram() {
                       markerHeight="5"
                       orient="auto-start-reverse"
                     >
-                      <path d="M0 0L10 5L0 10Z" fill="#78977c" />
+                      <path d="M0 0L10 5L0 10Z" fill="#7b7d94" />
                     </marker>
                   </defs>
                   {graph.edges.map((edge, edgeIndex) => {

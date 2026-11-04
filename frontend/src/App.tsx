@@ -1,14 +1,7 @@
 import "./research-workspace.css";
 import { t, useLanguage, LanguageSelector } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChevronRight,
-  Layers3,
-  Menu,
-  X,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronRight, Menu, X } from "lucide-react";
 import { getHealth } from "./api";
 import Home, { About } from "./Home";
 import { NavigationProvider, routes, useNavigation } from "./Navigation";
@@ -228,7 +221,23 @@ function Application() {
           <header className="header">
             <a className="brand" href="/" aria-label={t("ADS Project, início")}>
               <span className="brand-icon">
-                <Layers3 size={21} />
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 28 28"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 7L22 6L20 22L6 7L5 21L22 6"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <circle cx="6" cy="7" r="3" fill="currentColor" />
+                  <circle cx="22" cy="6" r="3" fill="currentColor" />
+                  <circle cx="20" cy="22" r="3" fill="currentColor" />
+                  <circle cx="5" cy="21" r="2.5" fill="currentColor" />
+                </svg>
               </span>{" "}
               ADS<span className="brand-light">/ project</span>
             </a>
