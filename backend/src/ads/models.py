@@ -193,3 +193,15 @@ class PreparationAnnotation(Base):
     version: Mapped[int] = mapped_column(primary_key=True)
     content: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SearchHistory(Identity, Base):
+    __tablename__ = "search_history"
+    collection_id: Mapped[UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    snapshot: Mapped[dict] = mapped_column(JSONB)
+    receipt_digest: Mapped[str] = mapped_column(String(64))
+    __table_args__ = (
+        UniqueConstraint("collection_id", "receipt_digest", name="uq_history_receipt"),
+    )

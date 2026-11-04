@@ -28,6 +28,7 @@ from ads.exports import router as exports_router
 from ads.preparations import cleanup_loop
 from ads.preparations import router as preparations_router
 from ads.processing import SessionAdmission
+from ads.search_history import router as history_router
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
+    app.include_router(history_router)
     app.include_router(source_router)
     app.include_router(scientific_links_router)
     app.include_router(repository_router)

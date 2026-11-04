@@ -1,3 +1,4 @@
+import "./research-workspace.css";
 import { t, useLanguage, LanguageSelector } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {

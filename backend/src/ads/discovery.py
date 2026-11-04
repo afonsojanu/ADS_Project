@@ -1,6 +1,7 @@
 import asyncio
 import math
 import re
+import secrets
 import time
 from collections import OrderedDict
 from typing import Annotated, Literal
@@ -20,6 +21,7 @@ from ads.connectors.base import (
 )
 from ads.connectors.openaire import OpenAIREConnector
 from ads.connectors.zenodo import ZenodoConnector
+from ads.search_receipts import issue_receipt
 
 
 def normalize_doi(value: str | None) -> str | None:
@@ -98,6 +100,7 @@ class SourceStatus(BaseModel):
 
 
 class SearchResult(BaseModel):
+    history_token: str | None = None
     items: list[Dataset]
     sources: list[SourceStatus]
     complete: bool
@@ -109,6 +112,7 @@ class SearchResult(BaseModel):
 
 class Discovery:
     def __init__(self, upstream, token: str | None = None):
+        self.history_key = secrets.token_bytes(32)
         self.connectors = {
             "openaire": OpenAIREConnector(upstream, token),
             "zenodo": ZenodoConnector(upstream),
@@ -269,4 +273,19 @@ async def search(
                 "sources": [s.model_dump() for s in result.sources],
             },
         )
+    result.history_token = issue_receipt(
+        result,
+        {
+            "q": q.strip(),
+            "source": source,
+            "page": page,
+            "page_size": page_size,
+            "subject": filters.subject,
+            "license": filters.license,
+            "access": access,
+            "format": format,
+            "sort": sort,
+        },
+        request.app.state.discovery.history_key,
+    )
     return result
