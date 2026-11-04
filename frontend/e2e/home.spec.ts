@@ -4,17 +4,19 @@ test("abre a aplicação e liga às três fontes reais", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Bons modelos",
+    "Da descoberta aos dados preparados.",
   );
   for (const name of ["OpenAIRE", "Zenodo", "re3data"]) {
     await expect(
       page
-        .locator(".ecosystem-strip")
+        .locator(".research-source-strip")
         .getByRole("link", { name: new RegExp(name) }),
     ).toBeVisible();
   }
   await expect(
-    page.locator(".ecosystem-strip").getByRole("link", { name: /Zenodo/ }),
+    page
+      .locator(".research-source-strip")
+      .getByRole("link", { name: /Zenodo/ }),
   ).toHaveAttribute("href", "https://zenodo.org/");
   await expect(
     page.locator("#pesquisa, #colecoes, #preparacao, #repositorios"),

@@ -239,7 +239,11 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
           change(async () => {
             await collectionRequest(`/api/collections/${activeId}`, "DELETE");
             setDetail(null);
-            await refresh();
+            const remaining = collections.filter(
+              (item) => item.id !== activeId,
+            );
+            setCollections(remaining);
+            setActiveId(remaining[0]?.id ?? "");
             setFeedback(t("Coleção eliminada."));
           }),
         removeItem: (id) =>

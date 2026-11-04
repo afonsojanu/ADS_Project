@@ -16,6 +16,7 @@ import Repositories from "./Repositories";
 import Search from "./Search";
 import Diagram from "./Diagram";
 import Journey from "./Journey";
+import ResearchWorkspace, { workRoutes } from "./ResearchWorkspace";
 import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, {
@@ -28,7 +29,7 @@ const pages = [
   {
     path: "/pesquisa",
     label: "Pesquisar",
-    title: "A próxima descoberta.",
+    title: "Pesquisar datasets",
     description:
       "Explore datasets de investigação. Conheça a origem, refine as opções e encontre o seu ponto de partida.",
     number: "01",
@@ -37,7 +38,7 @@ const pages = [
   {
     path: "/colecoes",
     label: "Coleções",
-    title: "Dê contexto às escolhas.",
+    title: "Coleções e histórico",
     description:
       "Reúna os datasets do seu projeto, compare os metadados e explore as ligações que os aproximam.",
     number: "02",
@@ -46,7 +47,7 @@ const pages = [
   {
     path: "/preparacao",
     label: "Preparação",
-    title: "Dos dados ao próximo passo.",
+    title: "Preparação de dados",
     description:
       "Inspecione, transforme e documente. Prepare um pacote para treino de modelos sem perder o rasto da origem.",
     number: "03",
@@ -55,7 +56,7 @@ const pages = [
   {
     path: "/repositorios",
     label: "Repositórios",
-    title: "Explore outras origens.",
+    title: "Catálogo de repositórios",
     description:
       "Cada área tem os seus lugares de descoberta. Conheça os repositórios de ciência aberta catalogados no re3data.",
     number: "04",
@@ -279,89 +280,98 @@ function Application() {
             </span>
           </header>
         </div>
-        <main
-          id="conteudo"
-          tabIndex={-1}
-          className={path === "/" ? "home-main" : "workspace-main"}
+        <div
+          className={
+            workRoutes.includes(path)
+              ? "application-layout is-workspace"
+              : "application-layout"
+          }
         >
-          {path === "/" && (
-            <div className="page-enter">
-              <Home />
-            </div>
-          )}
-          {pages.map(
-            ({
-              path: pagePath,
-              title,
-              label,
-              description,
-              number,
-              component: Component,
-            }) =>
-              visited.has(pagePath) && (
-                <div
-                  key={pagePath}
-                  hidden={path !== pagePath}
-                  className="page-panel page-enter"
-                  data-page={pagePath}
-                >
-                  <div className="page-intro">
-                    <div className="breadcrumbs">
-                      <a href="/">{t("Início")}</a>
-                      <ChevronRight size={13} />
-                      <span>{t(label)}</span>
-                    </div>
-                    <div className="page-intro-copy">
-                      <div>
-                        <p className="eyebrow">
-                          {number} / {t(label).toUpperCase()}
-                        </p>
-                        <h1 tabIndex={-1}>{t(title)}</h1>
-                        <p>{t(description)}</p>
+          {workRoutes.includes(path) && <ResearchWorkspace path={path} />}
+          <main
+            id="conteudo"
+            tabIndex={-1}
+            className={path === "/" ? "home-main" : "workspace-main"}
+          >
+            {path === "/" && (
+              <div className="page-enter">
+                <Home />
+              </div>
+            )}
+            {pages.map(
+              ({
+                path: pagePath,
+                title,
+                label,
+                description,
+                number,
+                component: Component,
+              }) =>
+                visited.has(pagePath) && (
+                  <div
+                    key={pagePath}
+                    hidden={path !== pagePath}
+                    className="page-panel page-enter"
+                    data-page={pagePath}
+                  >
+                    <div className="page-intro">
+                      <div className="breadcrumbs">
+                        <a href="/">{t("Início")}</a>
+                        <ChevronRight size={13} />
+                        <span>{t(label)}</span>
                       </div>
-                      {pagePath === "/sobre" ? (
-                        <span className="page-watermark" aria-hidden="true">
-                          {number}
-                        </span>
-                      ) : (
-                        <WorkspaceVisual path={pagePath} />
-                      )}
+                      <div className="page-intro-copy">
+                        <div>
+                          <p className="eyebrow">
+                            {number} / {t(label).toUpperCase()}
+                          </p>
+                          <h1 tabIndex={-1}>{t(title)}</h1>
+                          <p>{t(description)}</p>
+                        </div>
+                        {pagePath === "/sobre" ? (
+                          <span className="page-watermark" aria-hidden="true">
+                            {number}
+                          </span>
+                        ) : (
+                          <WorkspaceVisual path={pagePath} />
+                        )}
+                      </div>
                     </div>
+                    {["/pesquisa", "/colecoes", "/preparacao"].includes(
+                      pagePath,
+                    ) && (
+                      <Journey
+                        current={[
+                          "/pesquisa",
+                          "/colecoes",
+                          "/preparacao",
+                        ].indexOf(pagePath)}
+                      />
+                    )}
+                    {pagePath === "/preparacao" && <PreparationSteps />}
+                    <Component />
+                    {pagePath === "/colecoes" && (
+                      <a className="quiet-link return-search" href="/pesquisa">
+                        {t("Continuar a pesquisa ")}
+                        <ArrowRight size={16} />
+                      </a>
+                    )}
                   </div>
-                  {["/pesquisa", "/colecoes", "/preparacao"].includes(
-                    pagePath,
-                  ) && (
-                    <Journey
-                      current={[
-                        "/pesquisa",
-                        "/colecoes",
-                        "/preparacao",
-                      ].indexOf(pagePath)}
-                    />
-                  )}
-                  {pagePath === "/preparacao" && <PreparationSteps />}
-                  <Component />
-                  {pagePath === "/colecoes" && (
-                    <a className="quiet-link return-search" href="/pesquisa">
-                      {t("Continuar a pesquisa ")}
-                      <ArrowRight size={16} />
-                    </a>
-                  )}
-                </div>
-              ),
-          )}
-          {!routes.includes(path as (typeof routes)[number]) && (
-            <section className="not-found page-intro">
-              <p className="eyebrow">{t("404 / NOVO CAMINHO")}</p>
-              <h1 tabIndex={-1}>{t("Esta página não foi encontrada.")}</h1>
-              <p>{t("Escolha uma área na navegação ou volte ao início.")}</p>
-              <a className="primary-button" href="/">
-                {t("Voltar ao início ")}
-                <ArrowRight size={18} />
-              </a>
-            </section>
-          )}
-        </main>
+                ),
+            )}
+            {!routes.includes(path as (typeof routes)[number]) && (
+              <section className="not-found page-intro">
+                <p className="eyebrow">{t("404 / NOVO CAMINHO")}</p>
+                <h1 tabIndex={-1}>{t("Esta página não foi encontrada.")}</h1>
+                <p>{t("Escolha uma área na navegação ou volte ao início.")}</p>
+                <a className="primary-button" href="/">
+                  {t("Voltar ao início ")}
+                  <ArrowRight size={18} />
+                </a>
+              </section>
+            )}
+          </main>
+        </div>
         <footer>
           <a className="footer-brand" href="/">
             ADS / project

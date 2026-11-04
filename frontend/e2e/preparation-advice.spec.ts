@@ -155,3 +155,55 @@ test("assistance preserves human decisions, leaves data untouched and rejects st
     await page.request.delete(path, { headers });
   }
 });
+
+test("reanalysis preserves draft and changing context requires an explicit choice", async ({
+  page,
+}) => {
+  await page.goto("/preparacao");
+  const imported = await page.request.post(
+    "/api/preparations?name=rascunho.csv&rights_confirmed=true",
+    { headers: { "X-ADS-Request": "1" }, data: "x,y\n1,2\n1,2\n3,6\n" },
+  );
+  expect(imported.ok()).toBe(true);
+  await page.reload();
+  const advice = page.locator(".preparation-advice");
+  await advice
+    .getByRole("button", { name: "Analisar e recomendar", exact: true })
+    .click();
+  await advice.locator("#decision-duplicates").selectOption("reject");
+  await advice
+    .locator("#note-duplicates")
+    .fill("Medições repetidas intencionalmente.");
+  await advice
+    .getByRole("button", { name: "Analisar e recomendar", exact: true })
+    .click();
+  await expect(advice.locator("#note-duplicates")).toHaveValue(
+    "Medições repetidas intencionalmente.",
+  );
+  await expect(advice.locator("#decision-duplicates")).toHaveValue("reject");
+  await advice
+    .getByLabel("Tarefa para orientar as recomendações")
+    .selectOption("regression");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(advice.locator("#note-duplicates")).toHaveValue(
+    "Medições repetidas intencionalmente.",
+  );
+  await expect(
+    advice.getByLabel("Tarefa para orientar as recomendações"),
+  ).toHaveValue("unsupervised");
+  await advice
+    .getByLabel("Tarefa para orientar as recomendações")
+    .selectOption("regression");
+  await page
+    .getByRole("button", { name: "Alterar contexto", exact: true })
+    .click();
+  await expect(advice.locator("#note-duplicates")).toHaveCount(0);
+  await expect(
+    advice.getByLabel("Tarefa para orientar as recomendações"),
+  ).toHaveValue("regression");
+  await page.request.delete("/api/preparations/" + (await imported.json()).id, {
+    headers: { "X-ADS-Request": "1" },
+  });
+});

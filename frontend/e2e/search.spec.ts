@@ -382,3 +382,55 @@ test("reload starts a fresh search without restoring results or issuing a query"
   await expect(page.locator(".dataset-card")).toHaveCount(0);
   expect(requests).toBe(1);
 });
+
+test("failed replacement search preserves previous criteria and explains each failed source", async ({
+  page,
+}) => {
+  let fail = false;
+  await page.route("**/api/datasets?**", (route) =>
+    fail
+      ? route.fulfill({
+          status: 503,
+          json: {
+            sources: [
+              { source: "zenodo", error: "SOURCE_TIMEOUT" },
+              { source: "openaire", error: "SOURCE_UNAVAILABLE" },
+            ],
+          },
+        })
+      : route.fulfill({ json: payload }),
+  );
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page
+    .getByRole("button", { name: "Pesquisar datasets", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  fail = true;
+  await page.getByLabel("O que procura?").fill("biodiversity");
+  await page
+    .getByRole("button", { name: "Pesquisar datasets", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText(
+    "A fonte excedeu o tempo de resposta.",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Resultados para “climate”" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Continuam visíveis os resultados da última pesquisa/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Resultados seguintes" }),
+  ).toBeDisabled();
+  fail = false;
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Resultados para “biodiversity”" }),
+  ).toBeVisible();
+});

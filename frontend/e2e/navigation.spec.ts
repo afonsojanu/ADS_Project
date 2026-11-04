@@ -97,8 +97,8 @@ test("URLs diretos, menu, páginas informativas e página desconhecida", async (
   page,
 }) => {
   for (const [path, title] of [
-    ["/repositorios", "Explore outras origens."],
-    ["/colecoes", "Dê contexto às escolhas."],
+    ["/repositorios", "Catálogo de repositórios"],
+    ["/colecoes", "Coleções e histórico"],
     ["/sobre", "Dados abertos. Ideias em movimento."],
   ]) {
     await page.goto(path);

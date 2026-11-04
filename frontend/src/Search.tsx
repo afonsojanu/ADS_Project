@@ -1,6 +1,7 @@
 import { t, useLanguage, getLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
+import ResultTable from "./ResultTable";
 import DatasetDetail from "./DatasetDetail";
 import { SaveSearch } from "./SearchHistory";
 import { SaveDataset, useCollections } from "./Collections";
@@ -48,7 +49,11 @@ export default function Search() {
     page_size?: number;
     filters: typeof emptyFilters;
   } | null>(null);
+  const [completedRequest, setCompletedRequest] =
+    useState<typeof request>(null);
+  const [failedSources, setFailedSources] = useState<SourceStatus[]>([]);
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [view, setView] = useState<"list" | "table">("list");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -81,7 +86,7 @@ export default function Search() {
     const timer = setTimeout(() => controller.abort(), 20000);
     setLoading(true);
     setError("");
-    setResult(null);
+    setFailedSources([]);
     setSelected(null);
     const params = new URLSearchParams({
       q: request.q,
@@ -92,7 +97,12 @@ export default function Search() {
     });
     fetch(`/api/datasets?${params}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok)
+        if (!response.ok) {
+          if (response.status === 503) {
+            const failure = await response.json().catch(() => null);
+            if (!disposed && Array.isArray(failure?.sources))
+              setFailedSources(failure.sources);
+          }
           throw new Error(
             response.status === 503
               ? t(
@@ -100,10 +110,14 @@ export default function Search() {
                 )
               : t("Não foi possível concluir a pesquisa. Tente novamente."),
           );
+        }
         return response.json() as Promise<SearchResult>;
       })
       .then((data) => {
-        if (!disposed && !controller.signal.aborted) setResult(data);
+        if (!disposed && !controller.signal.aborted) {
+          setResult(data);
+          setCompletedRequest(request);
+        }
       })
       .catch((reason) => {
         if (!disposed)
@@ -371,6 +385,19 @@ export default function Search() {
       {error && (
         <div role="alert">
           <p>{t(error)}</p>
+          {failedSources.map((status) => (
+            <p key={status.source}>
+              <strong>{sourceName(status.source)}</strong>:{" "}
+              {status.error === "SOURCE_TIMEOUT"
+                ? t("A fonte excedeu o tempo de resposta.")
+                : status.error === "SOURCE_RATE_LIMIT"
+                  ? t(
+                      "A fonte atingiu o limite de pedidos. Aguarde {0} segundos antes de repetir.",
+                      status.retry_after_seconds ?? 60,
+                    )
+                  : t("A fonte não está disponível neste momento.")}
+            </p>
+          ))}
           {request && (
             <button onClick={() => setRetry(retry + 1)}>
               {t("Tentar novamente")}
@@ -390,8 +417,15 @@ export default function Search() {
           }}
         />
       )}
-      {result && request && !selected && (
+      {result && completedRequest && !selected && (
         <>
+          {(loading || error) && (
+            <p className="metadata-note">
+              {t(
+                "Continuam visíveis os resultados da última pesquisa concluída. Estes resultados ainda não correspondem à nova consulta.",
+              )}
+            </p>
+          )}
           <div className="result-summary" aria-live="polite">
             {result.history_token && (
               <SaveSearch token={result.history_token} />
@@ -399,15 +433,15 @@ export default function Search() {
 
             <h3>
               {t("Resultados para “")}
-              {request.q}”
+              {completedRequest.q}”
             </h3>
             <p>
               {t("Critérios aplicados:")}{" "}
-              {request.source === "all"
+              {completedRequest.source === "all"
                 ? t("OpenAIRE e Zenodo")
-                : sourceName(request.source)}{" "}
+                : sourceName(completedRequest.source)}{" "}
               ·{" "}
-              {Object.entries(request.filters)
+              {Object.entries(completedRequest.filters)
                 .filter(([key, value]) => value && key !== "sort")
                 .map(
                   ([key, value]) =>
@@ -415,15 +449,15 @@ export default function Search() {
                 )
                 .join(" · ") || t("sem filtros adicionais")}{" "}
               {t("· ordenação:")}{" "}
-              {request.filters.sort === "relevance"
+              {completedRequest.filters.sort === "relevance"
                 ? t("relevância")
-                : request.filters.sort === "newest"
+                : completedRequest.filters.sort === "newest"
                   ? t("mais recentes")
                   : t("mais antigos")}
             </p>
             <p>
               {result.returned_count}
-              {t(" datasets nesta página · página")} {request.page}
+              {t(" datasets nesta página · página")} {completedRequest.page}
             </p>
             <p>
               {t(
@@ -487,174 +521,209 @@ export default function Search() {
               </p>
             </div>
           )}
-          <div className="dataset-grid">
-            {result.items.map((item) => (
-              <article className="detail-card dataset-card" key={item.id}>
-                <div className="dataset-tags">
-                  {item.sources.map((ref) => (
-                    <span key={`${ref.source}:${ref.external_id}`}>
-                      {sourceName(ref.source)}
-                    </span>
-                  ))}
-                </div>
-                <h3>
-                  {item.title ??
-                    item.sources.find((s) => s.title)?.title ??
-                    t("Título não disponibilizado")}
-                </h3>
-                <dl className="result-key-facts">
-                  <div>
-                    {" "}
-                    <dt>{t("Acesso")}</dt>
-                    <dd>
-                      {item.conflicts.includes("access")
-                        ? t("As fontes indicam condições diferentes")
-                        : (item.access ?? t("Não disponibilizado"))}
-                    </dd>
+          {!!result.items.length && (
+            <div className="results-toolbar">
+              <strong>{t("Visualização dos resultados")}</strong>
+              <div role="group" aria-label={t("Visualização dos resultados")}>
+                <button
+                  aria-pressed={view === "list"}
+                  onClick={() => setView("list")}
+                >
+                  {t("Lista")}
+                </button>
+                <button
+                  aria-pressed={view === "table"}
+                  onClick={() => setView("table")}
+                >
+                  {t("Tabela")}
+                </button>
+              </div>
+            </div>
+          )}
+          {view === "table" ? (
+            <ResultTable items={result.items} onOpen={setSelected} />
+          ) : (
+            <div className="dataset-grid results-list">
+              {result.items.map((item) => (
+                <article className="detail-card dataset-card" key={item.id}>
+                  <div className="dataset-tags">
+                    {item.sources.map((ref) => (
+                      <span key={`${ref.source}:${ref.external_id}`}>
+                        {sourceName(ref.source)}
+                      </span>
+                    ))}
                   </div>
-                  <div>
-                    {" "}
-                    <dt>{t("Licença")}</dt>
-                    <dd>
-                      {item.conflicts.includes("license")
-                        ? t("As fontes indicam licenças diferentes")
-                        : (item.license ?? t("Não disponibilizada"))}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="dataset-description">
-                  {plainText(
-                    item.description ??
-                      item.sources.find((s) => s.description)?.description ??
-                      null,
-                  ).slice(0, 320)}
-                </p>
-                <div className="dataset-file-facts">
-                  <FileText size={16} aria-hidden="true" />
-                  <span>
-                    {[
-                      ...new Set(
-                        item.sources.flatMap((ref) =>
-                          (ref.distributions ?? []).flatMap((file) =>
-                            file.format
-                              ? [file.format.toUpperCase()]
-                              : /\.(csv|tsv|json|parquet|xlsx|zip|gz|txt|nc|h5)$/i.test(
-                                    file.name ?? "",
-                                  )
-                                ? [
-                                    t(
-                                      "{0} (nome do ficheiro)",
-                                      file
-                                        .name!.split(".")
-                                        .at(-1)!
-                                        .toUpperCase(),
-                                    ),
-                                  ]
-                                : [],
+                  <h3>
+                    {item.title ??
+                      item.sources.find((s) => s.title)?.title ??
+                      t("Título não disponibilizado")}
+                  </h3>
+                  <dl className="result-key-facts">
+                    <div>
+                      {" "}
+                      <dt>{t("Acesso")}</dt>
+                      <dd>
+                        {item.conflicts.includes("access")
+                          ? t("As fontes indicam condições diferentes")
+                          : (item.access ?? t("Não disponibilizado"))}
+                      </dd>
+                    </div>
+                    <div>
+                      {" "}
+                      <dt>{t("Licença")}</dt>
+                      <dd>
+                        {item.conflicts.includes("license")
+                          ? t("As fontes indicam licenças diferentes")
+                          : (item.license ?? t("Não disponibilizada"))}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="dataset-description">
+                    {plainText(
+                      item.description ??
+                        item.sources.find((s) => s.description)?.description ??
+                        null,
+                    ).slice(0, 320)}
+                  </p>
+                  <div className="dataset-file-facts">
+                    <FileText size={16} aria-hidden="true" />
+                    <span>
+                      {[
+                        ...new Set(
+                          item.sources.flatMap((ref) =>
+                            (ref.distributions ?? []).flatMap((file) =>
+                              file.format
+                                ? [file.format.toUpperCase()]
+                                : /\.(csv|tsv|json|parquet|xlsx|zip|gz|txt|nc|h5)$/i.test(
+                                      file.name ?? "",
+                                    )
+                                  ? [
+                                      t(
+                                        "{0} (nome do ficheiro)",
+                                        file
+                                          .name!.split(".")
+                                          .at(-1)!
+                                          .toUpperCase(),
+                                      ),
+                                    ]
+                                  : [],
+                            ),
                           ),
                         ),
-                      ),
-                    ].join(" · ") || t("Formato não disponibilizado")}
-                  </span>
-                </div>
-                <dl className="result-file-counts">
-                  {" "}
-                  <dt>{t("Ficheiros por fonte")}</dt>
-                  <dd>
-                    {item.sources
-                      .map((ref) => {
-                        const files = ref.distributions ?? [];
-                        const size =
-                          files.length &&
-                          files.every(
-                            (file) =>
-                              typeof file.size_bytes === "number" &&
-                              file.size_bytes >= 0,
-                          )
-                            ? files.reduce(
-                                (total, file) => total + file.size_bytes!,
-                                0,
-                              )
-                            : null;
-                        return `${sourceName(ref.source)}: ${files.length ? t("{0} ficheiro(s){1}", files.length, size !== null ? ` · ${(size / 1048576).toLocaleString(getLocale(), { maximumFractionDigits: 2 })} MiB` : t(" · dimensão não disponibilizada")) : t("não disponibilizados")}`;
-                      })
-                      .join("; ")}
-                  </dd>
-                </dl>
-                <details className="result-identifiers">
-                  <summary>{t("Identificadores do resultado")}</summary>
-                  <dl>
+                      ].join(" · ") || t("Formato não disponibilizado")}
+                    </span>
+                  </div>
+                  <dl className="result-file-counts">
                     {" "}
-                    <dt>{t("Identificador")}</dt>
+                    <dt>{t("Ficheiros por fonte")}</dt>
                     <dd>
-                      {item.doi ??
-                        item.sources.map((s) => s.external_id).join(" · ")}
+                      {item.sources
+                        .map((ref) => {
+                          const files = ref.distributions ?? [];
+                          const size =
+                            files.length &&
+                            files.every(
+                              (file) =>
+                                typeof file.size_bytes === "number" &&
+                                file.size_bytes >= 0,
+                            )
+                              ? files.reduce(
+                                  (total, file) => total + file.size_bytes!,
+                                  0,
+                                )
+                              : null;
+                          return `${sourceName(ref.source)}: ${files.length ? t("{0} ficheiro(s){1}", files.length, size !== null ? ` · ${(size / 1048576).toLocaleString(getLocale(), { maximumFractionDigits: 2 })} MiB` : t(" · dimensão não disponibilizada")) : t("não disponibilizados")}`;
+                        })
+                        .join("; ")}
                     </dd>
                   </dl>
-                </details>
-                {!!item.conflicts.length && (
-                  <p className="metadata-note">
-                    {t(
-                      "Há diferenças entre metadados das fontes. Consulte os registos originais antes de decidir.",
-                    )}
-                  </p>
-                )}
-                {!!item.possible_matches.length && (
-                  <p className="metadata-note">
-                    {t(
-                      "Existe outro resultado com título igual nesta página. Os registos foram mantidos separados.",
-                    )}
-                  </p>
-                )}
-                <div className="result-actions">
-                  <button
-                    id={`view-${item.id}`}
-                    onClick={() => setSelected(item)}
-                  >
-                    {t("Ver ficha")}
-                    <ArrowRight size={17} aria-hidden="true" />
-                    <span className="sr-only">
-                      :{" "}
-                      {item.title ??
-                        item.sources.find((s) => s.title)?.title ??
-                        item.id}
-                    </span>
-                  </button>
-                  <SaveDataset dataset={item} />
-                </div>
-                <div className="dataset-links">
-                  {item.sources.map((ref) => {
-                    const url = ref.landing_urls.map(safeLink).find(Boolean);
-                    return url ? (
-                      <a
-                        key={`${ref.source}:${ref.external_id}`}
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {t("Consultar origem · ")}
-                        {sourceName(ref.source)}
-                        <span className="sr-only">
-                          : {ref.title ?? ref.external_id}
-                          {t(" (nova janela)")}
-                        </span>
-                      </a>
-                    ) : null;
-                  })}
-                </div>
-              </article>
-            ))}
-          </div>
+                  <details className="result-identifiers">
+                    <summary>{t("Identificadores do resultado")}</summary>
+                    <dl>
+                      {" "}
+                      <dt>{t("Identificador")}</dt>
+                      <dd>
+                        {item.doi ??
+                          item.sources.map((s) => s.external_id).join(" · ")}
+                      </dd>
+                    </dl>
+                  </details>
+                  {!!item.conflicts.length && (
+                    <p className="metadata-note">
+                      {t(
+                        "Há diferenças entre metadados das fontes. Consulte os registos originais antes de decidir.",
+                      )}
+                    </p>
+                  )}
+                  {!!item.possible_matches.length && (
+                    <p className="metadata-note">
+                      {t(
+                        "Existe outro resultado com título igual nesta página. Os registos foram mantidos separados.",
+                      )}
+                    </p>
+                  )}
+                  <div className="result-actions">
+                    <button
+                      id={`view-${item.id}`}
+                      onClick={() => setSelected(item)}
+                    >
+                      {t("Ver ficha")}
+                      <ArrowRight size={17} aria-hidden="true" />
+                      <span className="sr-only">
+                        :{" "}
+                        {item.title ??
+                          item.sources.find((s) => s.title)?.title ??
+                          item.id}
+                      </span>
+                    </button>
+                    <SaveDataset dataset={item} />
+                  </div>
+                  <div className="dataset-links">
+                    {item.sources.map((ref) => {
+                      const url = ref.landing_urls.map(safeLink).find(Boolean);
+                      return url ? (
+                        <a
+                          key={`${ref.source}:${ref.external_id}`}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t("Consultar origem · ")}
+                          {sourceName(ref.source)}
+                          <span className="sr-only">
+                            : {ref.title ?? ref.external_id}
+                            {t(" (nova janela)")}
+                          </span>
+                        </a>
+                      ) : null;
+                    })}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
           <div className="pagination">
             <button
-              disabled={request.page === 1}
-              onClick={() => setRequest({ ...request, page: request.page - 1 })}
+              disabled={loading || !!error || completedRequest.page === 1}
+              onClick={() =>
+                setRequest({
+                  ...completedRequest,
+                  page: completedRequest.page - 1,
+                })
+              }
             >
               {t("Resultados anteriores")}
             </button>
             <button
-              disabled={!result.sources.some((s) => s.has_next)}
-              onClick={() => setRequest({ ...request, page: request.page + 1 })}
+              disabled={
+                loading || !!error || !result.sources.some((s) => s.has_next)
+              }
+              onClick={() =>
+                setRequest({
+                  ...completedRequest,
+                  page: completedRequest.page + 1,
+                })
+              }
             >
               {t("Resultados seguintes")}
             </button>
