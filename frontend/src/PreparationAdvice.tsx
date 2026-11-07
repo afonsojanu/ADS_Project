@@ -1,3 +1,4 @@
+import ConfirmAction from "./ConfirmAction";
 import { useEffect, useRef, useState } from "react";
 import { t, useLanguage, getLocale } from "./i18n";
 import { preparationRequest, type Prepared } from "./Preparation";
@@ -67,6 +68,8 @@ export default function PreparationAdvice({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [feedback, setFeedback] = useState("");
+  const [pendingContext, setPendingContext] = useState<Context | null>(null);
+  const [savedDraft, setSavedDraft] = useState("");
   const reviewGeneration = useRef(0);
   const changing = useRef(false),
     controller = useRef<AbortController | null>(null);
@@ -96,6 +99,18 @@ export default function PreparationAdvice({
     };
   }, [current.id]);
   function changeContext(next: Context) {
+    if (
+      decisions.some((d) => d.choice !== "defer" || d.note.trim()) &&
+      JSON.stringify(decisions) !== savedDraft
+    ) {
+      setPendingContext(next);
+      return;
+    }
+    applyContext(next);
+  }
+  function applyContext(next: Context) {
+    setPendingContext(null);
+    setSavedDraft("");
     setContext(next);
     setDiagnosis(null);
     setDecisions([]);
@@ -148,14 +163,26 @@ export default function PreparationAdvice({
           signal: signal.signal,
         });
         if (signal.signal.aborted) return;
+        const sameRevision =
+          diagnosis?.cleaning_revision === value.cleaning_revision &&
+          diagnosis?.split_revision === value.split_revision;
         setDiagnosis(value);
         setDecisions(
-          value.recommendations.map((r) => ({
-            id: r.id,
-            choice: "defer",
-            note: "",
-          })),
+          value.recommendations.map((r) => {
+            const existing = decisions.find((d) => d.id === r.id);
+            return {
+              id: r.id,
+              choice: sameRevision && existing ? existing.choice : "defer",
+              note: existing?.note ?? "",
+            };
+          }),
         );
+        if (decisions.length)
+          setFeedback(
+            t(
+              "As notas foram conservadas. Se os dados mudaram, confirme novamente as decisões.",
+            ),
+          );
       } else if (diagnosis) {
         const value = await preparationRequest<Review>(path + "/reviews", {
           method: "PUT",
@@ -171,6 +198,7 @@ export default function PreparationAdvice({
         });
         if (signal.signal.aborted) return;
         setReviews((values) => [value, ...values]);
+        setSavedDraft(JSON.stringify(decisions));
         setFeedback(t("Decisões guardadas. Os dados não foram alterados."));
       }
     } catch (e) {
@@ -194,6 +222,12 @@ export default function PreparationAdvice({
   const blocked = busy || disabled;
   return (
     <section className="preparation-advice" aria-labelledby="advice-title">
+      {pendingContext && (
+        <ConfirmAction
+          onCancel={() => setPendingContext(null)}
+          onConfirm={() => applyContext(pendingContext)}
+        />
+      )}
       <div className="research-section-heading">
         <div>
           <h3 id="advice-title">{t("Preparação assistida")}</h3>

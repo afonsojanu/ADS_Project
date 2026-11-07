@@ -8,7 +8,11 @@ import {
   Network,
   SlidersHorizontal,
 } from "lucide-react";
-import DatasetMap from "./DatasetMap";
+import ResearchAtlas from "./ResearchAtlas";
+import { useState } from "react";
+import { useNavigation } from "./Navigation";
+import { useCollections } from "./Collections";
+import { Search as SearchIcon } from "lucide-react";
 
 export const sources = [
   {
@@ -97,52 +101,75 @@ export function SourceCards() {
 }
 export default function Home() {
   useLanguage();
+  const [query, setQuery] = useState("");
+  const navigation = useNavigation();
+  const collections = useCollections();
   return (
-    <>
-      <section className="hero home-hero">
-        <div className="hero-copy">
-          <p className="eyebrow">
-            <span />
-            {t(" CIÊNCIA ABERTA, NOVAS POSSIBILIDADES")}
-          </p>
-          <h1 tabIndex={-1}>
-            {t("Bons modelos")}
-            <br />
-            {t("começam com")}
-            <br />
-            <em>{t("bons dados.")}</em>
-          </h1>
-          <p className="hero-description">
-            {t(
-              "Entre a descoberta e o próximo modelo, há escolhas que fazem a diferença. Encontre, compreenda e prepare dados de investigação.",
-            )}
-          </p>
-          <div className="hero-actions">
-            <a className="primary-button" href="/pesquisa">
-              {t("Descobrir datasets ")}
-              <ArrowRight size={18} />
-            </a>
-            <a className="quiet-link" href="/sobre">
-              {t("Conhecer o projeto ")}
-              <ArrowUpRight size={16} />
+    <div className="atlas-home">
+      <section className="atlas-hero">
+        <div className="atlas-hero-heading">
+          <div>
+            <p className="atlas-product-name">
+              {t("Um espaço para a ciência aberta")}
+            </p>
+            <h1 tabIndex={-1}>{t("Cada descoberta abre novas ligações.")}</h1>
+          </div>
+          <div className="atlas-hero-introduction">
+            <p>
+              {t(
+                "Descubra datasets, aproxime referências e prepare os seus dados. A investigação ganha contexto quando as peças se ligam.",
+              )}
+            </p>
+            <a href="/pesquisa" className="atlas-text-link">
+              {t("Descobrir datasets")}
+              <ArrowUpRight size={19} />
             </a>
           </div>
-          <p className="hero-footnote">
-            <Check size={14} />
-            {t(" Metadados com origem. Escolhas informadas.")}
-          </p>
         </div>
-        <DatasetMap />
+        <form
+          className="atlas-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!query.trim()) return;
+            collections.setReplay({
+              q: query.trim(),
+              source: "all",
+              page: 1,
+              page_size: 12,
+              subject: "",
+              license: "",
+              access: "",
+              format: "",
+              sort: "relevance",
+            });
+            navigation.navigate("/pesquisa");
+          }}
+        >
+          <SearchIcon size={22} aria-hidden="true" />
+          <label className="sr-only" htmlFor="home-dataset-query">
+            {t("Pesquisar datasets de ciência aberta")}
+          </label>
+          <input
+            id="home-dataset-query"
+            required
+            maxLength={200}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("Qual é a sua pergunta de investigação?")}
+          />
+          <span>{t("OpenAIRE e Zenodo")}</span>
+          <button type="submit">
+            {t("Pesquisar")}
+            <ArrowRight size={18} />
+          </button>
+        </form>
+        <ResearchAtlas />
       </section>
       <section
-        className="ecosystem-strip"
+        className="atlas-source-directory research-source-strip"
         aria-label={t("Ecossistema de ciência aberta")}
       >
-        <span>
-          {t("UMA PORTA PARA A")}
-          <br />
-          <strong>{t("ciência aberta.")}</strong>
-        </span>
+        <p>{t("Fontes que dão contexto")}</p>
         <div>
           {sources.map((source) => (
             <a
@@ -151,141 +178,69 @@ export default function Home() {
               target="_blank"
               rel="noreferrer"
             >
-              <span className="ecosystem-mark">{source.mark}</span>
-              {source.name}
-              <ArrowUpRight size={14} />
+              <strong>{source.name}</strong>
+              <span>{t(source.kind)}</span>
+              <ArrowUpRight size={18} />
             </a>
           ))}
         </div>
-        <span className="ecosystem-note">
-          {t("Fontes reais.")}
-          <br />
-          {t("Contexto preservado.")}
-        </span>
       </section>
-      <section className="home-workflow">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">
-              {t("MENOS DISTÂNCIA ENTRE IDEIA E DADOS")}
-            </p>
-            <h2>{t("Um percurso. Novas possibilidades.")}</h2>
-          </div>
-          <p>
-            {t("Uma área para cada etapa.")}
-            <br />
-            {t("O contexto acompanha-o.")}
-          </p>
-        </div>
-        <div className="workflow-grid">
-          {steps.map(
-            ({ n, title, short, text, href, action, icon: Icon, tags }) => (
-              <a className={`workflow-card workflow-${n}`} href={href} key={n}>
-                <div className="workflow-top">
-                  <span>
-                    {n} / {t(short)}
-                  </span>
-                  <ArrowUpRight size={19} />
-                </div>
-                <div className="workflow-visual" aria-hidden="true">
-                  <span className="workflow-orbit" />
-                  <span className="workflow-orbit workflow-orbit-second" />
-                  <span className="workflow-icon">
-                    <Icon size={35} strokeWidth={1.3} />
-                  </span>
-                  <span className="workflow-dot" />
-                  <span className="workflow-dot workflow-dot-second" />
-                </div>
-                <h3>{t(title)}</h3>
-                <p>{t(text)}</p>
-                <div className="workflow-tags">
-                  {tags.map((tag) => (
-                    <span key={t(tag)}>{t(tag)}</span>
-                  ))}
-                </div>
-                <span className="workflow-action">
-                  {t(action)}
-                  <ArrowRight size={16} />
-                </span>
-              </a>
-            ),
-          )}
-        </div>
-      </section>
-      <section className="home-principles">
-        <div>
-          <p className="eyebrow">{t("O CONTEXTO TAMBÉM É UM DADO")}</p>
-          <h2>
-            {t("Não basta encontrar.")}
-            <br />
-            <em>{t("É preciso compreender.")}</em>
-          </h2>
+      <section className="atlas-method">
+        <div className="atlas-method-intro">
+          <span className="atlas-section-symbol">
+            <Network size={28} />
+          </span>
+          <h2>{t("O resultado é só o início.")}</h2>
           <p>
             {t(
-              "Uma licença, uma versão ou uma transformação pode mudar a forma como usa um dataset. Aqui, essas escolhas ficam à vista.",
+              "Uma pesquisa encontra referências. O trabalho científico exige perceber de onde vêm, como se relacionam e o que pode fazer com os dados.",
             )}
           </p>
-          <a className="quiet-link" href="/sobre">
-            {t("Como foi pensado ")}
-            <ArrowRight size={16} />
+          <a href="/sobre" className="atlas-text-link">
+            {t("Conhecer o projeto")}
+            <ArrowUpRight size={18} />
           </a>
         </div>
-        <div className="principle-list">
-          {[
-            {
-              icon: Network,
-              title: t("A origem acompanha os dados"),
-              text: t(
-                "Fontes, identificadores e relações declaradas conservam o seu contexto.",
-              ),
-            },
-            {
-              icon: GitCompareArrows,
-              title: t("As diferenças ficam claras"),
-              text: t(
-                "Compare os metadados e distinga o que é conhecido do que não foi disponibilizado.",
-              ),
-            },
-            {
-              icon: SlidersHorizontal,
-              title: t("Cada transformação deixa um rasto"),
-              text: t(
-                "O original é preservado e o pacote preparado inclui o percurso de transformação.",
-              ),
-            },
-          ].map(({ icon: Icon, title, text }) => (
-            <article key={t(title)}>
-              <span>
-                <Icon size={21} />
-              </span>
+        <div className="atlas-method-steps">
+          {steps.map(({ n, short, text, href, action, icon: Icon }) => (
+            <article key={n}>
+              <div className="atlas-method-marker">
+                <Icon size={22} />
+                <span>{n}</span>
+              </div>
               <div>
-                <h3>{t(title)}</h3>
+                <h3>{t(short)}</h3>
                 <p>{t(text)}</p>
+                <a href={href}>
+                  {t(action)}
+                  <ArrowRight size={16} />
+                </a>
               </div>
             </article>
           ))}
         </div>
       </section>
-      <section className="home-cta">
+      <section className="atlas-provenance">
+        <div className="atlas-provenance-mark" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <Check size={35} />
+        </div>
         <div>
-          <p className="eyebrow">{t("DA CURIOSIDADE AO PRÓXIMO PROJETO")}</p>
-          <h2>
-            {t("Os dados estão lá.")}
-            <br />
-            {t("A descoberta começa consigo.")}
-          </h2>
+          <h2>{t("O contexto não se perde pelo caminho.")}</h2>
+          <p>
+            {t(
+              "Guarde os critérios da pesquisa, mantenha as fontes acessíveis e registe as decisões de preparação. As coleções guardam um índice; os datasets permanecem na origem.",
+            )}
+          </p>
         </div>
-        <a className="primary-button" href="/pesquisa">
-          {t("Começar a explorar ")}
-          <ArrowRight size={18} />
+        <a href="/diagrama">
+          {t("Explorar a aplicação")}
+          <ArrowUpRight size={20} />
         </a>
-        <div className="cta-contours" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
       </section>
-    </>
+    </div>
   );
 }
 export function About() {

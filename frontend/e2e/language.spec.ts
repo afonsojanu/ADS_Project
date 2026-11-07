@@ -18,17 +18,17 @@ test("idioma persiste em todas as páginas, atualiza acessibilidade e o SVG", as
   await language(page, "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Good models",
+    "Every discovery opens new connections.",
   );
   await page.reload();
   await expect(
     page.getByRole("button", { name: "English", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   for (const [path, title] of [
-    ["/pesquisa", "Your next discovery."],
-    ["/colecoes", "Give your choices context."],
-    ["/preparacao", "From data to your next step."],
-    ["/repositorios", "Explore other sources."],
+    ["/pesquisa", "Search datasets"],
+    ["/colecoes", "Collections and history"],
+    ["/preparacao", "Data preparation"],
+    ["/repositorios", "Repository catalogue"],
     ["/sobre", "Open data. Ideas in motion."],
     ["/diagrama", "See how it all connects."],
   ]) {
