@@ -184,10 +184,20 @@ Os testes de rotina simulam as fontes externas para serem reproduzíveis. Não p
 
 A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os três grupos de testes do [GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions/runs/38061006080): API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel. Este resultado refere-se a esse commit; consulte o CI do respetivo PR para alterações posteriores.
 
+## Contas e acesso
+
+O botão **Entrar** abre o login, com acesso ao registo e à recuperação de palavra-passe. O registo exige confirmação de email. Coleções e histórico guardados após o login pertencem à conta e ficam acessíveis nos dispositivos onde o utilizador entra. A área **A minha conta** permite associar explicitamente coleções, histórico e preparações da sessão local anterior.
+
+No Docker local, as mensagens de verificação e recuperação são recebidas no [Mailpit](http://127.0.0.1:8025). Use um email de ensaio ao criar a conta e abra aí a mensagem para confirmar o endereço. A caixa local é partilhada pelos ensaios desta instalação e não envia mensagens para a Internet.
+
+As palavras-passe usam Argon2id. As sessões usam cookies HttpOnly e têm duração máxima de sete dias. A recuperação de palavra-passe revoga as sessões da conta. As ligações por email têm utilização única e validade de 24 horas para verificação e uma hora para recuperação.
+
+Para uma instalação pública, configure `ADS_ENVIRONMENT=production`, `ADS_PUBLIC_URL` com a origem HTTPS, `ADS_ALLOWED_HOSTS` em JSON, `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_FROM`, `ADS_SMTP_STARTTLS=true` e as credenciais SMTP nas variáveis de ambiente. O arranque valida HTTPS, hosts e transporte de email. O proxy de entrada deve servir HTTPS. O serviço Mailpit destina-se à demonstração local.
+
 ## Normas, limites e tratamento dos dados
 
 - A preparação aceita CSV UTF-8, com cabeçalho, até **20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células**.
-- Ficheiros e amostras expiram após **24 horas**, por defeito; as sessões e coleções duram **30 dias**. O acesso depende da sessão anónima do navegador, não de uma conta pessoal.
+- Ficheiros e amostras expiram após **24 horas**, por defeito. As coleções e o histórico da conta podem ser recuperados ao entrar noutro navegador. O modo de sessão local conserva o prazo de **30 dias** e permite associação explícita à conta.
 - A divisão suporta métodos aleatório, estratificado, por grupos e cronológico. Não combina automaticamente esses métodos nem define um intervalo de previsão. As transformações ajustáveis usam apenas o treino.
 - O pacote exportado inclui Croissant validado com o SDK oficial, mapeamento DCAT em RDF e reprodução independente das APIs externas. A inferência CSV do SDK pode interpretar valores como `NA`, zeros iniciais ou inteiros grandes de forma diferente; os CSV preparados e o script de reprodução são a referência dos valores.
 - FAIR é usado como orientação, sem alegar certificação. Licença ausente significa desconhecida; acesso aberto não substitui autorização para reutilização.

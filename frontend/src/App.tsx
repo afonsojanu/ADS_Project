@@ -1,3 +1,9 @@
+import AccountPage, {
+  AccountLink,
+  AuthProvider,
+  authRoutes,
+  useAuth,
+} from "./Auth";
 import "./research-workspace.css";
 import { t, useLanguage, LanguageSelector } from "./i18n";
 import { useEffect, useRef, useState } from "react";
@@ -153,6 +159,7 @@ function PreparationSteps() {
 }
 function Application() {
   const language = useLanguage();
+  const auth = useAuth();
   const { path, visited } = useNavigation();
   const [menu, setMenu] = useState(false);
   const header = useRef<HTMLDivElement>(null);
@@ -183,7 +190,22 @@ function Application() {
   );
   useEffect(() => {
     setMenu(false);
-    document.title = `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Ciência aberta, novas possibilidades") : t("Página não encontrada")))} · ADS Project`;
+    const accountTitle = authRoutes.includes(path)
+      ? t(
+          path === "/conta"
+            ? "A minha conta"
+            : path === "/registar"
+              ? "Criar conta"
+              : path === "/entrar"
+                ? "Entrar"
+                : path === "/verificar-email"
+                  ? "Confirmar email"
+                  : "Recuperar acesso",
+        )
+      : undefined;
+    document.title = accountTitle
+      ? `${accountTitle} · ADS Project`
+      : `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Ciência aberta, novas possibilidades") : t("Página não encontrada")))} · ADS Project`;
   }, [path, language]);
   useEffect(() => {
     const controller = new AbortController();
@@ -200,12 +222,24 @@ function Application() {
       clearTimeout(timer);
     };
   }, []);
+  if (auth.error)
+    return (
+      <main id="conteudo" tabIndex={-1} className="account-loading">
+        <h1>{t("A sua conta está temporariamente indisponível.")}</h1>
+        <p role="alert">{auth.error}</p>
+        <button onClick={() => auth.refresh()}>{t("Tentar novamente")}</button>
+      </main>
+    );
+  if (auth.loading)
+    return (
+      <main id="conteudo" tabIndex={-1} className="account-loading">
+        <h1>ADS Project</h1>
+        <p role="status">{t("A verificar a sua conta…")}</p>
+      </main>
+    );
   return (
-    <PreparationProvider>
+    <PreparationProvider key={`${auth.user?.id ?? "guest"}:${auth.generation}`}>
       <CollectionsProvider>
-        <a className="skip-link" href="#conteudo">
-          {t("Saltar para o conteúdo")}
-        </a>
         <div
           className={`header-shell ${path === "/diagrama" ? "diagram-page-header" : ""}`}
           ref={header}
@@ -279,6 +313,7 @@ function Application() {
               ))}
             </nav>
             <LanguageSelector />
+            <AccountLink />
             <span className={`service-status ${status}`} role="status">
               <span />
               {status === "online"
@@ -302,6 +337,11 @@ function Application() {
             tabIndex={-1}
             className={path === "/" ? "home-main" : "workspace-main"}
           >
+            {authRoutes.includes(path) && (
+              <div className="account-page" key={path}>
+                <AccountPage />
+              </div>
+            )}
             {path === "/" && (
               <div className="page-enter">
                 <Home />
@@ -403,7 +443,12 @@ export default function App() {
   useLanguage();
   return (
     <NavigationProvider>
-      <Application />
+      <a className="skip-link" href="#conteudo">
+        {t("Saltar para o conteúdo")}
+      </a>
+      <AuthProvider>
+        <Application />
+      </AuthProvider>
     </NavigationProvider>
   );
 }

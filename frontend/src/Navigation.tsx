@@ -17,6 +17,12 @@ export const routes = [
   "/repositorios",
   "/sobre",
   "/diagrama",
+  "/entrar",
+  "/registar",
+  "/recuperar-acesso",
+  "/verificar-email",
+  "/redefinir-palavra-passe",
+  "/conta",
 ] as const;
 export type Route = (typeof routes)[number];
 const legacy: Record<string, Route> = {
@@ -58,7 +64,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   function focusHeading() {
     document
       .querySelector<HTMLElement>(
-        "main > .page-enter:not([hidden]) h1, main > .not-found h1",
+        "main > .page-enter:not([hidden]) h1, main > .not-found h1, main > .account-page h1",
       )
       ?.focus({ preventScroll: true });
   }

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ads.annotations import router as annotations_router
+from ads.auth import router as auth_router
 from ads.collections import dataset_router
 from ads.collections import router as collections_router
 from ads.config import Settings
@@ -25,6 +26,7 @@ from ads.database import create_engine
 from ads.discovery import Discovery
 from ads.discovery import router as discovery_router
 from ads.exports import router as exports_router
+from ads.mailer import mail_loop
 from ads.preparation_advice import router as advice_router
 from ads.preparations import cleanup_loop
 from ads.preparations import router as preparations_router
@@ -57,12 +59,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.preparation_slots = asyncio.Semaphore(2)
         app.state.session_admission = SessionAdmission()
+        app.state.password_slots = asyncio.Semaphore(2)
         cleanup = asyncio.create_task(cleanup_loop(app))
+        mailer = asyncio.create_task(mail_loop(app)) if config.smtp_host else None
         try:
             yield
         finally:
             cleanup.cancel()
-            await asyncio.gather(cleanup, return_exceptions=True)
+            if mailer:
+                mailer.cancel()
+            await asyncio.gather(cleanup, *([mailer] if mailer else []), return_exceptions=True)
             await app.state.discovery.close()
             await app.state.upstream.aclose()
             await app.state.engine.dispose()
@@ -77,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
+    app.include_router(auth_router)
     app.include_router(advice_router)
     app.include_router(history_router)
     app.include_router(source_router)
@@ -115,7 +122,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 max_age=2592000,
                 secure=config.environment == "production",
             )
-        if request.url.path.startswith(("/api/collections", "/api/preparations", "/api/datasets/")):
+        if request.url.path.startswith(
+            ("/api/auth", "/api/collections", "/api/preparations", "/api/datasets/")
+        ):
             response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"

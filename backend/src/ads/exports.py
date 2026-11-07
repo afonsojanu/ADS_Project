@@ -10,8 +10,8 @@ from starlette.concurrency import run_in_threadpool
 
 from ads.collections import Owner, Session
 from ads.exporting import NAMES, build_package
+from ads.identity import owner_still_valid
 from ads.models import (
-    AnonymousSession,
     Preparation,
     PreparationAnnotation,
     PreparationAsset,
@@ -133,11 +133,8 @@ async def export_preparation(
             or latest_annotation != payload.expected_annotation_version
         ):
             raise HTTPException(409, "A preparação mudou durante a exportação. Atualize e repita.")
-        valid_owner = await session.get(AnonymousSession, owner_id, populate_existing=True)
-        if (
-            expires_at <= datetime.now(UTC)
-            or valid_owner is None
-            or valid_owner.expires_at <= datetime.now(UTC)
+        if expires_at <= datetime.now(UTC) or not await owner_still_valid(
+            request, session, owner_id
         ):
             raise HTTPException(410, "A sessão ou preparação expirou durante a exportação.")
         return Response(

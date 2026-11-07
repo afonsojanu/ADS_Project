@@ -160,7 +160,7 @@ const architecture: DiagramNode[] = [
     outcome: "Interação com o utilizador.",
     facts: [
       "O estado não guardado perde-se ao recarregar.",
-      "Os dados privados dependem do cookie da sessão.",
+      "As contas usam sessões privadas. Coleções e histórico pertencem ao utilizador.",
     ],
     href: "/pesquisa",
   },

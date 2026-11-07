@@ -1,3 +1,4 @@
+import { useAuth } from "./Auth";
 import { t, useLanguage, getLocale } from "./i18n";
 import {
   createContext,
@@ -252,6 +253,10 @@ export async function preparationRequest<T>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 export function PreparationProvider({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const storageKey = auth.user
+    ? "ads_preparation:" + auth.user.id
+    : "ads_preparation";
   useLanguage();
   const { navigate } = useNavigation();
   const [limits, setLimits] = useState<Limits>({
@@ -274,7 +279,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
   function retain(value: Prepared) {
     active.current = value.id;
     setCurrent(value);
-    localStorage.setItem("ads_preparation", value.id);
+    localStorage.setItem(storageKey, value.id);
     setValues((old) => [
       {
         id: value.id,
@@ -301,7 +306,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
       .then(async (result) => {
         if (controller.signal.aborted || version !== revision.current) return;
         setValues(result);
-        const stored = localStorage.getItem("ads_preparation");
+        const stored = localStorage.getItem(storageKey);
         const active = result.find((v) => v.id === stored) ?? result[0];
         if (active) {
           const value = await preparationRequest<Prepared>(
@@ -435,7 +440,7 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
             setValues((old) => old.filter((v) => v.id !== current.id));
             active.current = null;
             setCurrent(null);
-            localStorage.removeItem("ads_preparation");
+            localStorage.removeItem(storageKey);
           }),
       }}
     >

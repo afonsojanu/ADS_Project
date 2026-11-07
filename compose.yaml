@@ -19,8 +19,16 @@ services:
       ADS_DATABASE_HOST: db
       ADS_DATABASE_PORT: 5432
       ADS_DATABASE_PASSWORD: ${ADS_POSTGRES_PASSWORD:-ads_local}
-      ADS_ENVIRONMENT: development
+      ADS_ENVIRONMENT: ${ADS_ENVIRONMENT:-development}
       ADS_OPENAIRE_TOKEN: ${ADS_OPENAIRE_TOKEN:-}
+      ADS_ALLOWED_HOSTS: '${ADS_ALLOWED_HOSTS:-["localhost","127.0.0.1","backend","testserver"]}'
+      ADS_PUBLIC_URL: ${ADS_PUBLIC_URL:-http://127.0.0.1:5180}
+      ADS_SMTP_HOST: ${ADS_SMTP_HOST:-mailpit}
+      ADS_SMTP_PORT: ${ADS_SMTP_PORT:-1025}
+      ADS_SMTP_FROM: ${ADS_SMTP_FROM:-accounts@ads.local}
+      ADS_SMTP_STARTTLS: ${ADS_SMTP_STARTTLS:-false}
+      ADS_SMTP_USER: ${ADS_SMTP_USER:-}
+      ADS_SMTP_PASSWORD: ${ADS_SMTP_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -30,6 +38,12 @@ services:
       timeout: 5s
       retries: 5
     init: true
+  mailpit:
+    image: axllent/mailpit:v1.27.4@sha256:df6c2541907e1be6fac21f509927cf6ed771617a1f4b361ef66d97bd05593d2d
+    ports:
+      - "127.0.0.1:${ADS_MAIL_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 200
   frontend:
     build: ./frontend
     ports:

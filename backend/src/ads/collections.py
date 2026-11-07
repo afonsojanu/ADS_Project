@@ -17,6 +17,7 @@ from ads.connectors.zenodo import map_dataset as map_zenodo
 from ads.database import session_factory
 from ads.discovery import Dataset as DatasetResponse
 from ads.discovery import aggregate
+from ads.identity import AUTH_COOKIE, account_for_request, owner_still_valid
 from ads.models import AnonymousSession, Collection, CollectionItem, Dataset, SourceReference
 
 COOKIE = "ads_session"
@@ -32,6 +33,11 @@ async def owner(
 ) -> str:
     if request.method not in ("GET", "HEAD") and request.headers.get("x-ads-request") != "1":
         raise HTTPException(403, "O pedido deve ser enviado pela aplicação.")
+    if request.cookies.get(AUTH_COOKIE):
+        account = await account_for_request(request, session)
+        if account is None:
+            raise HTTPException(401, "A sessão da conta expirou. Entre novamente.")
+        return account.owner_id
     token = request.cookies.get(COOKIE)
     now = datetime.now(UTC)
     if token is None:
@@ -281,6 +287,8 @@ async def select_dataset(
             raise HTTPException(422, "Identificador Zenodo inválido.")
         external_id = int(external_id)
     record = await request.app.state.discovery.connectors[payload.source].detail(external_id)
+    if not await owner_still_valid(request, session, owner_id):
+        raise HTTPException(401, "A sessão expirou durante a consulta. Entre novamente.")
     item = aggregate([record])[0]
     if len(item.doi or "") > 512 or len(item.version or "") > 256:
         raise HTTPException(502, "A fonte devolveu identificadores demasiado longos.")

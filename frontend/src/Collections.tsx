@@ -1,3 +1,4 @@
+import { AccountBanner, useAuth } from "./Auth";
 import { t, useLanguage } from "./i18n";
 import {
   createContext,
@@ -80,12 +81,16 @@ export function useCollections() {
 
 export function CollectionsProvider({ children }: { children: ReactNode }) {
   useLanguage();
+  const auth = useAuth();
+  const storageKey = auth.user
+    ? "ads_collection:" + auth.user.id
+    : "ads_collection";
   const [pendingSearch, setPendingSearch] = useState<string | null>(null);
   const [replay, setReplay] = useState<SearchCriteria | null>(null);
   const [pending, setPending] = useState<Dataset | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [activeId, setActiveId] = useState(
-    () => localStorage.getItem("ads_collection") ?? "",
+    () => localStorage.getItem(storageKey) ?? "",
   );
   const [detail, setDetail] = useState<CollectionDetail | null>(null);
   const [busy, setBusy] = useState(false);
@@ -138,7 +143,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const version = ++revision.current;
-    localStorage.setItem("ads_collection", activeId);
+    localStorage.setItem(storageKey, activeId);
     setDetail(null);
     if (!activeId) return;
     const controller = new AbortController();
@@ -310,6 +315,7 @@ export function SaveDataset({ dataset }: { dataset: Dataset }) {
 
 export default function Collections() {
   useLanguage();
+  const auth = useAuth();
   const state = useCollections();
   const [name, setName] = useState("");
   const [rename, setRename] = useState("");
@@ -330,16 +336,21 @@ export default function Collections() {
     >
       <p className="eyebrow">{t("AS SUAS ESCOLHAS")}</p>
       <h2 id="collections-title">{t("Coleções de datasets.")}</h2>
+      <AccountBanner />
       <p>
         {t(
-          "Guarde pesquisas, filtros e referências nesta sessão do navegador. Os datasets selecionados para comparar ficam separados do histórico.",
+          auth.user
+            ? "Guarde pesquisas, filtros e referências na sua conta. Os datasets selecionados para comparar ficam separados do histórico."
+            : "Guarde pesquisas, filtros e referências nesta sessão do navegador. Os datasets selecionados para comparar ficam separados do histórico.",
         )}
       </p>
-      <p className="filter-note">
-        {t(
-          "Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias. Limpar cookies ou mudar de navegador não recupera estas coleções.",
-        )}
-      </p>
+      {!auth.user && (
+        <p className="filter-note">
+          {t(
+            "Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias. Limpar cookies ou mudar de navegador não recupera estas coleções.",
+          )}
+        </p>
+      )}
       {state.pendingSearch && (
         <aside className="saved-search-pending">
           <p>{t("Pesquisa pronta a guardar. Escolha ou crie uma coleção.")}</p>
