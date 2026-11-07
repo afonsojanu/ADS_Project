@@ -18,7 +18,8 @@ from ads.collections import Owner, Session
 from ads.csv_cleaning import CleaningConfirmation, CleaningPlan, clean_csv
 from ads.csv_profile import parse_csv, profile_csv
 from ads.csv_split import SplitPlan, split_csv
-from ads.models import AnonymousSession, Preparation, PreparationAsset
+from ads.identity import owner_still_valid
+from ads.models import Account, AnonymousSession, Preparation, PreparationAsset
 from ads.processing import preparation_slot
 
 router = APIRouter(prefix="/api/preparations", tags=["Preparação de dados"])
@@ -90,8 +91,14 @@ def verify_checksum(content: bytes, expected: str | None) -> str:
 
 
 async def expire_preparations(session: Session):
+    await session.execute(text("SELECT pg_advisory_xact_lock(220019)"))
+    await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
     now = datetime.now(UTC)
-    valid_owners = select(AnonymousSession.token_hash).where(AnonymousSession.expires_at > now)
+    valid_owners = (
+        select(AnonymousSession.token_hash)
+        .where(AnonymousSession.expires_at > now)
+        .union(select(Account.owner_id))
+    )
     await session.execute(delete(Preparation).where(Preparation.owner_id.not_in(valid_owners)))
     expired_ids = select(Preparation.id).where(Preparation.expires_at <= now)
     await session.execute(
@@ -169,14 +176,10 @@ async def store(
     owner_id: str,
 ):
     profile = await run_in_threadpool(profile_csv, content, separator)
-    await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
     await expire_preparations(session)
+    await session.execute(text("SELECT pg_advisory_xact_lock(220019)"))
     await session.execute(text("SELECT pg_advisory_xact_lock(220022)"))
-    if not await session.scalar(
-        select(AnonymousSession.token_hash).where(
-            AnonymousSession.token_hash == owner_id, AnonymousSession.expires_at > datetime.now(UTC)
-        )
-    ):
+    if not await owner_still_valid(request, session, owner_id):
         raise HTTPException(401, "A sessão expirou durante a importação.")
     count = await session.scalar(
         select(func.count())

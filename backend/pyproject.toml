@@ -12,6 +12,7 @@ dependencies = [
   "asyncpg>=0.30,<1",
   "alembic>=1.15,<2",
   "mlcroissant>=1.1.1",
+  "argon2-cffi>=25.1.0",
 ]
 
 [dependency-groups]

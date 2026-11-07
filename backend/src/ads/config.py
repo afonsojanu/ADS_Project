@@ -1,4 +1,6 @@
-from pydantic import Field, SecretStr
+from urllib.parse import urlsplit
+
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -20,7 +22,36 @@ class Settings(BaseSettings):
     temporary_retention_hours: int = Field(default=24, gt=0, le=168)
 
     processing_wait_seconds: float = Field(default=5, gt=0, le=10)
+    public_url: str = "http://127.0.0.1:5180"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=1025, gt=0, le=65535)
+    smtp_from: str = "ADS Project <accounts@ads.local>"
+    smtp_starttls: bool = False
+    smtp_user: str | None = None
+    smtp_password: SecretStr = SecretStr("")
     max_anonymous_sessions: int = Field(default=1000, gt=0, le=10000)
+
+    @model_validator(mode="after")
+    def validate_account_delivery(self):
+        public = urlsplit(self.public_url)
+        if (
+            public.scheme not in {"http", "https"}
+            or not public.hostname
+            or public.username
+            or public.password
+            or public.query
+            or public.fragment
+            or public.path not in {"", "/"}
+        ):
+            raise ValueError("ADS_PUBLIC_URL deve indicar a origem pública da aplicação.")
+        if self.smtp_user and not self.smtp_starttls:
+            raise ValueError("Ative ADS_SMTP_STARTTLS antes de configurar credenciais SMTP.")
+        if self.environment == "production":
+            if public.scheme != "https" or public.hostname not in self.allowed_hosts:
+                raise ValueError("Configure uma origem HTTPS e ADS_ALLOWED_HOSTS para produção.")
+            if not self.smtp_host or not self.smtp_starttls or ".local" in self.smtp_from:
+                raise ValueError("Configure um remetente e um servidor SMTP com TLS para produção.")
+        return self
 
     def database_address(self) -> URL | str:
         if self.database_url is not None:
