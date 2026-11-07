@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import httpx
 from sqlalchemy import delete, select
 
-from ads.identity import AUTH_COOKIE, token_hash
+from ads.identity import AUTH_COOKIE
 from ads.models import Account, AccountSession, AccountToken, MailOutbox, Preparation
 from ads.preparations import expire_preparations
 from ads.search_receipts import issue_receipt
@@ -15,31 +15,18 @@ HEADERS = {"X-ADS-Request": "1"}
 PASSWORD = "Uma frase privada com 2026"
 
 
-async def register_and_verify(app, client, email):
-    app.state.settings.smtp_host = "unused.test"
+async def register_account(app, client, email):
     response = await client.post(
         "/api/auth/register",
         headers=HEADERS,
-        json={"name": "Investigador", "email": email, "password": PASSWORD},
+        json={
+            "name": "Investigador",
+            "username": "user_" + uuid4().hex[:20],
+            "email": email,
+            "password": PASSWORD,
+        },
     )
-    assert response.status_code == 202, response.text
-    session = app.state.test_session
-    messages = (
-        await session.scalars(select(MailOutbox).where(MailOutbox.recipient == email))
-    ).all()
-    active = await session.scalar(
-        select(AccountToken)
-        .join(Account, Account.id == AccountToken.account_id)
-        .where(Account.email == email, AccountToken.purpose == "verify")
-    )
-    tokens = [re.search(r"#token=([A-Za-z0-9_-]{43})", message.body)[1] for message in messages]
-    token = next(value for value in tokens if token_hash(value) == active.token_hash)
-    verified = await client.post("/api/auth/verify-email", headers=HEADERS, json={"token": token})
-    assert verified.status_code == 200
-    assert (
-        await client.post("/api/auth/verify-email", headers=HEADERS, json={"token": token})
-    ).status_code == 400
-    return token
+    assert response.status_code == 201, response.text
 
 
 async def sign_in(client, email, password=PASSWORD):
@@ -59,12 +46,12 @@ async def test_accounts_share_work_across_browsers_but_isolate_other_users(colle
         httpx.AsyncClient(transport=transport, base_url="http://localhost") as second,
         httpx.AsyncClient(transport=transport, base_url="http://localhost") as other,
     ):
-        await register_and_verify(app, first, email)
+        await register_account(app, first, email)
         signed = await sign_in(first, email.upper())
         assert "HttpOnly" in signed.headers["set-cookie"]
         assert "SameSite=strict" in signed.headers["set-cookie"]
         assert "private, no-store" == signed.headers["cache-control"]
-        assert set(signed.json()) == {"id", "name", "email"}
+        assert set(signed.json()) == {"id", "name", "email", "username"}
         uploaded = await first.post(
             "/api/preparations?name=account.csv&rights_confirmed=true",
             headers=HEADERS,
@@ -103,7 +90,7 @@ async def test_accounts_share_work_across_browsers_but_isolate_other_users(colle
         assert history[0]["snapshot"]["criteria"]["access"] == "open"
         assert first.cookies.get(AUTH_COOKIE) != second.cookies.get(AUTH_COOKIE)
         assert (await second.get("/api/collections")).json()[0]["id"] == identifier
-        await register_and_verify(app, other, f"{uuid4().hex}@example.test")
+        await register_account(app, other, f"{uuid4().hex}@example.test")
         other_email = (
             (await app.state.test_session.scalars(select(Account).where(Account.email != email)))
             .first()
@@ -125,23 +112,13 @@ async def test_accounts_share_work_across_browsers_but_isolate_other_users(colle
         assert (await second.get(f"/api/collections/{identifier}")).status_code == 200
 
 
-async def test_verification_recovery_tokens_expire_and_reset_revokes_sessions(collection_app):
+async def test_recovery_tokens_expire_and_reset_revokes_sessions(collection_app):
     app = collection_app
     app.state.settings.smtp_host = "unused.test"
     transport = httpx.ASGITransport(app=app)
     email = f"{uuid4().hex}@example.test"
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
-        await client.post(
-            "/api/auth/register",
-            headers=HEADERS,
-            json={"name": "Ana", "email": email, "password": PASSWORD},
-        )
-        assert (
-            await client.post(
-                "/api/auth/login", headers=HEADERS, json={"email": email, "password": PASSWORD}
-            )
-        ).status_code == 403
-        await register_and_verify(app, client, email)
+        await register_account(app, client, email)
         await sign_in(client, email)
         response = await client.post(
             "/api/auth/forgot-password", headers=HEADERS, json={"email": email}
@@ -206,7 +183,7 @@ async def test_explicit_claim_preserves_collections_history_and_preparation_clea
         assert imported.status_code == 201, imported.text
         preparation_id = imported.json()["id"]
         email = f"{uuid4().hex}@example.test"
-        await register_and_verify(app, client, email)
+        await register_account(app, client, email)
         await sign_in(client, email)
         assert (await client.get("/api/collections")).json() == []
         assert (await client.get("/api/auth/me")).json()["guest_collections"] == 1
@@ -259,7 +236,7 @@ async def test_revoked_account_cannot_save_a_dataset_after_source_lookup(collect
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
         email = f"{uuid4().hex}@example.test"
-        await register_and_verify(app, client, email)
+        await register_account(app, client, email)
         await sign_in(client, email)
         created = await client.post("/api/collections", headers=HEADERS, json={"name": "Research"})
         connector = app.state.discovery.connectors["zenodo"]
@@ -316,7 +293,7 @@ async def test_preparation_only_guest_can_claim_retained_plan_after_file_expiry(
         await app.state.test_session.commit()
         await expire_preparations(app.state.test_session)
         email = f"{uuid4().hex}@example.test"
-        await register_and_verify(app, client, email)
+        await register_account(app, client, email)
         await sign_in(client, email)
         state = (await client.get("/api/auth/me")).json()
         assert state["guest_collections"] == 0
@@ -350,3 +327,46 @@ def test_production_requires_https_and_protected_email_transport():
         smtp_starttls=True,
     )
     assert valid.environment == "production"
+
+
+async def test_direct_registration_rejects_duplicate_email_and_username_without_smtp(
+    collection_app,
+):
+    app = collection_app
+    app.state.settings.smtp_host = None
+    transport = httpx.ASGITransport(app=app)
+    email = f"{uuid4().hex}@example.test"
+    username = "User_" + uuid4().hex[:15]
+    payload = {"name": "Ana", "username": username, "email": email, "password": PASSWORD}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
+        result = await client.post("/api/auth/register", headers=HEADERS, json=payload)
+        assert result.status_code == 201
+        assert (await sign_in(client, email)).json()["username"] == username.lower()
+        duplicate = await client.post(
+            "/api/auth/register", headers=HEADERS, json={**payload, "email": email.upper()}
+        )
+        assert duplicate.status_code == 409
+        assert "email" in duplicate.json()["message"]
+        duplicate = await client.post(
+            "/api/auth/register",
+            headers=HEADERS,
+            json={**payload, "email": f"{uuid4().hex}@example.test", "username": username.upper()},
+        )
+        assert duplicate.status_code == 409
+        assert "utilizador" in duplicate.json()["message"]
+        invalid = await client.post(
+            "/api/auth/register",
+            headers=HEADERS,
+            json={**payload, "email": f"{uuid4().hex}@example.test", "username": "bad space"},
+        )
+        assert invalid.status_code == 422
+        session = app.state.test_session
+        assert (
+            await session.scalar(select(MailOutbox.id).where(MailOutbox.recipient == email)) is None
+        )
+        account = await session.scalar(select(Account).where(Account.email == email))
+        assert account.verified_at is None
+        account.username = None
+        await session.commit()
+        assert (await sign_in(client, email)).json()["username"] is None
+        assert (await client.get("/api/auth/me")).json()["user"]["email"] == email

@@ -1,7 +1,8 @@
 import asyncio
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import uuid4
 
 from argon2 import PasswordHasher
@@ -44,7 +45,6 @@ class EmailInput(BaseModel):
     @classmethod
     def valid_email(cls, value):
         value = value.strip().lower()
-        import re
 
         if not re.fullmatch(
             r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}", value
@@ -61,7 +61,16 @@ class LoginInput(EmailInput):
 
 class Registration(LoginInput):
     name: str = Field(min_length=1, max_length=100)
+    username: str = Field(min_length=3, max_length=30)
     password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def valid_username(cls, value):
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,29}", value):
+            raise ValueError("Use 3 a 30 letras, números, pontos, hífen ou underscore.")
+        return value
 
     @field_validator("name")
     @classmethod
@@ -115,45 +124,39 @@ Protected = Annotated[None, Depends(protect)]
 
 
 def public_account(account: Account):
-    return {"id": str(account.id), "name": account.name, "email": account.email}
+    return {
+        "id": str(account.id),
+        "name": account.name,
+        "email": account.email,
+        "username": account.username,
+    }
 
 
-async def queue_token(
-    session: Session, account: Account, purpose: Literal["verify", "reset"], request: Request
-):
+async def queue_token(session: Session, account: Account, request: Request):
     token = secrets.token_urlsafe(32)
     await session.execute(
         delete(AccountToken).where(
-            AccountToken.account_id == account.id, AccountToken.purpose == purpose
+            AccountToken.account_id == account.id, AccountToken.purpose == "reset"
         )
     )
     session.add(
         AccountToken(
             token_hash=token_hash(token),
             account_id=account.id,
-            purpose=purpose,
-            expires_at=datetime.now(UTC) + timedelta(hours=24 if purpose == "verify" else 1),
+            purpose="reset",
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
         )
     )
-    route = "/verificar-email" if purpose == "verify" else "/redefinir-palavra-passe"
-    url = request.app.state.settings.public_url.rstrip("/") + route + "#token=" + token
-    subject = (
-        "Confirme o seu email · ADS Project"
-        if purpose == "verify"
-        else "Recupere o acesso · ADS Project"
+    url = (
+        request.app.state.settings.public_url.rstrip("/")
+        + "/redefinir-palavra-passe#token="
+        + token
     )
+    subject = "Recupere o acesso · ADS Project"
     body = (
-        (
-            "Confirme o seu email para começar a guardar o seu trabalho na conta.\n\n"
-            if purpose == "verify"
-            else "Defina uma nova palavra-passe para a sua conta.\n\n"
-        )
+        "Abra esta ligação para definir uma nova palavra-passe:\n\n"
         + url
-        + (
-            "\n\nA ligação é válida durante 24 horas."
-            if purpose == "verify"
-            else "\n\nA ligação é válida durante uma hora."
-        )
+        + "\n\nA ligação é válida durante uma hora."
         + "\nSe não pediu esta mensagem, pode ignorá-la.\n"
     )
     session.add(MailOutbox(recipient=account.email, subject=subject, body=body))
@@ -190,39 +193,38 @@ async def me(request: Request, response: Response, session: Session):
     }
 
 
-@router.post("/register", status_code=202)
+async def registration_conflict(session: Session, payload: Registration):
+    if await session.scalar(select(Account.id).where(Account.email == payload.email)):
+        raise HTTPException(409, "Já existe uma conta com este email.")
+    if await session.scalar(
+        select(Account.id).where(func.lower(Account.username) == payload.username)
+    ):
+        raise HTTPException(409, "Este nome de utilizador já está em uso.")
+
+
+@router.post("/register", status_code=201)
 async def register(payload: Registration, request: Request, session: Session, protected: Protected):
-    if not request.app.state.settings.smtp_host:
-        raise HTTPException(503, "A entrega de emails ainda não está configurada.")
     await throttle(request, session, "register", payload.email, 3)
+    await registration_conflict(session, payload)
     async with request.app.state.password_slots:
         password_hash = await asyncio.to_thread(password_hasher.hash, payload.password)
-    account = await session.scalar(
-        select(Account).where(Account.email == payload.email).with_for_update()
+    identifier = uuid4()
+    account = Account(
+        id=identifier,
+        owner_id=token_hash("account:" + str(identifier)),
+        email=payload.email,
+        name=payload.name,
+        username=payload.username,
+        password_hash=password_hash,
     )
-    if account is None:
-        identifier = uuid4()
-        account = Account(
-            id=identifier,
-            owner_id=token_hash("account:" + str(identifier)),
-            email=payload.email,
-            name=payload.name,
-            password_hash=password_hash,
-        )
-        session.add(account)
-        try:
-            await session.flush()
-        except IntegrityError:
-            await session.rollback()
-            return {
-                "message": "Se este email puder ser utilizado, receberá uma ligação de verificação."
-            }
-        await queue_token(session, account, "verify", request)
+    session.add(account)
+    try:
         await session.commit()
-    elif account.verified_at is None:
-        await queue_token(session, account, "verify", request)
-        await session.commit()
-    return {"message": "Se este email puder ser utilizado, receberá uma ligação de verificação."}
+    except IntegrityError:
+        await session.rollback()
+        await registration_conflict(session, payload)
+        raise
+    return {"message": "Conta criada. Já pode entrar com o seu email e palavra-passe."}
 
 
 @router.post("/login")
@@ -246,10 +248,6 @@ async def login(
             raise HTTPException(401, "Email ou palavra-passe incorretos.") from None
     if account is None:
         raise HTTPException(401, "Email ou palavra-passe incorretos.")
-    if account.verified_at is None:
-        raise HTTPException(
-            403, "Confirme o seu email antes de entrar. Pode pedir uma nova mensagem."
-        )
     await session.refresh(account, with_for_update=True)
     # Recheck after taking the lock so a concurrent reset cannot restore a revoked session.
     async with request.app.state.password_slots:
@@ -306,7 +304,6 @@ async def logout(request: Request, response: Response, session: Session, protect
 
 
 @router.post("/forgot-password", status_code=202)
-@router.post("/resend-verification", status_code=202)
 async def request_link(
     payload: EmailInput, request: Request, session: Session, protected: Protected
 ):
@@ -316,12 +313,8 @@ async def request_link(
     account = await session.scalar(
         select(Account).where(Account.email == payload.email).with_for_update()
     )
-    verifying = request.url.path.endswith("resend-verification")
-    if account and (
-        (verifying and account.verified_at is None)
-        or (not verifying and account.verified_at is not None)
-    ):
-        await queue_token(session, account, "verify" if verifying else "reset", request)
+    if account:
+        await queue_token(session, account, request)
         await session.commit()
     return {
         "message": "Se existir uma conta elegível, receberá uma mensagem com os próximos passos."
@@ -344,16 +337,6 @@ async def consume_token(payload: TokenInput, purpose: str, session: Session):
         raise HTTPException(400, "A ligação expirou ou já foi utilizada. Peça uma nova mensagem.")
     await session.delete(value)
     return account
-
-
-@router.post("/verify-email")
-async def verify_email(
-    payload: TokenInput, request: Request, session: Session, protected: Protected
-):
-    account = await consume_token(payload, "verify", session)
-    account.verified_at = datetime.now(UTC)
-    await session.commit()
-    return {"message": "Email confirmado. Já pode entrar na sua conta."}
 
 
 @router.post("/reset-password")

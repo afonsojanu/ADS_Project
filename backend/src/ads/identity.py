@@ -29,7 +29,6 @@ async def account_for_request(request: Request, session: AsyncSession) -> Accoun
         .where(
             AccountSession.token_hash == token_hash(token),
             AccountSession.expires_at > datetime.now(UTC),
-            Account.verified_at.is_not(None),
         )
         .execution_options(populate_existing=True)
     )

@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     LargeBinary,
     String,
     UniqueConstraint,
@@ -224,6 +225,8 @@ class Account(Identity, Base):
     owner_id: Mapped[str] = mapped_column(String(64), unique=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(100))
+    username: Mapped[str | None] = mapped_column(String(30))
+    __table_args__ = (Index("uq_accounts_username_lower", func.lower(username), unique=True),)
     password_hash: Mapped[str] = mapped_column(String(512))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

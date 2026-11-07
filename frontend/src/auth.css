@@ -471,3 +471,13 @@
     grid-row: 2;
   }
 }
+
+.account-username-field {
+  display: grid;
+  gap: 9px;
+}
+.account-username-field small {
+  color: #606580;
+  font-size: 12px;
+  line-height: 1.6;
+}
