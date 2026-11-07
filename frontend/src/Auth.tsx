@@ -25,6 +25,7 @@ import "./auth.css";
 interface User {
   id: string;
   name: string;
+  username: string | null;
   email: string;
 }
 interface SessionInfo {
@@ -42,6 +43,7 @@ interface AuthState extends SessionInfo {
   claim: () => Promise<void>;
   invalidate: (notice?: string) => void;
   notice: string;
+  announce: (message: string) => void;
 }
 const Context = createContext<AuthState | null>(null);
 export function useAuth() {
@@ -127,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refresh,
         generation,
         notice,
+        announce: setNotice,
         claim: async () => {
           await authRequest("import-session", {});
           await refresh();
@@ -234,12 +237,6 @@ const forms: Record<string, { title: string; intro: string; action: string }> =
         "Indique o email da conta. Enviaremos uma ligação para definir uma nova palavra-passe.",
       action: "Enviar ligação de recuperação",
     },
-    "/verificar-email": {
-      title: "Confirme o seu email.",
-      intro:
-        "A confirmação protege o acesso às suas coleções e ao seu histórico.",
-      action: "Confirmar email",
-    },
     "/redefinir-palavra-passe": {
       title: "Um novo acesso ao seu trabalho.",
       intro: "Escolha uma nova palavra-passe com pelo menos 12 caracteres.",
@@ -253,6 +250,7 @@ export default function AccountPage() {
   const auth = useAuth();
   const [email, setEmail] = useState(""),
     [name, setName] = useState(""),
+    [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
     [visible, setVisible] = useState(false),
@@ -387,6 +385,9 @@ export default function AccountPage() {
                 </button>
               </aside>
             )}
+            {auth.user.username && (
+              <p className="account-retention">@{auth.user.username}</p>
+            )}
             <p className="account-retention">
               <LockKeyhole size={16} />
               {t(
@@ -407,7 +408,6 @@ export default function AccountPage() {
   if (!current) return null;
   const registering = path === "/registar",
     resetting = path === "/redefinir-palavra-passe",
-    verifying = path === "/verificar-email",
     login = path === "/entrar",
     needsPassword = login || registering || resetting;
   return (
@@ -439,30 +439,27 @@ export default function AccountPage() {
               if (registering) {
                 const result = await authRequest<{ message: string }>(
                   "register",
-                  { name, email, password },
+                  { name, username, email, password },
                 );
                 setPassword("");
                 setConfirm("");
-                setMessage(t(result.message));
+                auth.announce(result.message);
+                navigate("/entrar");
                 return;
               }
-              if (verifying || resetting) {
+              if (resetting) {
                 if (!token)
                   throw Error(
                     t("Abra a ligação recebida por email para continuar."),
                   );
                 const result = await authRequest<{ message: string }>(
-                  verifying ? "verify-email" : "reset-password",
-                  verifying ? { token } : { token, password },
+                  "reset-password",
+                  { token, password },
                 );
                 setPassword("");
                 setConfirm("");
-                if (resetting) {
-                  auth.invalidate(result.message);
-                  navigate("/entrar");
-                  return;
-                }
-                setMessage(t(result.message));
+                auth.invalidate(result.message);
+                navigate("/entrar");
                 return;
               }
               const result = await authRequest<{ message: string }>(
@@ -485,7 +482,30 @@ export default function AccountPage() {
               />
             </label>
           )}
-          {!resetting && !verifying && (
+          {registering && (
+            <div className="account-username-field">
+              <label htmlFor="account-username">
+                {t("Nome de utilizador")}
+              </label>
+              <input
+                id="account-username"
+                required
+                minLength={3}
+                maxLength={30}
+                pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,29}"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby="username-hint"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+              <small id="username-hint">
+                {t("Use 3 a 30 letras, números, pontos, hífen ou underscore.")}
+              </small>
+            </div>
+          )}
+          {!resetting && (
             <label>
               {t("Email")}
               <input
@@ -566,17 +586,13 @@ export default function AccountPage() {
               </p>
             )}
           </div>
-          {!(message && (verifying || resetting)) && (
-            <button
-              className="account-submit"
-              type="submit"
-              disabled={busy || (verifying && !token)}
-            >
+          {!(message && resetting) && (
+            <button className="account-submit" type="submit" disabled={busy}>
               {busy ? t("A processar…") : t(current.action)}
               <ArrowRight size={18} />
             </button>
           )}
-          {message && (verifying || resetting) && (
+          {message && resetting && (
             <a className="primary-button" href="/entrar">
               {t("Entrar na conta")}
             </a>
@@ -585,27 +601,7 @@ export default function AccountPage() {
         {login && (
           <div className="account-support">
             <a href="/recuperar-acesso">{t("Esqueci-me da palavra-passe")}</a>
-            <button
-              type="button"
-              disabled={busy || !email}
-              onClick={() =>
-                perform(async () => {
-                  const result = await authRequest<{ message: string }>(
-                    "resend-verification",
-                    { email },
-                  );
-                  setMessage(t(result.message));
-                })
-              }
-            >
-              {t("Reenviar verificação de email")}
-            </button>
           </div>
-        )}
-        {verifying && !token && (
-          <p className="action-error">
-            {t("Abra a ligação recebida por email para continuar.")}
-          </p>
         )}
         <p className="account-switch">
           {login ? t("Ainda não tem conta?") : t("Já tem conta?")}{" "}

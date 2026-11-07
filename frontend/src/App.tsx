@@ -198,9 +198,7 @@ function Application() {
               ? "Criar conta"
               : path === "/entrar"
                 ? "Entrar"
-                : path === "/verificar-email"
-                  ? "Confirmar email"
-                  : "Recuperar acesso",
+                : "Recuperar acesso",
         )
       : undefined;
     document.title = accountTitle

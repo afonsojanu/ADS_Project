@@ -1279,5 +1279,10 @@
   "Encontrámos {0} coleção(ões) e {1} preparação(ões) da sessão anterior.": "We found {0} collection(s) and {1} preparation(s) from the previous session.",
   "A sessão expirou durante a consulta. Entre novamente.": "Your session expired during the query. Sign in again.",
   "As contas usam sessões privadas. Coleções e histórico pertencem ao utilizador.": "Accounts use private sessions. Collections and history belong to the user.",
-  "As coleções, o histórico e os registos de preparação serão associados. Os ficheiros expirados conservam esse estado. Confirme que este trabalho lhe pertence.": "Collections, history and preparation records will be linked. Expired files retain that status. Confirm that this work belongs to you."
+  "As coleções, o histórico e os registos de preparação serão associados. Os ficheiros expirados conservam esse estado. Confirme que este trabalho lhe pertence.": "Collections, history and preparation records will be linked. Expired files retain that status. Confirm that this work belongs to you.",
+  "Nome de utilizador": "Username",
+  "Use 3 a 30 letras, números, pontos, hífen ou underscore.": "Use 3 to 30 letters, numbers, dots, hyphens or underscores.",
+  "Já existe uma conta com este email.": "An account with this email already exists.",
+  "Este nome de utilizador já está em uso.": "This username is already taken.",
+  "Conta criada. Já pode entrar com o seu email e palavra-passe.": "Account created. You can now sign in with your email and password."
 }

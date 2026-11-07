@@ -50,7 +50,7 @@ async function login(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/conta$/);
 }
 
-test("conta verificada recupera coleções noutro navegador e associa a sessão por escolha explícita", async ({
+test("conta recupera coleções noutro navegador e associa a sessão por escolha explícita", async ({
   page,
   browser,
 }) => {
@@ -68,22 +68,18 @@ test("conta verificada recupera coleções noutro navegador e associa a sessão 
   await page
     .getByLabel("O seu nome", { exact: true })
     .fill("Ana Investigadora");
+  await page
+    .getByLabel("Nome de utilizador", { exact: true })
+    .fill("user_" + crypto.randomUUID().slice(0, 16));
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page
     .getByLabel("Confirmar palavra-passe", { exact: true })
     .fill(password);
   await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
   await expect(
-    page.getByRole("status").filter({ hasText: /Se este email/ }),
-  ).toBeVisible();
-  await page.goto(await emailLink(page.request, email, "Confirme"));
-  await expect(page).toHaveURL(/\/verificar-email$/);
-  await page
-    .getByRole("button", { name: "Confirmar email", exact: true })
-    .click();
-  await expect(
-    page.getByRole("status").filter({ hasText: /Email confirmado/ }),
+    page.getByRole("status").filter({ hasText: "Conta criada." }),
   ).toBeVisible();
   await login(page, email, password);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -127,20 +123,15 @@ test("recuperação por email invalida a sessão antiga e permite entrar com a p
     (
       await page.request.post("/api/auth/register", {
         headers,
-        data: { name: "Investigador", email, password },
+        data: {
+          name: "Investigador",
+          username: "reset_" + crypto.randomUUID().slice(0, 16),
+          email,
+          password,
+        },
       })
     ).status(),
-  ).toBe(202);
-  const verify = await emailLink(page.request, email, "Confirme");
-  const token = new URLSearchParams(new URL(verify).hash.slice(1)).get("token");
-  expect(
-    (
-      await page.request.post("/api/auth/verify-email", {
-        headers,
-        data: { token },
-      })
-    ).ok(),
-  ).toBe(true);
+  ).toBe(201);
   await login(page, email, password);
   await page.goto("/recuperar-acesso");
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -171,7 +162,6 @@ test("páginas de acesso são acessíveis e conservam o email quando o login fal
     "/entrar",
     "/registar",
     "/recuperar-acesso",
-    "/verificar-email",
     "/redefinir-palavra-passe",
   ]) {
     await page.goto(route);
@@ -261,5 +251,47 @@ test("falha ao confirmar a nova identidade esconde dados privados e permite recu
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Bem-vindo, Conta atual.",
+  );
+});
+
+test("registar outra conta conserva a identidade da sessão atual", async ({
+  page,
+}) => {
+  const email = `current-${crypto.randomUUID()}@example.test`;
+  const password = "Uma frase para a identidade atual";
+  const created = await page.request.post("/api/auth/register", {
+    headers: { "X-ADS-Request": "1" },
+    data: {
+      name: "Conta Atual",
+      username: "current_" + crypto.randomUUID().slice(0, 15),
+      email,
+      password,
+    },
+  });
+  expect(created.status()).toBe(201);
+  await login(page, email, password);
+  await page.goto("/registar");
+  await page.getByLabel("O seu nome", { exact: true }).fill("Outra Conta");
+  await page
+    .getByLabel("Nome de utilizador", { exact: true })
+    .fill("other_" + crypto.randomUUID().slice(0, 15));
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill(`other-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
+  await page
+    .getByLabel("Confirmar palavra-passe", { exact: true })
+    .fill(password);
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(
+    page.getByText("Já tem uma sessão iniciada nesta conta."),
+  ).toBeVisible();
+  expect(
+    (await (await page.request.get("/api/auth/me")).json()).user.email,
+  ).toBe(email);
+  await page.goto("/conta");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Bem-vindo, Conta Atual.",
   );
 });

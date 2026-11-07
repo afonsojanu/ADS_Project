@@ -186,13 +186,13 @@ A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os tr
 
 ## Contas e acesso
 
-O botão **Entrar** abre o login, com acesso ao registo e à recuperação de palavra-passe. O registo exige confirmação de email. Coleções e histórico guardados após o login pertencem à conta e ficam acessíveis nos dispositivos onde o utilizador entra. A área **A minha conta** permite associar explicitamente coleções, histórico e preparações da sessão local anterior.
+O botão **Entrar** abre o login, com acesso ao registo e à recuperação de palavra-passe. O registo permite acesso imediato, com email e nome de utilizador únicos. O nome de utilizador tem 3 a 30 caracteres e é guardado em minúsculas. O login usa email e palavra-passe. Coleções e histórico guardados após o login pertencem à conta e ficam acessíveis nos dispositivos onde o utilizador entra. A área **A minha conta** permite associar explicitamente coleções, histórico e preparações da sessão local anterior.
 
-No Docker local, as mensagens de verificação e recuperação são recebidas no [Mailpit](http://127.0.0.1:8025). Use um email de ensaio ao criar a conta e abra aí a mensagem para confirmar o endereço. A caixa local é partilhada pelos ensaios desta instalação e não envia mensagens para a Internet.
+No Docker local, as mensagens de recuperação de palavra-passe são recebidas no [Mailpit](http://127.0.0.1:8025). O registo funciona sem envio de email. A caixa local é partilhada pelos ensaios desta instalação e não envia mensagens para a Internet.
 
-As palavras-passe usam Argon2id. As sessões usam cookies HttpOnly e têm duração máxima de sete dias. A recuperação de palavra-passe revoga as sessões da conta. As ligações por email têm utilização única e validade de 24 horas para verificação e uma hora para recuperação.
+As palavras-passe usam Argon2id. As sessões usam cookies HttpOnly e têm duração máxima de sete dias. A recuperação de palavra-passe revoga as sessões da conta. As ligações por email têm utilização única e validade de uma hora para recuperação.
 
-Para uma instalação pública, configure `ADS_ENVIRONMENT=production`, `ADS_PUBLIC_URL` com a origem HTTPS, `ADS_ALLOWED_HOSTS` em JSON, `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_FROM`, `ADS_SMTP_STARTTLS=true` e as credenciais SMTP nas variáveis de ambiente. O arranque valida HTTPS, hosts e transporte de email. O proxy de entrada deve servir HTTPS. O serviço Mailpit destina-se à demonstração local.
+Para uma instalação pública, configure `ADS_ENVIRONMENT=production`, `ADS_PUBLIC_URL` com a origem HTTPS, `ADS_ALLOWED_HOSTS` em JSON. Para ativar recuperação por email, configure também `ADS_SMTP_HOST`, `ADS_SMTP_PORT`, `ADS_SMTP_FROM`, `ADS_SMTP_STARTTLS=true` e as credenciais SMTP nas variáveis de ambiente. O arranque valida HTTPS e hosts. Se configurar SMTP, é exigido transporte com TLS e um remetente público. O proxy de entrada deve servir HTTPS. O serviço Mailpit destina-se à demonstração local.
 
 ## Normas, limites e tratamento dos dados
 

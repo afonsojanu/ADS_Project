@@ -49,7 +49,7 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if public.scheme != "https" or public.hostname not in self.allowed_hosts:
                 raise ValueError("Configure uma origem HTTPS e ADS_ALLOWED_HOSTS para produção.")
-            if not self.smtp_host or not self.smtp_starttls or ".local" in self.smtp_from:
+            if self.smtp_host and (not self.smtp_starttls or ".local" in self.smtp_from):
                 raise ValueError("Configure um remetente e um servidor SMTP com TLS para produção.")
         return self
 

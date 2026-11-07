@@ -20,7 +20,6 @@ export const routes = [
   "/entrar",
   "/registar",
   "/recuperar-acesso",
-  "/verificar-email",
   "/redefinir-palavra-passe",
   "/conta",
 ] as const;
