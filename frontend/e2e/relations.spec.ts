@@ -51,7 +51,7 @@ test("relations preserve direction and provenance while unsafe or unresolved tar
   await page.goto("/colecoes");
   await page
     .locator("#colecoes")
-    .getByRole("button", { name: /Ver ficha guardada/ })
+    .getByRole("button", { name: /Ver ficha completa/ })
     .click();
   const relations = page.getByRole("region", {
     name: "Relações científicas · Zenodo",
@@ -115,7 +115,7 @@ test("absence and unsupported relations are distinct", async ({ page }) => {
   await page.goto("/colecoes");
   await page
     .locator("#colecoes")
-    .getByRole("button", { name: /Ver ficha guardada/ })
+    .getByRole("button", { name: /Ver ficha completa/ })
     .click();
   await expect(
     page.getByRole("region", { name: "Relações científicas · Zenodo" }),
@@ -161,7 +161,7 @@ test("invalid relation metadata is not reported as absence", async ({
   await page.goto("/colecoes");
   await page
     .locator("#colecoes")
-    .getByRole("button", { name: /Ver ficha guardada/ })
+    .getByRole("button", { name: /Ver ficha completa/ })
     .click();
   const region = page.getByRole("region", {
     name: "Relações científicas · Zenodo",
@@ -239,7 +239,7 @@ test("OpenAIRE consulta a pedido, conserva direção, resultados parciais e perm
   await page.goto("/colecoes");
   await page
     .locator("#colecoes")
-    .getByRole("button", { name: /Ver ficha guardada/ })
+    .getByRole("button", { name: /Ver ficha completa/ })
     .click();
   const region = page.getByRole("region", {
     name: /(?:Relações científicas|Scientific relationships) · OpenAIRE/,

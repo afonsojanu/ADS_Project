@@ -60,6 +60,7 @@ test("compares distinct sources, preserves missing values and opens the same sav
     return route.abort();
   });
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
   const comparison = page.locator(".comparison");
   await comparison
     .getByRole("checkbox", { name: "Reservoir observations" })

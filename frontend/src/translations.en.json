@@ -1324,5 +1324,17 @@
   "Catálogo de dados para investigação": "Research data catalogue",
   "Encontre os dados. Guarde o contexto.": "Find the data. Keep the context.",
   "Pesquise no OpenAIRE e no Zenodo, compare metadados e conserve as referências. Os ficheiros ficam na origem até decidir utilizá-los.": "Search OpenAIRE and Zenodo, compare metadata and keep the references. Files stay at the source until you choose to use them.",
-  "Guarde referências e percursos de pesquisa. Volte às fontes e aos ficheiros quando precisar, sem descarregar datasets para a coleção.": "Save references and search paths. Return to sources and files when needed, without downloading datasets into the collection."
+  "Guarde referências e percursos de pesquisa. Volte às fontes e aos ficheiros quando precisar, sem descarregar datasets para a coleção.": "Save references and search paths. Return to sources and files when needed, without downloading datasets into the collection.",
+  "ADS Índice, início": "ADS Index, home",
+  "índice": "index",
+  "Pesquisa federada": "Federated search",
+  "Biblioteca de investigação": "Research library",
+  "Ainda não há coleções": "No collections yet",
+  "Crie uma coleção para guardar referências e pesquisas do seu estudo.": "Create a collection to save references and searches for your study.",
+  "Preparar um CSV": "Prepare a CSV",
+  "Condições e limites de importação": "Import conditions and limits",
+  "ESTADO DO TRABALHO": "WORK STATUS",
+  "Percurso de preparação": "Preparation workflow",
+  "Nenhuma coleção selecionada": "No collection selected",
+  "Nome da nova coleção": "New collection name"
 }

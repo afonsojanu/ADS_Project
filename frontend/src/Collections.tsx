@@ -339,7 +339,7 @@ export default function Collections() {
       aria-labelledby="collections-title"
     >
       <p className="eyebrow">{t("O SEU ESPAÇO DE INVESTIGAÇÃO")}</p>
-      <h2 id="collections-title">{t("Biblioteca e histórico.")}</h2>
+      <h2 id="collections-title">{t("Biblioteca de investigação")}</h2>
       <AccountBanner />
       {!auth.user && (
         <p className="collection-session-note">
@@ -415,7 +415,7 @@ export default function Collections() {
               });
           }}
         >
-          <label htmlFor="collection-name">{t("Nome da coleção")}</label>
+          <label htmlFor="collection-name">{t("Nome da nova coleção")}</label>
           <div>
             <input
               id="collection-name"
@@ -444,15 +444,10 @@ export default function Collections() {
       )}
       {!state.collections.length && (
         <div className="empty-state">
-          <h3>{t("As boas escolhas começam com contexto.")}</h3>
+          <h3>{t("Ainda não há coleções")}</h3>
           <p>
             {t(
-              "Ainda não tem coleções. Crie uma para começar a guardar datasets.",
-            )}
-          </p>
-          <p>
-            {t(
-              "Dê-lhe o nome do seu estudo. Depois, guarde alternativas na pesquisa e compare a licença, a origem e os metadados.",
+              "Crie uma coleção para guardar referências e pesquisas do seu estudo.",
             )}
           </p>
         </div>

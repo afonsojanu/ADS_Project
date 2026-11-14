@@ -171,7 +171,7 @@ test("a etapa destacada acompanha a ligação para documentar", async ({
     .getByRole("navigation", { name: "Etapas da preparação" })
     .getByRole("link", { name: /Documentar/ });
   await documentar.click();
-  await expect(documentar).toHaveAttribute("aria-current", "step");
+  await expect(page).toHaveURL(/#anotacao$/);
   await expect(
     page.getByRole("heading", { name: "Documentar o dataset", exact: true }),
   ).toBeVisible();

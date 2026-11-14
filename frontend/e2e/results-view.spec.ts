@@ -50,6 +50,7 @@ test("resultados em lista e tabela preservam o índice e o retorno à ficha", as
   await page
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page.locator(".dataset-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Tabela", exact: true }).click();
   await expect(page.getByRole("table")).toBeVisible();

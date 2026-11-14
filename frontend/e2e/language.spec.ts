@@ -18,7 +18,7 @@ test("idioma persiste em todas as páginas, atualiza acessibilidade e o SVG", as
   await language(page, "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Every discovery opens new connections.",
+    "Find the data. Keep the context.",
   );
   await page.reload();
   await expect(
@@ -112,28 +112,23 @@ test("trocar idioma conserva consulta, metadados originais e rascunhos", async (
   await page
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Limpar", exact: true }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await language(page, "en");
   await expect(page.getByLabel("What are you looking for?")).toHaveValue(
     "saúde",
   );
-  await expect(
-    page.getByRole("heading", { name: "Limpar", exact: true }),
-  ).toBeVisible();
   await expect(page.locator("#pesquisa")).toContainText(
     "Descrição científica original em português.",
   );
   expect(calls).toBe(1);
   await navigate(page, "/colecoes");
   await page
-    .getByLabel("New collection", { exact: true })
+    .getByLabel("New collection name", { exact: true })
     .fill("Estudo em português");
   await language(page, "pt");
-  await expect(page.getByLabel("Nova coleção", { exact: true })).toHaveValue(
-    "Estudo em português",
-  );
+  await expect(
+    page.getByLabel("Nome da nova coleção", { exact: true }),
+  ).toHaveValue("Estudo em português");
   await navigate(page, "/pesquisa");
   await expect(page.getByLabel("O que procura?")).toHaveValue("saúde");
   expect(calls).toBe(1);

@@ -57,7 +57,7 @@ test("conta recupera coleções noutro navegador e associa a sessão por escolha
   const email = `account-${crypto.randomUUID()}@example.test`,
     password = "Uma frase privada para o ensaio";
   await page.goto("/colecoes");
-  await page.getByLabel("Nova coleção").fill("Trabalho da sessão");
+  await page.getByLabel("Nome da nova coleção").fill("Trabalho da sessão");
   await page
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();

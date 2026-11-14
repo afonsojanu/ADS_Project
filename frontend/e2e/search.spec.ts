@@ -55,6 +55,7 @@ test("pesquisa parcial conserva resultados, origem e critérios na paginação",
   await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Climate observations" }),
   ).toBeVisible();
@@ -236,6 +237,7 @@ test("mostra dimensões por fonte e avisa sobre critérios por aplicar", async (
   await page.goto("/pesquisa");
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page
       .getByRole("article")
@@ -296,7 +298,7 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   await expect(
     page.getByText("Dataset escolhido: Climate observations"),
   ).toBeVisible();
-  await page.getByLabel("Nova coleção", { exact: true }).fill("Estudo");
+  await page.getByLabel("Nome da nova coleção", { exact: true }).fill("Estudo");
   await page
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
@@ -369,6 +371,7 @@ test("reload starts a fresh search without restoring results or issuing a query"
   );
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Climate observations" }),
   ).toBeVisible();
@@ -376,9 +379,6 @@ test("reload starts a fresh search without restoring results or issuing a query"
   await page.reload();
   await expect(page.getByLabel("O que procura?")).toHaveValue("");
   await expect(page.locator("#dataset-source")).toHaveValue("all");
-  await expect(
-    page.getByRole("heading", { name: "Uma pergunta é um bom começo." }),
-  ).toBeVisible();
   await expect(page.locator(".dataset-card")).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -405,6 +405,7 @@ test("failed replacement search preserves previous criteria and explains each fa
   await page
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Climate observations" }),
   ).toBeVisible();

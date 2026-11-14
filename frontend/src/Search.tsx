@@ -53,7 +53,9 @@ export default function Search() {
     useState<typeof request>(null);
   const [failedSources, setFailedSources] = useState<SourceStatus[]>([]);
   const [result, setResult] = useState<SearchResult | null>(null);
-  const [view, setView] = useState<"list" | "table">("list");
+  const [view, setView] = useState<"list" | "table">(() =>
+    matchMedia("(max-width: 700px)").matches ? "list" : "table",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -147,12 +149,7 @@ export default function Search() {
   return (
     <section className="workspace" id="pesquisa" aria-labelledby="search-title">
       <p className="eyebrow">{t("DESCOBERTA DE DATASETS")}</p>
-      <h2 id="search-title">{t("O próximo projeto começa aqui.")}</h2>
-      <p>
-        {t(
-          "Pesquise metadados de investigação no OpenAIRE e no Zenodo. Cada resultado conserva a sua origem.",
-        )}
-      </p>
+      <h2 id="search-title">{t("Pesquisa federada")}</h2>
       {!request && (
         <div className="search-suggestions">
           <span>{t("Um ponto de partida")}</span>
@@ -324,7 +321,7 @@ export default function Search() {
         <div>
           <strong>
             {collections.collections.find((c) => c.id === collections.activeId)
-              ?.name ?? t("Dê um lugar às suas descobertas.")}
+              ?.name ?? t("Nenhuma coleção selecionada")}
           </strong>
           <p>
             {collections.activeId
@@ -350,22 +347,6 @@ export default function Search() {
         <p className="action-error" role="alert">
           {t(collections.error)} <a href="/colecoes">{t("Gerir coleções")}</a>
         </p>
-      )}
-      {!request && !error && (
-        <div className="empty-state">
-          <SearchIcon size={30} aria-hidden="true" />
-          <h3>{t("Uma pergunta é um bom começo.")}</h3>
-          <p>
-            {t(
-              "Introduza um tema para começar. Os dados serão consultados nas fontes selecionadas.",
-            )}
-          </p>
-          <p>
-            {t(
-              "Experimente um termo usado na investigação, como “climate” ou “biodiversity”.",
-            )}
-          </p>
-        </div>
       )}
       {loading && (
         <div className="search-loading">

@@ -97,11 +97,11 @@ export default function ResearchAtlas() {
                 height="25"
                 patternUnits="userSpaceOnUse"
               >
-                <circle cx="1" cy="1" r=".8" fill="#d8d9ed" />
+                <circle cx="1" cy="1" r=".8" fill="#d8e2e7" />
               </pattern>
               <radialGradient id="atlas-halo">
-                <stop offset="0" stopColor="#e1e3fb" />
-                <stop offset="1" stopColor="#f8f8ff" stopOpacity="0" />
+                <stop offset="0" stopColor="#e1edf0" />
+                <stop offset="1" stopColor="#f7fafb" stopOpacity="0" />
               </radialGradient>
             </defs>
             <rect width="1000" height="430" fill="url(#atlas-grid)" />
@@ -142,12 +142,12 @@ export default function ResearchAtlas() {
                 className="atlas-satellite"
                 style={{ animationDelay: -(i * 0.7) + "s" }}
               >
-                <circle cx={x} cy={y} r="9" fill="#f9f9ff" stroke="#c5c7e3" />
+                <circle cx={x} cy={y} r="9" fill="#f9fbfc" stroke="#c4d3da" />
                 <circle
                   cx={x}
                   cy={y}
                   r="3"
-                  fill={i % 2 ? "#ab6b38" : "#7566ba"}
+                  fill={i % 2 ? "#b15342" : "#3c6b7d"}
                 />
               </g>
             ))}
