@@ -122,8 +122,9 @@ test("saved searches preserve applied criteria and a file-free index across relo
   await page
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Climate observations" }),
+    page.getByText("Climate observations", { exact: true }).first(),
   ).toBeVisible();
   await page.getByLabel("O que procura?").fill("unsent changes");
   await page
@@ -136,6 +137,7 @@ test("saved searches preserve applied criteria and a file-free index across relo
     page.getByRole("button", { name: "Pesquisa guardada", exact: true }),
   ).toBeVisible();
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Histórico de pesquisas" }).click();
   const history = page.locator(".search-history");
   await expect(
     history.getByRole("heading", { name: "climate", exact: true }),
@@ -144,6 +146,7 @@ test("saved searches preserve applied criteria and a file-free index across relo
   await history.getByText("Ver índice guardado", { exact: false }).click();
   await expect(history.getByRole("table")).toContainText("10.1234/history");
   await page.reload();
+  await page.getByRole("button", { name: "Histórico de pesquisas" }).click();
   await expect(
     history.getByRole("heading", { name: "climate", exact: true }),
   ).toBeVisible();
@@ -160,7 +163,7 @@ test("saved searches preserve applied criteria and a file-free index across relo
   await history.getByRole("button", { name: "Repetir pesquisa" }).click();
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
   await expect(
-    page.getByRole("heading", { name: "Climate observations" }),
+    page.getByText("Climate observations", { exact: true }).first(),
   ).toBeVisible();
   expect(calls.length).toBe(2);
   expect(new URL(calls[1]).searchParams.get("q")).toBe("climate");

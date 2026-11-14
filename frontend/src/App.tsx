@@ -14,15 +14,10 @@ import { NavigationProvider, routes, useNavigation } from "./Navigation";
 import Repositories from "./Repositories";
 import Search from "./Search";
 import Diagram from "./Diagram";
-import Journey from "./Journey";
-import ResearchWorkspace, { workRoutes } from "./ResearchWorkspace";
+import { workRoutes } from "./ResearchWorkspace";
 import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
-import Preparation, {
-  PreparationProvider,
-  usePreparation,
-  preparationProgress,
-} from "./Preparation";
+import Preparation, { PreparationProvider } from "./Preparation";
 
 const pages = [
   {
@@ -39,7 +34,7 @@ const pages = [
     label: "Coleções",
     title: "Coleções e histórico",
     description:
-      "Reúna os datasets do seu projeto, compare os metadados e explore as ligações que os aproximam.",
+      "Guarde referências e percursos de pesquisa. Volte às fontes e aos ficheiros quando precisar, sem descarregar datasets para a coleção.",
     number: "02",
     component: Collections,
   },
@@ -80,83 +75,6 @@ const pages = [
     component: Diagram,
   },
 ];
-function PreparationSteps() {
-  useLanguage();
-  const preparation = usePreparation();
-  const { current } = preparation;
-  const progress = preparationProgress(preparation);
-  const { path } = useNavigation();
-  const [active, setActive] = useState("importacao");
-  useEffect(() => {
-    if (path !== "/preparacao") return;
-    const update = () => {
-      const offset =
-        (document.querySelector(".header-shell")?.getBoundingClientRect()
-          .height ?? 74) +
-        (parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            "--workspace-anchor-gap",
-          ),
-        ) || 115) +
-        4;
-      const sections = [
-        "importacao",
-        "perfil-atual",
-        "limpeza",
-        "divisao",
-        "anotacao",
-        "exportacao",
-      ];
-      setActive(
-        sections
-          .filter((id) => {
-            const element = document.getElementById(id);
-            return element && element.getBoundingClientRect().top <= offset;
-          })
-          .at(-1) ?? "importacao",
-      );
-    };
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    update();
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [current, path]);
-  return (
-    <nav className="preparation-steps" aria-label={t("Etapas da preparação")}>
-      {progress.steps.map((step, index) =>
-        step.available ? (
-          <a
-            key={step.id}
-            href={`#${step.id}`}
-            aria-current={active === step.id ? "step" : undefined}
-          >
-            <span>{index + 1}</span>
-            <div>
-              <strong>{t(step.title)}</strong>
-              <small>{t(step.status)}</small>
-            </div>
-          </a>
-        ) : (
-          <span
-            key={step.id}
-            className="preparation-step-disabled"
-            aria-disabled="true"
-            title={t(step.status)}
-          >
-            <span>{index + 1}</span>
-            <div>
-              <strong>{t(step.title)}</strong>
-              <small>{t(step.status)}</small>
-            </div>
-          </span>
-        ),
-      )}
-    </nav>
-  );
-}
 function Application() {
   const language = useLanguage();
   const auth = useAuth();
@@ -251,7 +169,7 @@ function Application() {
           }}
         >
           <header className="header">
-            <a className="brand" href="/" aria-label={t("ADS Project, início")}>
+            <a className="brand" href="/" aria-label={t("ADS Índice, início")}>
               <span className="brand-icon">
                 <svg
                   width="28"
@@ -261,17 +179,25 @@ function Application() {
                   aria-hidden="true"
                 >
                   <path
-                    d="M6 7L22 6L20 22L6 7L5 21L22 6"
+                    d="M5 5.5h18v17H5z"
                     stroke="currentColor"
-                    strokeWidth="1.4"
+                    strokeWidth="1.5"
                   />
-                  <circle cx="6" cy="7" r="3" fill="currentColor" />
-                  <circle cx="22" cy="6" r="3" fill="currentColor" />
-                  <circle cx="20" cy="22" r="3" fill="currentColor" />
-                  <circle cx="5" cy="21" r="2.5" fill="currentColor" />
+                  <path
+                    d="M10 10h9M10 14h9M10 18h9"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M6 10h1M6 14h1M6 18h1"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </span>{" "}
-              ADS<span className="brand-light">/ project</span>
+              ADS<span className="brand-light">/ {t("índice")}</span>
             </a>
             <button
               type="button"
@@ -329,7 +255,6 @@ function Application() {
               : "application-layout"
           }
         >
-          {workRoutes.includes(path) && <ResearchWorkspace path={path} />}
           <main
             id="conteudo"
             tabIndex={-1}
@@ -384,18 +309,6 @@ function Application() {
                         )}
                       </div>
                     </div>
-                    {["/pesquisa", "/colecoes", "/preparacao"].includes(
-                      pagePath,
-                    ) && (
-                      <Journey
-                        current={[
-                          "/pesquisa",
-                          "/colecoes",
-                          "/preparacao",
-                        ].indexOf(pagePath)}
-                      />
-                    )}
-                    {pagePath === "/preparacao" && <PreparationSteps />}
                     <Component />
                     {pagePath === "/colecoes" && (
                       <a className="quiet-link return-search" href="/pesquisa">
@@ -421,7 +334,7 @@ function Application() {
         </div>
         <footer>
           <a className="footer-brand" href="/">
-            ADS / project
+            ADS / {t("índice")}
           </a>
           <p>{t("Arquitetura e Desenho de Software · Ciência aberta")}</p>
           <a

@@ -7,7 +7,7 @@ test("collections persist across reload and remain private to the browser sessio
   await page.goto("/colecoes");
   const section = page.locator("#colecoes");
   await section
-    .getByLabel("Nova coleção", { exact: true })
+    .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Estudo de clima");
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
@@ -23,7 +23,7 @@ test("collections persist across reload and remain private to the browser sessio
   const otherPage = await other.newPage();
   await otherPage.goto(new URL("/colecoes", page.url()).href);
   await expect(otherPage.locator("#colecoes")).toContainText(
-    "Ainda não tem coleções.",
+    "Ainda não há coleções",
   );
   await other.close();
   await section
@@ -48,7 +48,7 @@ test("collections persist across reload and remain private to the browser sessio
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não tem coleções.");
+  await expect(section).toContainText("Ainda não há coleções");
 });
 
 test("failed collection creation preserves the entered name and permits retry", async ({
@@ -67,7 +67,7 @@ test("failed collection creation preserves the entered name and permits retry", 
   await page.goto("/colecoes");
   const section = page.locator("#colecoes");
   await section
-    .getByLabel("Nova coleção", { exact: true })
+    .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Não perder este nome");
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
@@ -75,9 +75,9 @@ test("failed collection creation preserves the entered name and permits retry", 
   await expect(section.getByRole("alert")).toContainText(
     "Serviço temporariamente indisponível.",
   );
-  await expect(section.getByLabel("Nova coleção", { exact: true })).toHaveValue(
-    "Não perder este nome",
-  );
+  await expect(
+    section.getByLabel("Nome da nova coleção", { exact: true }),
+  ).toHaveValue("Não perder este nome");
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
@@ -90,7 +90,7 @@ test("failed collection creation preserves the entered name and permits retry", 
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não tem coleções.");
+  await expect(section).toContainText("Ainda não há coleções");
 });
 
 test("a delayed initial list cannot overwrite a newly created collection", async ({
@@ -111,7 +111,7 @@ test("a delayed initial list cannot overwrite a newly created collection", async
   await page.goto("/colecoes", { waitUntil: "domcontentloaded" });
   const section = page.locator("#colecoes");
   await section
-    .getByLabel("Nova coleção", { exact: true })
+    .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Seleção preservada");
   await section
     .getByRole("button", { name: "Criar coleção", exact: true })
@@ -134,5 +134,5 @@ test("a delayed initial list cannot overwrite a newly created collection", async
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não tem coleções.");
+  await expect(section).toContainText("Ainda não há coleções");
 });

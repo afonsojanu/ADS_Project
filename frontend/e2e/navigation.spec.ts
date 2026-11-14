@@ -64,6 +64,7 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
   await page
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: source.title, exact: true }),
   ).toBeVisible();
@@ -71,16 +72,16 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
   const position = await page.evaluate(() => scrollY);
   await navigate(page, "Coleções");
   await page
-    .getByLabel("Nova coleção", { exact: true })
+    .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Rascunho preservado");
   await page.goBack();
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
   expect(calls).toBe(1);
   await page.goForward();
-  await expect(page.getByLabel("Nova coleção", { exact: true })).toHaveValue(
-    "Rascunho preservado",
-  );
+  await expect(
+    page.getByLabel("Nome da nova coleção", { exact: true }),
+  ).toHaveValue("Rascunho preservado");
   await page.getByRole("link", { name: "Continuar a pesquisa" }).click();
   await page.getByRole("button", { name: /Ver ficha/ }).click();
   await page.getByRole("button", { name: /Inspecionar este CSV/ }).click();

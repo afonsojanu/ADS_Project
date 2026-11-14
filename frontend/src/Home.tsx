@@ -110,14 +110,14 @@ export default function Home() {
         <div className="atlas-hero-heading">
           <div>
             <p className="atlas-product-name">
-              {t("Um espaço para a ciência aberta")}
+              {t("Catálogo de dados para investigação")}
             </p>
-            <h1 tabIndex={-1}>{t("Cada descoberta abre novas ligações.")}</h1>
+            <h1 tabIndex={-1}>{t("Encontre os dados. Guarde o contexto.")}</h1>
           </div>
           <div className="atlas-hero-introduction">
             <p>
               {t(
-                "Descubra datasets, aproxime referências e prepare os seus dados. A investigação ganha contexto quando as peças se ligam.",
+                "Pesquise no OpenAIRE e no Zenodo, compare metadados e conserve as referências. Os ficheiros ficam na origem até decidir utilizá-los.",
               )}
             </p>
             <a href="/pesquisa" className="atlas-text-link">

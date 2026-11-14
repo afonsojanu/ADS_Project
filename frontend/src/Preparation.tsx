@@ -510,31 +510,34 @@ export default function Preparation() {
       aria-labelledby="preparation-title"
     >
       <p className="eyebrow">{t("ANTES DE TRANSFORMAR")}</p>
-      <h2 id="preparation-title">{t("Inspecionar os dados.")}</h2>
-      <p>
-        {t(
-          "Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O original fica preservado durante",
-        )}{" "}
-        {state.limits.temporary_retention_hours}
-        {t(
-          " horas nesta sessão. A amostra limita-se a 20 linhas e 160 caracteres por célula.",
-        )}
-      </p>
-      <p className="filter-note">
-        {t("Limites: ")}
-        {state.limits.max_upload_bytes / (1024 * 1024)}
-        {t(
-          " MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se aplicam transformações.",
-        )}
-      </p>
+      <h2 id="preparation-title">{t("Preparar um CSV")}</h2>
+      <details className="preparation-conditions">
+        <summary>{t("Condições e limites de importação")}</summary>
+        <p>
+          {t(
+            "Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O original fica preservado durante",
+          )}{" "}
+          {state.limits.temporary_retention_hours}
+          {t(
+            " horas nesta sessão. A amostra limita-se a 20 linhas e 160 caracteres por célula.",
+          )}
+        </p>
+        <p>
+          {t("Limites: ")}
+          {state.limits.max_upload_bytes / (1024 * 1024)}
+          {t(
+            " MiB, 50 000 linhas, 128 colunas e 1 000 000 de células. Cabeçalho obrigatório, nomes únicos e UTF-8, com ou sem BOM. Os tipos são inferidos; ainda não se aplicam transformações.",
+          )}
+        </p>
+      </details>
       <div
         className="preparation-overview"
         aria-label={t("Estado da preparação")}
       >
         <div className="preparation-overview-heading">
           <div>
-            <span className="eyebrow">{t("DO FICHEIRO AO TREINO")}</span>
-            <h3>{t("Um passo de cada vez.")}</h3>
+            <span className="eyebrow">{t("ESTADO DO TRABALHO")}</span>
+            <h3>{t("Percurso de preparação")}</h3>
             <p>
               {state.current
                 ? state.current.provenance.filename
@@ -548,18 +551,34 @@ export default function Preparation() {
             <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <ol className="preparation-status-grid">
-          {progress.steps.map((step, index) => (
-            <li
-              key={step.id}
-              className={step.id === progress.next ? "is-next" : undefined}
-            >
-              <span className="preparation-status-number">0{index + 1}</span>
-              <strong>{t(step.title)}</strong>
-              <span>{t(step.status)}</span>
-            </li>
-          ))}
-        </ol>
+        <nav aria-label={t("Etapas da preparação")}>
+          <ol className="preparation-status-grid">
+            {progress.steps.map((step, index) => (
+              <li
+                key={step.id}
+                className={step.id === progress.next ? "is-next" : undefined}
+              >
+                {step.available ? (
+                  <a href={`#${step.id}`}>
+                    <span className="preparation-status-number">
+                      0{index + 1}
+                    </span>
+                    <strong>{t(step.title)}</strong>
+                    <span>{t(step.status)}</span>
+                  </a>
+                ) : (
+                  <>
+                    <span className="preparation-status-number">
+                      0{index + 1}
+                    </span>
+                    <strong>{t(step.title)}</strong>
+                    <span>{t(step.status)}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
         {state.current && (
           <div className="preparation-saved-revisions">
             <span>
@@ -587,19 +606,6 @@ export default function Preparation() {
           )}
         </p>
       </div>
-      {!state.current && (
-        <aside className="selection-banner">
-          <div>
-            <strong>{t("Comece por conhecer o ficheiro.")}</strong>
-            <p>
-              {t(
-                "Escolha um CSV e confirme as condições de utilização. A importação apresenta o perfil; só depois decide o que limpar, dividir e documentar.",
-              )}
-            </p>
-          </div>
-          <a href="/pesquisa">{t("Procurar no Zenodo →")}</a>
-        </aside>
-      )}
       {state.current && (
         <aside className="resume-preparation">
           <div>

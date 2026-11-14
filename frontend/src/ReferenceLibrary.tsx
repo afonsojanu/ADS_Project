@@ -1,0 +1,312 @@
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, FileText, Search, X } from "lucide-react";
+import { getLocale, t, useLanguage } from "./i18n";
+import {
+  type Dataset,
+  doiLink,
+  plainText,
+  safeLink,
+  sourceName,
+} from "./metadata";
+
+interface Props {
+  items: Dataset[];
+  onOpen: (item: Dataset) => void;
+  onRemove: (id: string) => void;
+  busy: boolean;
+}
+
+function titleOf(item: Dataset) {
+  return (
+    item.title ??
+    item.sources.find((source) => source.title)?.title ??
+    t("Título não disponibilizado")
+  );
+}
+
+function authorsOf(item: Dataset) {
+  return [...new Set(item.sources.flatMap((source) => source.authors ?? []))];
+}
+
+function fileSize(bytes: number | null | undefined) {
+  if (bytes == null) return "";
+  const unit = bytes >= 1048576 ? "MiB" : "KiB";
+  const value = bytes / (unit === "MiB" ? 1048576 : 1024);
+  return `${value.toLocaleString(getLocale(), { maximumFractionDigits: 1 })} ${unit}`;
+}
+
+export default function ReferenceLibrary({
+  items,
+  onOpen,
+  onRemove,
+  busy,
+}: Props) {
+  useLanguage();
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    if (!needle) return items;
+    return items.filter((item) =>
+      [
+        titleOf(item),
+        item.doi,
+        ...authorsOf(item),
+        ...item.sources.map((source) => source.source),
+      ]
+        .filter(Boolean)
+        .some((value) => value!.toLocaleLowerCase().includes(needle)),
+    );
+  }, [items, query]);
+  const selected =
+    filtered.find((item) => item.id === selectedId) ?? filtered[0];
+  useEffect(() => {
+    if (selectedId && !items.some((item) => item.id === selectedId))
+      setSelectedId(null);
+  }, [items, selectedId]);
+
+  return (
+    <section className="reference-library" aria-labelledby="library-title">
+      <div className="library-heading">
+        <div>
+          <p className="library-kicker">{t("BIBLIOTECA DE REFERÊNCIAS")}</p>
+          <h3 id="library-title">{t("Referências da coleção")}</h3>
+          <p>
+            {t(
+              "Registos e ligações guardados para voltar às fontes quando precisar. Nenhum ficheiro foi descarregado para a coleção.",
+            )}
+          </p>
+        </div>
+        <span className="library-count">
+          {items.length} {t(items.length === 1 ? "referência" : "referências")}
+        </span>
+      </div>
+      {items.length > 0 && (
+        <>
+          <label className="library-search">
+            <Search size={18} aria-hidden="true" />
+            <span className="sr-only">{t("Filtrar referências")}</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("Filtrar por título, autor, DOI ou fonte")}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={t("Limpar filtro")}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </label>
+          <div className="library-workbench">
+            <div
+              className="library-index"
+              aria-label={t("Referências guardadas")}
+            >
+              <div className="library-index-head" aria-hidden="true">
+                <span>{t("Referência")}</span>
+                <span>{t("Origem")}</span>
+              </div>
+              {filtered.length ? (
+                filtered.map((item, index) => (
+                  <button
+                    key={item.id}
+                    className="library-record"
+                    type="button"
+                    aria-pressed={selected?.id === item.id}
+                    onClick={() => setSelectedId(item.id)}
+                  >
+                    <span className="library-record-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="library-record-main">
+                      <strong>{titleOf(item)}</strong>
+                      <small>
+                        {authorsOf(item).slice(0, 2).join(" · ") ||
+                          item.doi ||
+                          t("Autoria não indicada")}
+                      </small>
+                    </span>
+                    <span className="library-record-source">
+                      {item.sources
+                        .map((source) => sourceName(source.source))
+                        .join(" / ")}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="library-no-results">
+                  {t("Nenhuma referência corresponde ao filtro.")}
+                </p>
+              )}
+            </div>
+            {selected && (
+              <aside
+                className="library-inspector"
+                aria-label={t("Detalhe da referência selecionada")}
+              >
+                <div className="library-inspector-top">
+                  <span>{t("REGISTO GUARDADO")}</span>
+                  <span>
+                    {selected.sources.length}{" "}
+                    {t(selected.sources.length === 1 ? "fonte" : "fontes")}
+                  </span>
+                </div>
+                <h4>{titleOf(selected)}</h4>
+                <p className="library-authors">
+                  {authorsOf(selected).join(" · ") || t("Autoria não indicada")}
+                </p>
+                <dl className="library-facts">
+                  <div>
+                    <dt>DOI</dt>
+                    <dd>
+                      {selected.doi && doiLink(selected.doi) ? (
+                        <a
+                          href={doiLink(selected.doi)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {selected.doi}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                      ) : (
+                        (selected.doi ?? t("Não indicado"))
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("Licença")}</dt>
+                    <dd>
+                      {selected.license ??
+                        selected.sources.find((source) => source.license)
+                          ?.license ??
+                        t("Não indicada")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("Versão")}</dt>
+                    <dd>
+                      {selected.version ??
+                        selected.sources.find((source) => source.version)
+                          ?.version ??
+                        t("Não indicada")}
+                    </dd>
+                  </div>
+                </dl>
+                {selected.description && (
+                  <p className="library-abstract">
+                    {plainText(selected.description)}
+                  </p>
+                )}
+                <div className="library-access">
+                  <h5>{t("Aceder à fonte")}</h5>
+                  {selected.sources
+                    .flatMap((source) =>
+                      source.landing_urls.map((url) => ({ source, url })),
+                    )
+                    .filter(({ url }) => safeLink(url))
+                    .map(({ source, url }) => (
+                      <a
+                        key={`${source.source}:${url}`}
+                        href={safeLink(url)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {sourceName(source.source)}{" "}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </a>
+                    ))}
+                  {!selected.sources.some((source) =>
+                    source.landing_urls.some((url) => safeLink(url)),
+                  ) && (
+                    <p>
+                      {t("Ligação ao registo original não disponibilizada.")}
+                    </p>
+                  )}
+                </div>
+                <div className="library-files">
+                  <h5>{t("Ficheiros na origem")}</h5>
+                  {selected.sources.flatMap((source) =>
+                    (source.distributions ?? []).map((file) => ({
+                      source,
+                      file,
+                    })),
+                  ).length ? (
+                    selected.sources
+                      .flatMap((source) =>
+                        (source.distributions ?? []).map((file) => ({
+                          source,
+                          file,
+                        })),
+                      )
+                      .map(({ source, file }, index) => (
+                        <div
+                          className="library-file"
+                          key={`${source.source}:${file.name ?? "file"}:${index}`}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                          <span>
+                            <strong>
+                              {file.name ?? t("Ficheiro sem nome")}
+                            </strong>
+                            <small>
+                              {sourceName(source.source)}
+                              {file.format ? ` · ${file.format}` : ""}
+                              {file.size_bytes != null
+                                ? ` · ${fileSize(file.size_bytes)}`
+                                : ""}
+                            </small>
+                          </span>
+                          {file.access === "open" &&
+                          safeLink(file.download_url) ? (
+                            <a
+                              href={safeLink(file.download_url)}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`${t("Abrir ficheiro na origem")}: ${file.name ?? t("Ficheiro sem nome")}`}
+                            >
+                              {t("Abrir")}
+                              <ArrowUpRight size={15} aria-hidden="true" />
+                            </a>
+                          ) : (
+                            <small>{t("Sem acesso direto")}</small>
+                          )}
+                        </div>
+                      ))
+                  ) : (
+                    <p>
+                      {t(
+                        "Esta fonte não indicou ficheiros para acesso direto.",
+                      )}
+                    </p>
+                  )}
+                </div>
+                <div className="library-actions">
+                  <button type="button" onClick={() => onOpen(selected)}>
+                    {t("Ver ficha completa")}
+                  </button>
+                  <button
+                    type="button"
+                    className="library-remove"
+                    disabled={busy}
+                    onClick={() => onRemove(selected.id)}
+                  >
+                    {t("Retirar da coleção")}
+                  </button>
+                </div>
+                <p className="library-caveat">
+                  {t(
+                    "As ligações apontam para o repositório original. A disponibilidade dos ficheiros pode mudar na fonte.",
+                  )}
+                </p>
+              </aside>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
