@@ -4,6 +4,8 @@ import App from "./App";
 import "./styles.css";
 import "./experience.css";
 import "./institutional.css";
+import "./library.css";
+import "./research-theme.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

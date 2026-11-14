@@ -39,7 +39,7 @@ const pages = [
     label: "Coleções",
     title: "Coleções e histórico",
     description:
-      "Reúna os datasets do seu projeto, compare os metadados e explore as ligações que os aproximam.",
+      "Guarde referências e percursos de pesquisa. Volte às fontes e aos ficheiros quando precisar, sem descarregar datasets para a coleção.",
     number: "02",
     component: Collections,
   },

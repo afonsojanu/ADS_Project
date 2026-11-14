@@ -8,9 +8,10 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { type Dataset, sourceName } from "./metadata";
+import { type Dataset } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
 import Comparison from "./Comparison";
+import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
   SaveSearch,
@@ -321,6 +322,9 @@ export default function Collections() {
   const [rename, setRename] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
+  const [view, setView] = useState<"library" | "history" | "compare">(
+    "library",
+  );
   useEffect(() => {
     setRename(
       state.collections.find((c) => c.id === state.activeId)?.name ?? "",
@@ -334,18 +338,11 @@ export default function Collections() {
       id="colecoes"
       aria-labelledby="collections-title"
     >
-      <p className="eyebrow">{t("AS SUAS ESCOLHAS")}</p>
-      <h2 id="collections-title">{t("Coleções de datasets.")}</h2>
+      <p className="eyebrow">{t("O SEU ESPAÇO DE INVESTIGAÇÃO")}</p>
+      <h2 id="collections-title">{t("Biblioteca e histórico.")}</h2>
       <AccountBanner />
-      <p>
-        {t(
-          auth.user
-            ? "Guarde pesquisas, filtros e referências na sua conta. Os datasets selecionados para comparar ficam separados do histórico."
-            : "Guarde pesquisas, filtros e referências nesta sessão do navegador. Os datasets selecionados para comparar ficam separados do histórico.",
-        )}
-      </p>
       {!auth.user && (
-        <p className="filter-note">
+        <p className="collection-session-note">
           {t(
             "Sem conta: o acesso depende do cookie desta sessão, válido por 30 dias. Limpar cookies ou mudar de navegador não recupera estas coleções.",
           )}
@@ -400,29 +397,38 @@ export default function Collections() {
           </button>
         </aside>
       )}
-      <form
-        className="search-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim())
-            state.create(name.trim()).then((success) => {
-              if (success) setName("");
-            });
-        }}
+      <details
+        className="collection-create"
+        key={state.collections.length ? "has-collections" : "empty"}
+        open={!state.collections.length}
       >
-        <label htmlFor="collection-name">{t("Nova coleção")}</label>
-        <div>
-          <input
-            id="collection-name"
-            value={name}
-            required
-            maxLength={256}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("Por exemplo, dados de clima")}
-          />
-          <button disabled={state.busy}>{t("Criar coleção")}</button>
-        </div>
-      </form>
+        <summary>
+          {t("Nova coleção")} <span aria-hidden="true">+</span>
+        </summary>
+        <form
+          className="search-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim())
+              state.create(name.trim()).then((success) => {
+                if (success) setName("");
+              });
+          }}
+        >
+          <label htmlFor="collection-name">{t("Nome da coleção")}</label>
+          <div>
+            <input
+              id="collection-name"
+              value={name}
+              required
+              maxLength={256}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("Por exemplo, dados de clima")}
+            />
+            <button disabled={state.busy}>{t("Criar coleção")}</button>
+          </div>
+        </form>
+      </details>
       {state.error && (
         <div role="alert">
           <p>{t(state.error)}</p>
@@ -468,7 +474,12 @@ export default function Collections() {
                 </span>
                 <strong>{collection.name}</strong>
                 <span>
-                  {collection.item_count} {t("datasets selecionados")}
+                  {collection.item_count}{" "}
+                  {t(
+                    collection.item_count === 1
+                      ? "dataset selecionado"
+                      : "datasets selecionados",
+                  )}
                 </span>
                 <small>
                   {state.activeId === collection.id
@@ -478,21 +489,6 @@ export default function Collections() {
               </button>
             ))}
           </div>
-          <label className="collection-choice" htmlFor="active-collection">
-            {t("Coleção selecionada")}
-          </label>
-          <select
-            id="active-collection"
-            value={state.activeId}
-            disabled={state.busy}
-            onChange={(e) => state.setActiveId(e.target.value)}
-          >
-            {state.collections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} · {c.item_count} datasets
-              </option>
-            ))}
-          </select>
         </>
       )}
       {selected ? (
@@ -504,27 +500,38 @@ export default function Collections() {
       ) : (
         state.detail && (
           <>
-            <aside className="selection-banner">
-              <div>
-                <strong>
-                  {state.detail.item_count} datasets · {state.detail.name}
-                </strong>
-                <p>
-                  {state.detail.item_count < 2
-                    ? t(
-                        "Guarde pelo menos dois datasets para comparar alternativas.",
-                      )
-                    : t(
-                        "Selecione os datasets na comparação. Consulte a ficha para escolher um CSV público do Zenodo.",
-                      )}
-                </p>
-              </div>
-              <a href="/pesquisa">{t("Adicionar datasets →")}</a>
-            </aside>
-            <p>{t(state.detail.metadata_scope)}</p>
-            <SearchHistory key={state.activeId} />
-            <Comparison key={state.activeId} items={state.detail.items} />
-            {!state.detail.items.length && (
+            <nav
+              className="collection-view-tabs"
+              aria-label={t("Vistas da coleção")}
+            >
+              <button
+                type="button"
+                aria-current={view === "library" ? "page" : undefined}
+                onClick={() => setView("library")}
+              >
+                {t("Biblioteca")} <span>{state.detail.item_count}</span>
+              </button>
+              <button
+                type="button"
+                aria-current={view === "history" ? "page" : undefined}
+                onClick={() => setView("history")}
+              >
+                {t("Histórico de pesquisas")}
+              </button>
+              <button
+                type="button"
+                aria-current={view === "compare" ? "page" : undefined}
+                onClick={() => setView("compare")}
+              >
+                {t("Comparar")}
+              </button>
+              <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
+            </nav>
+            {view === "history" && <SearchHistory key={state.activeId} />}
+            {view === "compare" && (
+              <Comparison key={state.activeId} items={state.detail.items} />
+            )}
+            {view === "library" && !state.detail.items.length && (
               <div className="empty-state">
                 <h3>{t("O seu estudo já tem um lugar.")}</h3>
                 <p>
@@ -538,35 +545,14 @@ export default function Collections() {
                 </a>
               </div>
             )}
-            <div className="catalogue-grid">
-              {state.detail.items.map((item) => (
-                <article className="detail-card saved-dataset" key={item.id}>
-                  <h3>
-                    {item.title ??
-                      item.sources.find((s) => s.title)?.title ??
-                      t("Título não disponibilizado")}
-                  </h3>
-                  <p>{item.doi ?? t("DOI não disponibilizado")}</p>
-                  <p>
-                    {item.sources.map((s) => sourceName(s.source)).join(" · ")}
-                  </p>
-                  <div className="collection-actions">
-                    <button onClick={() => setSelected(item)}>
-                      {t("Ver ficha guardada")}
-                      <span className="sr-only">: {item.title ?? item.id}</span>
-                    </button>
-                    <button
-                      disabled={state.busy}
-                      className="secondary-action"
-                      onClick={() => state.removeItem(item.id)}
-                    >
-                      {t("Retirar dataset")}
-                      <span className="sr-only">: {item.title ?? item.id}</span>
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {view === "library" && !!state.detail.items.length && (
+              <ReferenceLibrary
+                items={state.detail.items}
+                onOpen={setSelected}
+                onRemove={state.removeItem}
+                busy={state.busy}
+              />
+            )}
           </>
         )
       )}
