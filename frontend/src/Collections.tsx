@@ -288,7 +288,7 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
                 throw reason;
               }
             }
-            setFeedback(t("Dataset guardado na coleção."));
+            setFeedback(t("Referência guardada na coleção."));
           }),
       }}
     >
@@ -303,13 +303,13 @@ export function SaveDataset({ dataset }: { dataset: Dataset }) {
   const active = state.collections.find((c) => c.id === state.activeId);
   return active ? (
     <button disabled={state.busy} onClick={() => state.save(dataset)}>
-      {t("Guardar em ")}
+      {t("Guardar referência em ")}
       {active.name}
       <span className="sr-only">: {dataset.title ?? dataset.id}</span>
     </button>
   ) : (
     <a href="/colecoes" onClick={() => state.setPending(dataset)}>
-      {t("Criar uma coleção para guardar este dataset")}
+      {t("Criar uma coleção para guardar a referência")}
     </a>
   );
 }
@@ -367,14 +367,16 @@ export default function Collections() {
         <aside className="selection-banner">
           <div>
             <strong>
-              {t("Dataset escolhido: ")}
+              {t("Referência selecionada: ")}
               {state.pending.title ?? state.pending.id}
             </strong>
             <p>
               {state.activeId
-                ? t("Confirme para o guardar na coleção selecionada.")
+                ? t(
+                    "Confirme para guardar a referência na coleção. O ficheiro permanece na origem.",
+                  )
                 : t(
-                    "Crie uma coleção abaixo. Depois pode confirmar que quer guardar este dataset.",
+                    "Crie uma coleção abaixo. Depois confirme que quer guardar a referência, sem descarregar o ficheiro.",
                   )}
             </p>
           </div>
@@ -385,7 +387,7 @@ export default function Collections() {
                 if (await state.save(state.pending!)) state.setPending(null);
               }}
             >
-              {t("Guardar este dataset")}
+              {t("Guardar referência")}
             </button>
           )}
           <button
@@ -443,13 +445,37 @@ export default function Collections() {
         </p>
       )}
       {!state.collections.length && (
-        <div className="empty-state">
+        <div className="empty-state library-onboarding">
+          <span className="eyebrow">{t("A SUA BIBLIOTECA")}</span>
           <h3>{t("Ainda não há coleções")}</h3>
           <p>
             {t(
-              "Crie uma coleção para guardar referências e pesquisas do seu estudo.",
+              "Comece por dar um nome ao estudo. A coleção guarda um índice de pesquisas e referências para poder voltar aos datasets quando precisar.",
             )}
           </p>
+          <ol>
+            <li>
+              <span>01</span>
+              <strong>{t("Crie uma coleção")}</strong>
+              <small>{t("Organize referências por tema ou projeto.")}</small>
+            </li>
+            <li>
+              <span>02</span>
+              <strong>{t("Pesquise e selecione")}</strong>
+              <small>
+                {t("Guarde os critérios e os registos que interessam.")}
+              </small>
+            </li>
+            <li>
+              <span>03</span>
+              <strong>{t("Volte à origem")}</strong>
+              <small>
+                {t(
+                  "Abra os ficheiros no repositório quando decidir utilizá-los.",
+                )}
+              </small>
+            </li>
+          </ol>
         </div>
       )}
       {!!state.collections.length && (

@@ -121,7 +121,7 @@ function Application() {
       : undefined;
     document.title = accountTitle
       ? `${accountTitle} · ADS Project`
-      : `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Ciência aberta, novas possibilidades") : t("Página não encontrada")))} · ADS Project`;
+      : `${t(pages.find((page) => page.path === path)?.label ?? (path === "/" ? t("Índice de dados de investigação") : t("Página não encontrada")))} · ADS Project`;
   }, [path, language]);
   useEffect(() => {
     const controller = new AbortController();
