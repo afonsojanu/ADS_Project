@@ -19,6 +19,9 @@ body {
 .header nav a[aria-current="page"] {
   color: #17323d;
 }
+.header .brand-light {
+  color: #526a72;
+}
 .header nav a[aria-current="page"]::after {
   background: #087f78;
 }
@@ -453,6 +456,19 @@ body {
 .about-content .project-flow-intro {
   background: #0e7773;
 }
+.about-content .project-flow-intro h2,
+.about-content .project-flow-intro .eyebrow,
+.about-content .project-flow-intro > div > p:last-child {
+  color: #fff;
+}
+.about-content .project-flow-preview span {
+  color: #fff;
+  border-color: #b2ddda;
+}
+.about-content .project-flow-preview span:nth-of-type(3) {
+  background: #f3fbfa;
+  color: #17323d;
+}
 .about-content .project-flow-thread,
 .about-content .standards-panel {
   background: #eff7f7;
@@ -858,4 +874,7 @@ body {
 }
 .library-storage-note {
   background: #f0f8f8;
+}
+.about-content .project-flow-intro h2 {
+  color: #fff;
 }
