@@ -4,7 +4,10 @@ test("abre a aplicação e liga às três fontes reais", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Encontre os dados. Guarde o contexto.",
+    "Da pergunta ao dataset.",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Sem perder a origem.",
   );
   for (const name of ["OpenAIRE", "Zenodo", "re3data"]) {
     await expect(

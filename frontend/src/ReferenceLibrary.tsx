@@ -81,6 +81,16 @@ export default function ReferenceLibrary({
           {items.length} {t(items.length === 1 ? "referência" : "referências")}
         </span>
       </div>
+      <div className="library-storage-note" role="note">
+        <div>
+          <strong>{t("Guardado na coleção")}</strong>
+          <span>{t("Referências, metadados e ligações")}</span>
+        </div>
+        <div>
+          <strong>{t("Consultado na origem")}</strong>
+          <span>{t("Ficheiros e versões publicados pelo repositório")}</span>
+        </div>
+      </div>
       {items.length > 0 && (
         <>
           <label className="library-search">
@@ -268,7 +278,7 @@ export default function ReferenceLibrary({
                               rel="noreferrer"
                               aria-label={`${t("Abrir ficheiro na origem")}: ${file.name ?? t("Ficheiro sem nome")}`}
                             >
-                              {t("Abrir")}
+                              {t("Ver na origem")}
                               <ArrowUpRight size={15} aria-hidden="true" />
                             </a>
                           ) : (

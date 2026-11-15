@@ -55,9 +55,7 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
     route.fulfill({ json: source }),
   );
   await page.goto("/");
-  await page
-    .getByRole("link", { name: "Descobrir datasets", exact: true })
-    .click();
+  await page.getByRole("link", { name: /Pesquisar datasets/ }).click();
   await expect(page).toHaveURL(/\/pesquisa$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByLabel("O que procura?").fill("climate");

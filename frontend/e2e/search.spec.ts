@@ -293,27 +293,27 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await page
-    .getByRole("link", { name: "Criar uma coleção para guardar este dataset" })
+    .getByRole("link", { name: "Criar uma coleção para guardar a referência" })
     .click();
   await expect(
-    page.getByText("Dataset escolhido: Climate observations"),
+    page.getByText("Referência selecionada: Climate observations"),
   ).toBeVisible();
   await page.getByLabel("Nome da nova coleção", { exact: true }).fill("Estudo");
   await page
     .getByRole("button", { name: "Criar coleção", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Guardar este dataset", exact: true }),
+    page.getByRole("button", { name: "Guardar referência", exact: true }),
   ).toBeEnabled();
   expect(saves).toBe(0);
   await page
-    .getByRole("button", { name: "Guardar este dataset", exact: true })
+    .getByRole("button", { name: "Guardar referência", exact: true })
     .click();
   await expect(page.locator("#colecoes .action-feedback")).toHaveText(
-    "Dataset guardado na coleção.",
+    "Referência guardada na coleção.",
   );
   await expect(
-    page.getByText("Dataset escolhido: Climate observations"),
+    page.getByText("Referência selecionada: Climate observations"),
   ).toHaveCount(0);
   expect(saves).toBe(1);
 });
