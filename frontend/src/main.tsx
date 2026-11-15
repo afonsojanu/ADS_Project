@@ -6,6 +6,7 @@ import "./experience.css";
 import "./institutional.css";
 import "./library.css";
 import "./research-theme.css";
+import "./light-design.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

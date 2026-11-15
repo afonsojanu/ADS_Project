@@ -31,7 +31,12 @@ test("keyboard navigation and automated accessibility cover home and preparation
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await accessible(page);
-  await page.getByRole("link", { name: /Pesquisar datasets/ }).click();
+  const homeMenu = page.getByRole("button", { name: "Abrir navegação" });
+  if (await homeMenu.isVisible()) await homeMenu.click();
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("link", { name: "Pesquisar", exact: true })
+    .click();
   await tabTo(page, page.getByLabel("O que procura?"));
   await page.keyboard.type("climate");
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
