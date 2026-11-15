@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import ResearchAtlas from "./ResearchAtlas";
+import HeroNetwork from "./HeroNetwork";
 import { useState } from "react";
 import { useNavigation } from "./Navigation";
 import { useCollections } from "./Collections";
@@ -75,108 +76,77 @@ export default function Home() {
   return (
     <div className="atlas-home research-home">
       <section className="atlas-hero research-entry">
-        <div className="entry-ruler" aria-hidden="true">
-          <span>ADS / INDEX</span>
-          <span>OPEN SCIENCE · RESEARCH DATA</span>
-          <span>01 — 03</span>
-        </div>
-        <div className="entry-grid">
-          <div className="entry-statement">
-            <p className="atlas-product-name">
-              {t("Um espaço de trabalho para dados de investigação")}
-            </p>
-            <h1 tabIndex={-1}>
-              {t("Da pergunta ao dataset.")}
-              <br />
-              <em>{t("Sem perder a origem.")}</em>
-            </h1>
-            <p className="entry-summary">
-              {t(
-                "Descubra dados em fontes abertas, avalie os metadados e guarde um índice da sua investigação. Os ficheiros continuam no repositório que os publicou.",
-              )}
-            </p>
-          </div>
-          <div
-            className="entry-capabilities"
-            aria-label={t("O que pode fazer")}
+        <div className="home-hero-content">
+          <p className="home-kicker">
+            {t("Pesquisa de dados para investigação")}
+          </p>
+          <h1 tabIndex={-1}>
+            {t("Encontre dados.")}
+            <br />
+            {t("Saiba o que está a usar.")}
+          </h1>
+          <p className="home-summary">
+            {t(
+              "Pesquise OpenAIRE e Zenodo, compare metadados e guarde referências. Os ficheiros continuam no repositório que os publicou.",
+            )}
+          </p>
+          <form
+            className="atlas-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!query.trim()) return;
+              collections.setReplay({
+                q: query.trim(),
+                source: "all",
+                page: 1,
+                page_size: 12,
+                subject: "",
+                license: "",
+                access: "",
+                format: "",
+                sort: "relevance",
+              });
+              navigation.navigate("/pesquisa");
+            }}
           >
-            <div className="entry-capabilities-title">
-              <span>{t("NA APLICAÇÃO")}</span>
-              <span>ADS / 2026</span>
-            </div>
-            <a href="/pesquisa">
-              <span>01</span>
-              <strong>{t("Pesquisar datasets")}</strong>
-              <ArrowUpRight size={18} />
-            </a>
+            <SearchIcon size={22} aria-hidden="true" />
+            <label className="sr-only" htmlFor="home-dataset-query">
+              {t("Pesquisar datasets de ciência aberta")}
+            </label>
+            <input
+              id="home-dataset-query"
+              required
+              maxLength={200}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("O que procura?")}
+            />
+            <button type="submit">
+              {t("Pesquisar")}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+          <div className="home-hero-actions">
+            <span>{t("OpenAIRE e Zenodo")}</span>
             <a href="/colecoes">
-              <span>02</span>
-              <strong>{t("Guardar referências")}</strong>
-              <ArrowUpRight size={18} />
+              {t("Explorar coleções")} <ArrowUpRight size={16} />
             </a>
-            <a href="/preparacao">
-              <span>03</span>
-              <strong>{t("Preparar um CSV")}</strong>
-              <ArrowUpRight size={18} />
+            <a href="/sobre">
+              {t("Conhecer o projeto")} <ArrowUpRight size={16} />
             </a>
-            <p>
-              {t(
-                "Uma pesquisa pode ser retomada. Uma referência pode ser consultada. Cada preparação deixa um registo.",
-              )}
-            </p>
           </div>
         </div>
-        <form
-          className="atlas-search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!query.trim()) return;
-            collections.setReplay({
-              q: query.trim(),
-              source: "all",
-              page: 1,
-              page_size: 12,
-              subject: "",
-              license: "",
-              access: "",
-              format: "",
-              sort: "relevance",
-            });
-            navigation.navigate("/pesquisa");
-          }}
-        >
-          <SearchIcon size={22} aria-hidden="true" />
-          <label className="sr-only" htmlFor="home-dataset-query">
-            {t("Pesquisar datasets de ciência aberta")}
-          </label>
-          <input
-            id="home-dataset-query"
-            required
-            maxLength={200}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("Pesquise por tema, palavra-chave ou pergunta")}
-          />
-          <span>{t("OpenAIRE e Zenodo")}</span>
-          <button type="submit">
-            {t("Pesquisar")}
-            <ArrowRight size={18} />
-          </button>
-        </form>
-        <div className="entry-search-note">
-          <span>{t("PESQUISA FEDERADA")}</span>
-          <span>{t("Metadados na aplicação · ficheiros na origem")}</span>
-        </div>
+        <HeroNetwork />
       </section>
       <section className="entry-atlas">
         <div className="entry-section-heading">
           <div>
-            <span>{t("O PERCURSO")}</span>
-            <h2>{t("Uma ligação entre fontes, decisões e dados.")}</h2>
+            <span>{t("Como funciona")}</span>
+            <h2>{t("Da fonte à preparação, sem perder o contexto.")}</h2>
           </div>
           <p>
             {t(
-              "Explore as três etapas. O diagrama explica o funcionamento da aplicação; não representa resultados de pesquisa em tempo real.",
+              "Explore o percurso no diagrama. As ligações explicam a aplicação, não mostram resultados de uma pesquisa em tempo real.",
             )}
           </p>
         </div>
@@ -186,7 +156,7 @@ export default function Home() {
         className="atlas-source-directory research-source-strip"
         aria-label={t("Ecossistema de ciência aberta")}
       >
-        <p>{t("FONTES CONSULTADAS")}</p>
+        <p>{t("Fontes abertas")}</p>
         <div>
           {sources.map((source) => (
             <a
@@ -204,7 +174,7 @@ export default function Home() {
       </section>
       <section className="entry-library">
         <div className="entry-library-intro">
-          <span>{t("BIBLIOTECA DE INVESTIGAÇÃO")}</span>
+          <span>{t("Biblioteca de investigação")}</span>
           <h2>
             {t("Guarde a referência. Volte ao ficheiro quando precisar.")}
           </h2>
@@ -222,16 +192,12 @@ export default function Home() {
           aria-label={t("O que fica guardado")}
         >
           <div>
-            <span>01 / ADS</span>
-            <strong>{t("Índice da pesquisa")}</strong>
-            <p>
-              {t(
-                "Termos, filtros, fontes consultadas e resultados selecionados.",
-              )}
-            </p>
+            <span>{t("Na aplicação")}</span>
+            <strong>{t("Pesquisas e filtros")}</strong>
+            <p>{t("Continue uma pesquisa com os mesmos critérios.")}</p>
           </div>
           <div>
-            <span>02 / ADS</span>
+            <span>{t("Na aplicação")}</span>
             <strong>{t("Referências dos datasets")}</strong>
             <p>
               {t(
@@ -240,7 +206,7 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <span>03 / {t("ORIGEM")}</span>
+            <span>{t("Na origem")}</span>
             <strong>{t("Ficheiros de investigação")}</strong>
             <p>
               {t("Continuam no Zenodo ou no repositório que os disponibiliza.")}
