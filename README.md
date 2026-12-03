@@ -223,6 +223,8 @@ Continuam pendentes o ensaio de utilização com um colega ([#18](https://github
 
 ## Histórico de pesquisa e preparação assistida
 
+Na ficha de cada dataset, **Serve para o seu estudo?** confronta os requisitos escolhidos com o acesso, a licença e os formatos declarados pelas fontes. Cada conclusão mostra a evidência; divergências e campos ausentes ficam por confirmar. A tarefa de IA nunca é declarada adequada apenas com metadados: exige inspeção autorizada do conteúdo. A análise não descarrega ficheiros nem decide direitos de reutilização.
+
 Nas coleções pode guardar a pesquisa executada, os filtros, a ordenação, a página, o estado das fontes e um índice das referências encontradas. Guardar não descarrega ficheiros dos datasets. Pode exportar o índice em JSON ou repetir a consulta sem alterar o registo histórico.
 
 Na preparação, escolha a tarefa e use Analisar e recomendar. As sugestões incluem evidência e riscos; aceitar uma sugestão não altera os dados. As decisões ficam versionadas e a limpeza continua a exigir pré-visualização e confirmação. O plano JSON não inclui ficheiros nem executa transformações. A preparação efetiva continua limitada aos CSV e tamanhos documentados acima.
