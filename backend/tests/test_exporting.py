@@ -8,11 +8,12 @@ import zipfile
 import httpx
 import pytest
 from fastapi import HTTPException
-from rdflib import Graph, URIRef
+from rdflib import RDF, Graph, URIRef
 
 from ads.csv_cleaning import CleaningPlan, clean_csv
+from ads.csv_profile import profile_csv
 from ads.csv_split import SplitPlan, split_csv
-from ads.exporting import DCAT, DCT, build_package, dcat_description, validate_values
+from ads.exporting import DCAT, DCT, DQV, PROV, build_package, dcat_description, validate_values
 
 
 def example():
@@ -44,6 +45,8 @@ def example():
     }
     provenance = {
         "sha256": hashlib.sha256(source).hexdigest(),
+        "profile": profile_csv(source, ","),
+        "cleaned_profile": profile_csv(cleaned, ","),
         "cleaning_revision": 1,
         "split_revision": 1,
         "split_report": split_report,
@@ -83,6 +86,9 @@ def test_validated_bundle_and_standalone_reproduction(tmp_path, monkeypatch):
         assert archive.read("original.csv") == args["assets"]["original"]
         assert "license" not in json.loads(archive.read("croissant.json"))
         assert "desconhecida" in archive.read("LICENSE_SOURCE.txt").decode()
+        quality = Graph().parse(data=archive.read("quality.ttl"), format="turtle")
+        assert len(list(quality.subjects(RDF.type, DQV.QualityMeasurement))) == 6
+        assert b"quality.ttl" in archive.read("README.txt")
         archive.extractall(tmp_path)
     result = subprocess.run(
         [sys.executable, str(tmp_path / "reproduce.py")], capture_output=True, text=True, timeout=15
@@ -219,3 +225,19 @@ def test_dcat_preserves_annotation_without_inventing_language(title, purpose):
         assert str(value) == expected
         assert value.language is None
     assert len(list(graph.objects(dataset, DCAT.distribution))) == 3
+
+
+def test_dcat_attributes_only_declared_source_and_known_license():
+    args = example()
+    args["provenance"].update(doi="10.5281/zenodo.123", license="cc-by-4.0")
+    graph = Graph().parse(
+        data=dcat_description(
+            args["identifier"], args["annotation"], args["provenance"], args["assets"]
+        ),
+        format="turtle",
+        publicID="file:///bundle/",
+    )
+    dataset = URIRef("urn:uuid:" + args["identifier"])
+    assert str(graph.value(dataset, DCT.source)) == "https://doi.org/10.5281/zenodo.123"
+    assert str(graph.value(dataset, DCT.license)) == "https://creativecommons.org/licenses/by/4.0/"
+    assert str(graph.value(dataset, PROV.wasDerivedFrom)) == "file:///bundle/original.csv"

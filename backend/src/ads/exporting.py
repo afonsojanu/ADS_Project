@@ -10,10 +10,11 @@ import zipfile
 from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
+from urllib.parse import quote
 
 import mlcroissant
 from fastapi import HTTPException
-from rdflib import RDF, XSD, BNode, Graph, Literal, Namespace, URIRef
+from rdflib import RDF, RDFS, XSD, BNode, Graph, Literal, Namespace, URIRef
 
 from ads import csv_cleaning, csv_profile, csv_split
 
@@ -29,6 +30,8 @@ DTYPES = {
 DCAT = Namespace("http://www.w3.org/ns/dcat#")
 DCT = Namespace("http://purl.org/dc/terms/")
 SPDX = Namespace("http://spdx.org/rdf/terms#")
+DQV = Namespace("http://www.w3.org/ns/dqv#")
+PROV = Namespace("http://www.w3.org/ns/prov#")
 
 
 def json_bytes(value):
@@ -180,11 +183,19 @@ def dcat_description(identifier, annotation, provenance, assets):
     graph.bind("dcat", DCAT)
     graph.bind("dct", DCT)
     graph.bind("spdx", SPDX)
+    graph.bind("prov", PROV)
     dataset = URIRef("urn:uuid:" + str(identifier))
     graph.add((dataset, RDF.type, DCAT.Dataset))
     graph.add((dataset, DCT.title, Literal(annotation["title"])))
     graph.add((dataset, DCT.description, Literal(annotation["purpose"])))
     known = license_url(provenance.get("license"))
+    if known:
+        graph.add((dataset, DCT.license, URIRef(known)))
+    graph.add((dataset, PROV.wasDerivedFrom, URIRef("original.csv")))
+    doi = provenance.get("doi")
+    if isinstance(doi, str) and re.fullmatch(r"10\.\d{4,9}/[^\s]+", doi, re.IGNORECASE):
+        graph.add((dataset, DCT.identifier, Literal(doi)))
+        graph.add((dataset, DCT.source, URIRef("https://doi.org/" + quote(doi, safe="/"))))
     for name in NAMES:
         distribution = URIRef(name + ".csv")
         graph.add((dataset, DCAT.distribution, distribution))
@@ -207,6 +218,52 @@ def dcat_description(identifier, annotation, provenance, assets):
     checked = Graph().parse(data=content, format="turtle", publicID="file:///bundle/")
     if len(list(checked.objects(dataset, DCAT.distribution))) != 3:
         raise HTTPException(422, "O mapeamento DCAT não descreve todas as partições.")
+    return content
+
+
+def quality_description(identifier, provenance):
+    graph = Graph()
+    for prefix, namespace in (
+        ("dcat", DCAT),
+        ("dqv", DQV),
+        ("dct", DCT),
+        ("prov", PROV),
+    ):
+        graph.bind(prefix, namespace)
+    dataset = URIRef("urn:uuid:" + str(identifier))
+    graph.add((dataset, RDF.type, DCAT.Dataset))
+    profiles = {
+        "original": provenance["profile"],
+        "cleaned": provenance["cleaned_profile"],
+    }
+    measures = {
+        "rows": ("Linhas observadas", lambda p: p["row_count"]),
+        "duplicate_rows": ("Linhas integralmente duplicadas", lambda p: p["duplicate_rows"]),
+        "missing_cells": (
+            "Células vazias observadas",
+            lambda p: sum(column["missing"] for column in p["columns"]),
+        ),
+    }
+    for stage, profile in profiles.items():
+        distribution = URIRef(stage + ".csv")
+        graph.add((dataset, DCAT.distribution, distribution))
+        graph.add((distribution, RDF.type, DCAT.Distribution))
+        if stage == "cleaned":
+            graph.add((distribution, PROV.wasDerivedFrom, URIRef("original.csv")))
+        for key, (label, calculate) in measures.items():
+            metric = URIRef("urn:ads:metric:" + key)
+            measurement = URIRef(f"urn:ads:measurement:{identifier}:{stage}:{key}")
+            graph.add((metric, RDF.type, DQV.Metric))
+            graph.add((metric, RDFS.label, Literal(label, lang="pt")))
+            graph.add((distribution, DQV.hasQualityMeasurement, measurement))
+            graph.add((measurement, RDF.type, DQV.QualityMeasurement))
+            graph.add((measurement, DQV.computedOn, distribution))
+            graph.add((measurement, DQV.isMeasurementOf, metric))
+            graph.add((measurement, DQV.value, Literal(calculate(profile), datatype=XSD.integer)))
+    content = graph.serialize(format="turtle").encode()
+    checked = Graph().parse(data=content, format="turtle", publicID="file:///bundle/")
+    if len(list(checked.subjects(RDF.type, DQV.QualityMeasurement))) != 6:
+        raise HTTPException(422, "As medidas DQV não puderam ser verificadas.")
     return content
 
 
@@ -283,6 +340,7 @@ def build_package(
     files["dictionary.json"] = json_bytes(annotation)
     files["croissant.json"] = json_bytes(document)
     files["dcat.ttl"] = dcat_description(identifier, annotation, provenance, assets)
+    files["quality.ttl"] = quality_description(identifier, provenance)
     files["validation.json"] = json_bytes(validation)
     report = {
         "application_version": version("ads-project-api"),
@@ -315,10 +373,12 @@ def build_package(
         "test.csv. original.csv preserva os bytes importados; cleaned.csv conserva a "
         "limpeza confirmada. split_lineage.json liga cada linha ao índice original, "
         "começando em zero.\n\nDocumentação: dictionary.json, report.json, "
-        "LICENSE_SOURCE.txt, croissant.json, dcat.ttl e validation.json. Croissant "
+        "LICENSE_SOURCE.txt, croissant.json, dcat.ttl, quality.ttl e validation.json. Croissant "
         "foi validado e todas as linhas foram lidas com mlcroissant. DCAT é um "
         "mapeamento RDF com sintaxe e distribuições verificadas, não uma certificação"
-        " universal. Avisos do validador ficam em validation.json. O leitor CSV do SDK "
+        " universal. quality.ttl descreve contagens de linhas, vazios e duplicados em "
+        "DQV; não atribui uma nota universal de qualidade. Avisos do validador ficam em "
+        "validation.json. O leitor CSV do SDK "
         "usa inferência do pandas: textos como NA podem ser tratados como ausentes e "
         "números podem perder zeros iniciais ou precisão. A leitura pelo SDK verifica "
         "extração e contagens, sem garantir equivalência de cada valor. Para treinar, "
