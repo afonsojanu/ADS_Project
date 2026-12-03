@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 
-from ads.ai_analysis import facts_for
+from ads.ai_analysis import facts_for, usable_question
 from ads.connectors.zenodo import map_dataset
 from ads.processing import AnalysisAdmission
 
@@ -40,6 +40,18 @@ def test_analysis_admission_limits_one_owner_without_blocking_others():
         assert admission.allow("owner-one", "client")
     assert not admission.allow("owner-one", "client")
     assert admission.allow("owner-two", "client")
+
+
+def test_long_or_linked_model_question_uses_complete_fallback():
+    assert usable_question("Como confirmar a cobertura temporal?", "pt") == (
+        "Como confirmar a cobertura temporal?"
+    )
+    assert usable_question("O ficheiro inclui " + "detalhes " * 40, "pt") == (
+        "Que características do ficheiro original devem ser confirmadas para este estudo?"
+    )
+    assert usable_question("Check https://example.org/file?", "en") == (
+        "What should be checked in the original file for this research goal?"
+    )
 
 
 async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
@@ -100,15 +112,32 @@ async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
         assert [item["dataset_id"] for item in result.json()["assessments"]] == dataset_ids
         assert result.json()["focus_fields"] == ["license", "formats", "description"]
         assert result.json()["assessments"][0]["evidence"][0]["value"] != "—"
+        assert all(
+            item["question_source"] == "model" for item in result.json()["assessments"]
+        )
         request_payload = mocked.await_args.kwargs["json"]
         assert request_payload["stream"] is False
         assert len(json.loads(request_payload["messages"][1]["content"])["records"]) == 2
         assert "raw" not in request_payload["messages"][1]["content"]
 
+        model_response["questions"] = model_response["questions"][:1]
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model_response)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        incomplete = await owner.post(path + "/analysis", headers=headers, json=payload)
+        assert incomplete.status_code == 200
+        assert [
+            item["question_source"] for item in incomplete.json()["assessments"]
+        ] == ["model", "fallback"]
+        assert incomplete.json()["assessments"][1]["question"].endswith("?")
+        mocked.reset_mock()
+
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             denied = await other.post(path + "/analysis", headers=headers, json=payload)
             assert denied.status_code == 404
-            assert mocked.await_count == 1
+            assert mocked.await_count == 0
 
         missing = await owner.post(
             path + "/analysis",
@@ -119,4 +148,4 @@ async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
             },
         )
         assert missing.status_code == 404
-        assert mocked.await_count == 1
+        assert mocked.await_count == 0
