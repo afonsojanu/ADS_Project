@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { type Dataset, type Source, plainText, sourceName } from "./metadata";
 import { valuesDiffer } from "./comparisonValues";
 import DatasetDetail from "./DatasetDetail";
+import LocalAnalysis from "./LocalAnalysis";
 
 const missing = "Não disponibilizado";
 const fields: { label: string; value: (source: Source) => string }[] = [
@@ -43,7 +44,13 @@ const fields: { label: string; value: (source: Source) => string }[] = [
   },
 ];
 
-export default function Comparison({ items }: { items: Dataset[] }) {
+export default function Comparison({
+  items,
+  collectionId,
+}: {
+  items: Dataset[];
+  collectionId: string;
+}) {
   useLanguage();
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -162,6 +169,7 @@ export default function Comparison({ items }: { items: Dataset[] }) {
               )}
             </p>
           )}
+          <LocalAnalysis collectionId={collectionId} datasets={datasets} />
           <div
             className="comparison-scroll"
             tabIndex={0}

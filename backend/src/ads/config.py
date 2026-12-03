@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: SecretStr = SecretStr("")
     max_anonymous_sessions: int = Field(default=1000, gt=0, le=10000)
+    ollama_base_url: str | None = None
+    ollama_model: str = "qwen3:4b-instruct"
 
     @model_validator(mode="after")
     def validate_account_delivery(self):
@@ -46,6 +48,20 @@ class Settings(BaseSettings):
             raise ValueError("ADS_PUBLIC_URL deve indicar a origem pública da aplicação.")
         if self.smtp_user and not self.smtp_starttls:
             raise ValueError("Ative ADS_SMTP_STARTTLS antes de configurar credenciais SMTP.")
+        if self.ollama_base_url:
+            model_host = urlsplit(self.ollama_base_url)
+            if (
+                model_host.scheme != "http"
+                or model_host.hostname not in {"localhost", "127.0.0.1", "host.docker.internal"}
+                or model_host.username
+                or model_host.password
+                or model_host.query
+                or model_host.fragment
+                or model_host.path not in {"", "/"}
+            ):
+                raise ValueError("ADS_OLLAMA_BASE_URL deve apontar para um serviço local HTTP.")
+        if not self.ollama_model or len(self.ollama_model) > 100:
+            raise ValueError("ADS_OLLAMA_MODEL não é válido.")
         if self.environment == "production":
             if public.scheme != "https" or public.hostname not in self.allowed_hosts:
                 raise ValueError("Configure uma origem HTTPS e ADS_ALLOWED_HOSTS para produção.")

@@ -587,7 +587,11 @@ export default function Collections() {
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
             {view === "compare" && (
-              <Comparison key={state.activeId} items={state.detail.items} />
+              <Comparison
+                key={state.activeId}
+                collectionId={state.activeId}
+                items={state.detail.items}
+              />
             )}
             {view === "library" && !state.detail.items.length && (
               <div className="empty-state">

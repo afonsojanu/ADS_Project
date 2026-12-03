@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from ads.ai_analysis import router as ai_router
 from ads.annotations import router as annotations_router
 from ads.auth import router as auth_router
 from ads.collections import dataset_router
@@ -30,7 +31,7 @@ from ads.mailer import mail_loop
 from ads.preparation_advice import router as advice_router
 from ads.preparations import cleanup_loop, preparation_job_loop
 from ads.preparations import router as preparations_router
-from ads.processing import SessionAdmission
+from ads.processing import AnalysisAdmission, SessionAdmission
 from ads.search_history import router as history_router
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.upstream = httpx.AsyncClient(
             timeout=config.upstream_timeout_seconds, follow_redirects=False
         )
+        app.state.ollama_client = httpx.AsyncClient(follow_redirects=False)
+        app.state.ai_slots = asyncio.Semaphore(1)
+        app.state.ai_admission = AnalysisAdmission()
         app.state.repositories = Re3dataConnector(app.state.upstream)
         app.state.scientific_links = ScholeXplorer(app.state.upstream)
         token = config.openaire_token
@@ -75,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             await app.state.discovery.close()
             await app.state.upstream.aclose()
+            await app.state.ollama_client.aclose()
             await app.state.engine.dispose()
 
     app = FastAPI(
@@ -88,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts)
     app.include_router(auth_router)
+    app.include_router(ai_router)
     app.include_router(advice_router)
     app.include_router(history_router)
     app.include_router(source_router)
@@ -127,7 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 secure=config.environment == "production",
             )
         if request.url.path.startswith(
-            ("/api/auth", "/api/collections", "/api/preparations", "/api/datasets/")
+            ("/api/auth", "/api/ai", "/api/collections", "/api/preparations", "/api/datasets/")
         ):
             response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Request-ID"] = request.state.request_id

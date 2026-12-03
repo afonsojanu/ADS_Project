@@ -1,10 +1,10 @@
 # Guião da demonstração
 
-Versão de demonstração 1.0.0 · execução local Docker · duração sugerida: 10–12 minutos
+Execução local com Docker · duração sugerida: 10–12 minutos
 
 ## Preparar antes da aula
 
-Arrancar Docker e executar docker compose up --build -d --wait. Abrir http://127.0.0.1:5180, confirmar serviço disponível e ter a pasta demo e o ZIP preparado acessíveis. Conservar relatório/manual e capturas na pasta Downloads/ADS. O primeiro build exige Internet; fazer esse arranque antes da aula.
+Arrancar Docker e executar docker compose up --build -d --wait. Para mostrar a análise local, iniciar também o Ollama e confirmar que `qwen3:4b-instruct` foi descarregado antes da apresentação. Abrir http://127.0.0.1:5180, confirmar serviço disponível e ter a pasta demo e o ZIP preparado acessíveis. Conservar relatório/manual e capturas na pasta Downloads/ADS. O primeiro build e a descarga do modelo exigem Internet; fazer ambos antes da aula.
 
 ## 1. Explicar o problema — 1 minuto
 
@@ -15,6 +15,8 @@ O objetivo é ligar descoberta de dados de ciência aberta a uma preparação do
 Pesquisar climate, mostrar as fontes, filtros e totais por fonte. Explicar que a mesma página pode conter identidades agregadas e que uma fonte indisponível não elimina os resultados da outra. Mostrar uma ficha com DOI, versão, licença e origem. Consultar o catálogo re3data.
 
 Criar uma coleção, guardar duas opções e comparar. Mostrar um campo desconhecido ou conflito sem o preencher artificialmente. No Zenodo 23077368, mostrar uma relação declarada e seguir a sua origem. Numa ficha OpenAIRE, carregar em Consultar relações no OpenAIRE. Mostrar a direção, fornecedor e totais; explicar que uma consulta parcial não representa o grafo completo.
+
+Se o modelo local estiver disponível, na comparação indicar um objetivo concreto e carregar em Analisar seleção. Mostrar os critérios e as perguntas sugeridos pela IA. Os valores da ficha vêm dos metadados guardados, não de uma descrição livre do modelo. Se o Ollama não estiver ativo, mostrar a comparação normal e explicar que a assistência é opcional.
 
 ## 3. Preparar o exemplo real — 4 minutos
 

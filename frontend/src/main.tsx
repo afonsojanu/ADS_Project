@@ -7,6 +7,7 @@ import "./institutional.css";
 import "./library.css";
 import "./research-theme.css";
 import "./light-design.css";
+import "./local-analysis.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
