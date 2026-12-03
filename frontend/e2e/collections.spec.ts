@@ -30,10 +30,16 @@ test("collections persist across reload and remain private to the browser sessio
     .getByLabel("Nome da coleção", { exact: true })
     .fill("Estudo revisto");
   await section
-    .getByRole("button", { name: "Renomear coleção", exact: true })
+    .getByLabel("Descrição do estudo", { exact: true })
+    .fill("Revisão de dados de clima para investigação.");
+  await section
+    .getByRole("button", { name: "Guardar dados do dossiê", exact: true })
     .click();
   await expect(section.locator(".action-feedback")).toHaveText(
-    "Nome atualizado.",
+    "Dados do dossiê atualizados.",
+  );
+  await expect(section).toContainText(
+    "Revisão de dados de clima para investigação.",
   );
   await section
     .getByRole("button", { name: "Eliminar coleção", exact: true })
