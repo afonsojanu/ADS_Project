@@ -182,7 +182,7 @@ Numa instalação Linux limpa, use `npx playwright install --with-deps chromium`
 
 Os testes de rotina simulam as fontes externas para serem reproduzíveis. Não provam que uma fonte remota está disponível naquele momento. [Comandos, CI e registos de verificação](docs/verificacao.md).
 
-A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os três grupos de testes do [GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions/runs/38061006080): API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel. Este resultado refere-se a esse commit; consulte o CI do respetivo PR para alterações posteriores.
+Consulte o [estado atual do GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions) para ver os resultados da versão que pretende apresentar. A validação inclui API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel.
 
 ## Contas e acesso
 
