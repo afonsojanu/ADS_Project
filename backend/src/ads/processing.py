@@ -44,3 +44,30 @@ class SessionAdmission:
             return False
         queue.append(now)
         return True
+
+
+class AnalysisAdmission:
+    def __init__(self):
+        self.attempts: dict[str, deque[float]] = {}
+
+    def allow(self, owner_id: str, client: str) -> bool:
+        now = monotonic()
+        for key in list(self.attempts):
+            queue = self.attempts[key]
+            while queue and queue[0] <= now - 900:
+                queue.popleft()
+            if not queue:
+                del self.attempts[key]
+        owner_key = "owner:" + owner_id
+        client_key = "client:" + client
+        if len(self.attempts) >= 4096 and (
+            owner_key not in self.attempts or client_key not in self.attempts
+        ):
+            return False
+        if len(self.attempts.get(owner_key, ())) >= 6:
+            return False
+        if len(self.attempts.get(client_key, ())) >= 60:
+            return False
+        self.attempts.setdefault(owner_key, deque()).append(now)
+        self.attempts.setdefault(client_key, deque()).append(now)
+        return True

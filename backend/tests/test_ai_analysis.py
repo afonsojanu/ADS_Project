@@ -1,0 +1,122 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import httpx
+
+from ads.ai_analysis import facts_for
+from ads.connectors.zenodo import map_dataset
+from ads.processing import AnalysisAdmission
+
+
+def test_conflicts_are_not_hidden_as_one_source_value():
+    source = SimpleNamespace(
+        source="zenodo",
+        distributions=[],
+        license="CC BY 4.0",
+        access="open",
+        description="Primeira descrição",
+    )
+    dataset = SimpleNamespace(
+        title="Dados",
+        doi=None,
+        license=None,
+        access=None,
+        subjects=[],
+        description=None,
+        sources=[source],
+        conflicts=["license", "access", "description"],
+    )
+    facts = facts_for(dataset)
+    assert facts["license"] == "Divergência entre fontes"
+    assert facts["access"] == "Divergência entre fontes"
+    assert facts["description"] == "Descrições divergentes entre fontes"
+
+
+def test_analysis_admission_limits_one_owner_without_blocking_others():
+    admission = AnalysisAdmission()
+    for _ in range(6):
+        assert admission.allow("owner-one", "client")
+    assert not admission.allow("owner-one", "client")
+    assert admission.allow("owner-two", "client")
+
+
+async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
+    app = collection_app
+    app.state.settings.ollama_base_url = "http://localhost:11434"
+    hits = json.loads((Path(__file__).parent / "fixtures/zenodo.json").read_text())["hits"]["hits"]
+    app.state.discovery.connectors["zenodo"].detail = AsyncMock(
+        side_effect=[map_dataset(hit) for hit in hits]
+    )
+    headers = {"X-ADS-Request": "1"}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        collection = await owner.post("/api/collections", headers=headers, json={"name": "Clima"})
+        assert collection.status_code == 201
+        path = f"/api/collections/{collection.json()['id']}"
+        dataset_ids = []
+        for hit in hits:
+            saved = await owner.post(
+                path + "/items",
+                headers=headers,
+                json={"source": "zenodo", "external_id": str(hit["id"])},
+            )
+            assert saved.status_code == 200
+            dataset_ids = [item["id"] for item in saved.json()["items"]]
+        assert len(dataset_ids) == 2
+        model_response = {
+            "focus_fields": ["license", "formats", "description"],
+            "questions": [
+                {
+                    "dataset_id": item_id,
+                    "question": "Que cobertura temporal tem o ficheiro publicado na fonte?",
+                }
+                for item_id in dataset_ids
+            ],
+        }
+        mocked = AsyncMock(
+            return_value=httpx.Response(
+                200,
+                json={"message": {"content": json.dumps(model_response)}},
+                request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+            )
+        )
+        app.state.ollama_client.post = mocked
+        payload = {
+            "dataset_ids": dataset_ids,
+            "goal": "Identificar dados climáticos para um modelo de previsão",
+            "language": "pt",
+        }
+        invalid_goal = await owner.post(
+            path + "/analysis", headers=headers, json={**payload, "goal": "              "}
+        )
+        assert invalid_goal.status_code == 422
+        assert mocked.await_count == 0
+        assert (await owner.post(path + "/analysis", json=payload)).status_code == 403
+        result = await owner.post(path + "/analysis", headers=headers, json=payload)
+        assert result.status_code == 200
+        assert result.json()["basis"] == "saved_metadata"
+        assert [item["dataset_id"] for item in result.json()["assessments"]] == dataset_ids
+        assert result.json()["focus_fields"] == ["license", "formats", "description"]
+        assert result.json()["assessments"][0]["evidence"][0]["value"] != "—"
+        request_payload = mocked.await_args.kwargs["json"]
+        assert request_payload["stream"] is False
+        assert len(json.loads(request_payload["messages"][1]["content"])["records"]) == 2
+        assert "raw" not in request_payload["messages"][1]["content"]
+
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            denied = await other.post(path + "/analysis", headers=headers, json=payload)
+            assert denied.status_code == 404
+            assert mocked.await_count == 1
+
+        missing = await owner.post(
+            path + "/analysis",
+            headers=headers,
+            json={
+                **payload,
+                "dataset_ids": [dataset_ids[0], "00000000-0000-0000-0000-000000000001"],
+            },
+        )
+        assert missing.status_code == 404
+        assert mocked.await_count == 1

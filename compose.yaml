@@ -21,6 +21,8 @@ services:
       ADS_DATABASE_PASSWORD: ${ADS_POSTGRES_PASSWORD:-ads_local}
       ADS_ENVIRONMENT: ${ADS_ENVIRONMENT:-development}
       ADS_OPENAIRE_TOKEN: ${ADS_OPENAIRE_TOKEN:-}
+      ADS_OLLAMA_BASE_URL: ${ADS_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ADS_OLLAMA_MODEL: ${ADS_OLLAMA_MODEL:-qwen3:4b-instruct}
       ADS_ALLOWED_HOSTS: '${ADS_ALLOWED_HOSTS:-["localhost","127.0.0.1","backend","testserver"]}'
       ADS_PUBLIC_URL: ${ADS_PUBLIC_URL:-http://127.0.0.1:5180}
       ADS_SMTP_HOST: ${ADS_SMTP_HOST:-mailpit}

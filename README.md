@@ -15,6 +15,7 @@ A descoberta usa a API OpenAIRE Graph V4 e a API do Zenodo. O catálogo de repos
 | Descoberta            | Pesquisa federada, filtros, ordenação e paginação; resultados parciais quando uma fonte falha.                                                                                                             |
 | Metadados             | Ficha por fonte, descrições, autores, temas, licença, acesso, identificadores e ficheiros disponibilizados.                                                                                                |
 | Seleção e comparação  | Coleções com histórico de pesquisas, filtros e índice de referências sem ficheiros; comparação de dois a quatro datasets, diferenças destacadas e filtro de campos diferentes, conservando a proveniência. |
+| Análise local          | Sugestão de critérios e perguntas para 2–4 referências guardadas; os valores apresentados são lidos pela aplicação nos metadados, sem os reescrever pelo modelo. Opcional e executada localmente. |
 | Relações científicas  | Relações declaradas pelo Zenodo e consulta a pedido de ligações de entrada e saída no OpenAIRE ScholeXplorer.                                                                                              |
 | Preparação            | Importação explícita de CSV, com fila persistente para ficheiros públicos do Zenodo, diagnóstico assistido e decisões versionadas; limpeza com pré-visualização e divisão em treino, validação e teste.      |
 | Anotação e exportação | Dicionário de dados versionado e pacote ZIP com dados, proveniência, Croissant validado, mapeamento DCAT e script de reprodução.                                                                           |
@@ -71,6 +72,21 @@ docker compose up -d --wait
 ```
 
 Depois de atualizar o código, use novamente `docker compose up --build -d --wait` para reconstruir a aplicação.
+
+### Ativar a análise local
+
+A comparação de metadados funciona sem IA. Para ativar a leitura assistida no Mac, instale o [Ollama](https://ollama.com/download), inicie o serviço e descarregue o modelo configurado:
+
+```sh
+ollama serve
+# Noutro terminal:
+ollama pull qwen3:4b-instruct
+docker compose up --build -d --wait
+```
+
+Na vista **Coleções → Comparar**, selecione entre dois e quatro registos, indique o objetivo do estudo e escolha **Analisar seleção**. O backend fala com o serviço local através de `host.docker.internal`. `ADS_OLLAMA_BASE_URL` e `ADS_OLLAMA_MODEL` podem ser alterados em `.env`; deixe `ADS_OLLAMA_BASE_URL` vazio para desativar a função. Não é necessária uma conta de API de IA. O modelo não é incluído na imagem Docker nem arrancado automaticamente com a aplicação. Num computador diferente, instale o Ollama e descarregue o modelo antes da demonstração.
+
+A resposta não é guardada: ao recarregar ou alterar a seleção, execute uma nova análise. Só são enviados ao modelo o objetivo escrito pelo utilizador e campos resumidos dos metadados guardados; os ficheiros não são descarregados. O modelo escolhe critérios e propõe perguntas; a aplicação obtém os valores apresentados diretamente dos registos guardados e assinala campos ausentes ou divergentes. Há um limite de seis análises por sessão/conta em 15 minutos. A sugestão não verifica qualidade, adequação científica ou direitos de reutilização. Confirme sempre os registos originais.
 
 Os dados persistem no volume PostgreSQL. `docker compose down` remove os contentores e a rede, conservando o volume; **`docker compose down -v` apaga também o volume e os dados**. Parar os serviços não prolonga os prazos de retenção dos ficheiros. Consulte [operação e backup](docs/operacao-local.md) para cópia e recuperação.
 
