@@ -1454,5 +1454,6 @@
   "A fonte mudou ou o ficheiro não passou a validação. Reveja o registo.": "The source changed or the file failed validation. Review the record.",
   "Não foi possível concluir a importação. Tente novamente mais tarde.": "Could not complete the import. Try again later.",
   "Não foi possível acompanhar a importação. Atualize a página.": "Could not track the import. Refresh the page.",
-  "Iniciar importação do Zenodo": "Start Zenodo import"
+  "Iniciar importação do Zenodo": "Start Zenodo import",
+  "O relatório DQV regista linhas, vazios e duplicados antes e depois da limpeza. São medidas observadas, não uma classificação universal da qualidade científica.": "The DQV report records rows, missing cells and duplicates before and after cleaning. These are observed measurements, not a universal score of scientific quality."
 }

@@ -91,6 +91,11 @@ export default function Export({
           "O pacote contém original, limpeza, partições, dicionário, licença, proveniência e instruções para reproduzir o resultado. A descrição Croissant é validada e os três CSV são lidos pelo validador antes do download. Licença ausente continua desconhecida.",
         )}
       </p>
+      <p>
+        {t(
+          "O relatório DQV regista linhas, vazios e duplicados antes e depois da limpeza. São medidas observadas, não uma classificação universal da qualidade científica.",
+        )}
+      </p>
       <button
         disabled={
           busy ||
