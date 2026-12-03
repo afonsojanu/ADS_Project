@@ -19,7 +19,9 @@ async def test_openaire_real_fixture_and_pagination():
     payload = json.loads((FIXTURES / "openaire.json").read_text())
 
     def respond(request):
-        assert request.url.params["type"] == "dataset"
+        assert request.url.path == "/graph/v4/research-products"
+        assert request.url.params["filter"] == "type:dataset"
+        assert request.url.params["page_size"] == "2"
         assert request.url.params["page"] == "2"
         return httpx.Response(200, json=payload)
 
@@ -33,9 +35,29 @@ async def test_openaire_real_fixture_and_pagination():
     assert result.items[0].raw["type"] == "dataset"
 
 
+async def test_openaire_detail_uses_exact_identifier():
+    record = {"id": "doi_________::actual", "type": "dataset", "mainTitle": "Data"}
+
+    def respond(request):
+        assert request.url.params["filter"].startswith("id:doi_________::")
+        return httpx.Response(200, json={"header": {"numFound": 1}, "results": [record]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = OpenAIREConnector(client)
+        assert (await connector.detail(record["id"])).title == "Data"
+        with pytest.raises(SourceError, match="SOURCE_NOT_FOUND"):
+            await connector.detail("doi_________::different")
+
+
 def test_missing_optional_metadata():
     item = map_dataset({"id": "test", "type": "dataset"})
     assert item.title is None and item.authors == [] and item.access is None
+
+
+def test_v4_access_labels_are_normalized_for_cross_source_comparison():
+    assert map_dataset({"id": "one", "bestAccessRight": {"label": "OPEN"}}).access == "open"
+    assert map_dataset({"id": "two", "bestAccessRight": {"label": "Embargo"}}).access == "embargoed"
+    assert map_dataset({"id": "three", "bestAccessRight": {"label": "Unknown"}}).access is None
 
 
 @pytest.mark.parametrize(

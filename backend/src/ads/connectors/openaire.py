@@ -1,6 +1,3 @@
-import json
-from urllib.parse import quote
-
 import httpx
 
 from ads.connectors.base import (
@@ -12,7 +9,29 @@ from ads.connectors.base import (
     fetch_json,
 )
 
-BASE = "https://api.openaire.eu/graph/v3/research-products"
+BASE = "https://api.openaire.eu/graph/v4/research-products"
+
+ACCESS_FILTERS = {
+    "open": "Open Access",
+    "restricted": "Restricted",
+    "closed": "Closed Access",
+    "embargoed": "Embargo",
+}
+
+
+def normalize_access(record: dict) -> str | None:
+    right = record.get("bestAccessRight") or {}
+    label = str(right.get("label") or "").strip().casefold()
+    return {
+        "open": "open",
+        "open access": "open",
+        "open source": "open",
+        "restricted": "restricted",
+        "closed": "closed",
+        "closed access": "closed",
+        "embargo": "embargoed",
+        "embargoed": "embargoed",
+    }.get(label)
 
 
 def map_dataset(record: dict) -> SourceDataset:
@@ -34,7 +53,7 @@ def map_dataset(record: dict) -> SourceDataset:
             if (s.get("subject") or {}).get("value")
         ],
         license=next((i["license"] for i in instances if i.get("license")), None),
-        access=(record.get("bestAccessRight") or {}).get("label"),
+        access=normalize_access(record),
         landing_urls=list(dict.fromkeys(u for i in instances for u in i.get("urls") or [])),
         raw=record,
     )
@@ -52,28 +71,24 @@ class OpenAIREConnector:
             raise SourceError("openaire", "SOURCE_PAGINATION_LIMIT", 422)
         if filters.license or filters.format:
             raise SourceError("openaire", "SOURCE_UNSUPPORTED_FILTER", 422)
+        if filters.subject and any(character in filters.subject for character in ",:|!"):
+            raise SourceError("openaire", "SOURCE_UNSUPPORTED_FILTER", 422)
+        clauses = ["type:dataset"]
+        if filters.subject:
+            clauses.append(f"subjects:{filters.subject}")
+        if filters.access:
+            clauses.append(f"best_oa.rights:{ACCESS_FILTERS[filters.access]}")
         params = {
-            "type": "dataset",
+            "filter": ",".join(clauses),
             "search": query,
             "page": page,
-            "pageSize": page_size,
-            "sortBy": {
-                "relevance": "relevance DESC",
-                "newest": "publicationDate DESC",
-                "oldest": "publicationDate ASC",
+            "page_size": page_size,
+            "sort": {
+                "relevance": "relevance:desc",
+                "newest": "publication_date:desc",
+                "oldest": "publication_date:asc",
             }[filters.sort],
         }
-        if filters.subject:
-            params["subjects"] = json.dumps(filters.subject)
-        if filters.access:
-            params["accessRightLabel"] = json.dumps(
-                {
-                    "open": "Open Access",
-                    "restricted": "Restricted",
-                    "closed": "Closed Access",
-                    "embargoed": "Embargo",
-                }[filters.access]
-            )
         data = await fetch_json(
             self.client,
             "openaire",
@@ -97,11 +112,19 @@ class OpenAIREConnector:
 
     async def detail(self, identifier: str) -> SourceDataset:
         data = await fetch_json(
-            self.client, "openaire", f"{BASE}/{quote(identifier, safe='')}", headers=self.headers
+            self.client,
+            "openaire",
+            BASE,
+            headers=self.headers,
+            params={"filter": f"id:{identifier}", "page_size": 2},
         )
         try:
-            if data.get("type") != "dataset":
+            records = data["results"]
+            matching = [
+                r for r in records if r.get("id") == identifier and r.get("type") == "dataset"
+            ]
+            if not matching:
                 raise SourceError("openaire", "SOURCE_NOT_FOUND", 404)
-            return map_dataset(data)
+            return map_dataset(matching[0])
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise SourceError("openaire", "SOURCE_INVALID_RESPONSE") from exc

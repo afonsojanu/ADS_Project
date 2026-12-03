@@ -2,7 +2,7 @@
 
 Aplicação para descobrir datasets em repositórios de ciência aberta, comparar os seus metadados e preparar dados para treino de modelos de inteligência artificial. Desenvolvida para a cadeira de **Arquitetura e Desenho de Software**.
 
-A descoberta usa as APIs do OpenAIRE Graph e do Zenodo. O catálogo de repositórios usa o re3data, e as relações científicas podem ser consultadas através do OpenAIRE ScholeXplorer. A aplicação prepara dados; não treina modelos.
+A descoberta usa a API OpenAIRE Graph V4 e a API do Zenodo. O catálogo de repositórios usa o re3data, e as relações científicas podem ser consultadas através do OpenAIRE ScholeXplorer. A aplicação prepara dados; não treina modelos.
 
 [Manual de utilização](docs/manual.md) · [Arquitetura](docs/arquitetura/visao.md) · [Guião de apresentação](docs/apresentacao.md) · [Issues](https://github.com/afonsojanu/ADS_Project/issues) · [Kanban](https://github.com/users/afonsojanu/projects/1)
 
