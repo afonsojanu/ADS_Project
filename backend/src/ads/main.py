@@ -52,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.upstream = httpx.AsyncClient(
             timeout=config.upstream_timeout_seconds, follow_redirects=False
         )
-        app.state.ollama_client = httpx.AsyncClient(follow_redirects=False)
+        app.state.ollama_client = httpx.AsyncClient(follow_redirects=False, trust_env=False)
         app.state.ai_slots = asyncio.Semaphore(1)
         app.state.ai_admission = AnalysisAdmission()
         app.state.repositories = Re3dataConnector(app.state.upstream)

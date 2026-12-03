@@ -21,6 +21,7 @@ interface Analysis {
     title: string;
     evidence: { field: EvidenceField; value: string }[];
     question: string;
+    question_source: "model" | "fallback";
   }[];
   model: string;
   generated_at: string;
@@ -277,7 +278,14 @@ export default function LocalAnalysis({
                   </dl>
                 </div>
                 <p className="local-analysis-verify">
-                  <strong>{t("Pergunta para a fonte")}</strong> {item.question}
+                  <strong>
+                    {t(
+                      item.question_source === "model"
+                        ? "Pergunta para a fonte"
+                        : "Pergunta de verificação",
+                    )}
+                  </strong>{" "}
+                  {item.question}
                 </p>
               </article>
             ))}
