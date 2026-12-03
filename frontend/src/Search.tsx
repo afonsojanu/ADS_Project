@@ -18,6 +18,8 @@ interface SourceStatus {
   total_relation: string | null;
   has_next: boolean;
   cached: boolean;
+  stale?: boolean;
+  fetched_at?: number | null;
   error: string | null;
   retry_after_seconds?: number | null;
 }
@@ -452,34 +454,50 @@ export default function Search() {
                   className={status.error ? "source-warning" : ""}
                 >
                   <strong>{sourceName(status.source)}</strong>:{" "}
-                  {status.error
-                    ? status.error === "SOURCE_RATE_LIMIT"
-                      ? t(
-                          "limite de pedidos atingido; aguarde {0} segundos. Os outros resultados continuam disponíveis.",
-                          status.retry_after_seconds ?? 60,
-                        )
-                      : status.error === "SOURCE_TIMEOUT"
+                  {status.stale
+                    ? t(
+                        "Consulta de {1}: {0} registos indicados pela fonte. A fonte está indisponível agora; confirme os metadados na origem antes de os usar.",
+                        status.total?.toLocaleString(getLocale()) ?? "0",
+                        status.fetched_at
+                          ? new Date(status.fetched_at * 1000).toLocaleString(
+                              getLocale(),
+                            )
+                          : t("data desconhecida"),
+                      )
+                    : status.error
+                      ? status.error === "SOURCE_RATE_LIMIT"
                         ? t(
-                            "a fonte excedeu o tempo de resposta; os outros resultados continuam disponíveis.",
+                            "limite de pedidos atingido; aguarde {0} segundos. Os outros resultados continuam disponíveis.",
+                            status.retry_after_seconds ?? 60,
                           )
-                        : t(
-                            "não foi possível consultar esta fonte; os outros resultados continuam disponíveis.",
-                          )
-                    : t(
-                        "{0}{1} registos na fonte{2}",
-                        status.total_relation === "gte" ? t("pelo menos ") : "",
-                        status.total?.toLocaleString(getLocale()),
-                        status.cached
-                          ? t(" · consulta em cache (até 5 minutos)")
-                          : "",
-                      )}
+                        : status.error === "SOURCE_TIMEOUT"
+                          ? t(
+                              "a fonte excedeu o tempo de resposta; os outros resultados continuam disponíveis.",
+                            )
+                          : t(
+                              "não foi possível consultar esta fonte; os outros resultados continuam disponíveis.",
+                            )
+                      : t(
+                          "{0}{1} registos na fonte{2}",
+                          status.total_relation === "gte"
+                            ? t("pelo menos ")
+                            : "",
+                          status.total?.toLocaleString(getLocale()),
+                          status.cached
+                            ? t(" · consulta em cache (até 5 minutos)")
+                            : "",
+                        )}
                 </p>
               ))}
             </div>
           </div>
           {!result.complete && (
             <p role="status">
-              {t("Pesquisa parcial. Uma das fontes não respondeu.")}
+              {result.sources.some((status) => status.stale)
+                ? t(
+                    "Pesquisa parcial. Alguns resultados são de uma consulta anterior.",
+                  )
+                : t("Pesquisa parcial. Uma das fontes não respondeu.")}
             </p>
           )}
           {!result.items.length && (

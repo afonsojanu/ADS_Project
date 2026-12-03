@@ -182,7 +182,7 @@ Numa instalação Linux limpa, use `npx playwright install --with-deps chromium`
 
 Os testes de rotina simulam as fontes externas para serem reproduzíveis. Não provam que uma fonte remota está disponível naquele momento. [Comandos, CI e registos de verificação](docs/verificacao.md).
 
-A versão integrada em **10 de outubro de 2026**, commit `c7d5b16`, passou os três grupos de testes do [GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions/runs/38061006080): API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel. Este resultado refere-se a esse commit; consulte o CI do respetivo PR para alterações posteriores.
+Consulte o [estado atual do GitHub Actions](https://github.com/afonsojanu/ADS_Project/actions) para ver os resultados da versão que pretende apresentar. A validação inclui API e persistência, interface e build, e arranque Docker com testes de navegador em computador e telemóvel.
 
 ## Contas e acesso
 
@@ -202,7 +202,7 @@ Para uma instalação pública, configure `ADS_ENVIRONMENT=production`, `ADS_PUB
 - A divisão suporta métodos aleatório, estratificado, por grupos e cronológico. Não combina automaticamente esses métodos nem define um intervalo de previsão. As transformações ajustáveis usam apenas o treino.
 - O pacote exportado inclui Croissant validado com o SDK oficial, mapeamento DCAT em RDF, medidas DQV de linhas, vazios e duplicados com proveniência, e reprodução independente das APIs externas. As medidas DQV não são uma classificação universal da qualidade. A inferência CSV do SDK pode interpretar valores como `NA`, zeros iniciais ou inteiros grandes de forma diferente; os CSV preparados e o script de reprodução são a referência dos valores.
 - FAIR é usado como orientação, sem alegar certificação. Licença ausente significa desconhecida; acesso aberto não substitui autorização para reutilização.
-- As consultas externas têm timeout, cache e limites de pedidos. Os resultados podem ser parciais; a interface indica falhas e metadados não disponibilizados. Semelhança de títulos não prova uma relação científica.
+- As consultas externas têm timeout, cache e limites de pedidos. O índice de metadados pesquisados pode ser reutilizado durante cinco minutos e, perante falha da fonte, consultado por até 24 horas com indicação de que está desatualizado. São guardadas até 512 consultas com 256 KiB de metadados por consulta; os ficheiros nunca entram neste índice. O registo pode ter mudado na origem. Os resultados podem ser parciais; a interface indica falhas e metadados não disponibilizados. Semelhança de títulos não prova uma relação científica.
 - O mapa inicial é ilustrativo. As animações podem ser pausadas e respeitam a preferência de movimento reduzido.
 
 ## Documentação e estado da entrega

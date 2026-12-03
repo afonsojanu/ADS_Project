@@ -1,13 +1,18 @@
 import asyncio
 import time
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, update
 
 from ads.connectors.base import SourceDataset, SourceError, SourcePage
+from ads.database import session_factory
 from ads.discovery import Discovery, aggregate, normalize_doi
 from ads.main import create_app
+from ads.models import DiscoveryCache
 
 
 def record(source="openaire", id="1", doi="10.1234/example", version=None, **kwargs):
@@ -91,6 +96,53 @@ async def test_concurrent_requests_share_upstream_and_cache_expires():
     discovery.cache[key] = (time.monotonic() - 301, timestamp, data)
     await discovery.fetch(*key)
     assert mock.await_count == 2
+
+
+async def test_persistent_metadata_cache_survives_restart_and_marks_stale(collection_app):
+    engine = collection_app.state.engine
+    query = "cache-test-" + str(uuid4())
+    key = ("zenodo", query, 1, 1)
+    digest = Discovery.cache_digest(key)
+    first = Discovery(None, engine=engine)
+    first.connectors["zenodo"].search = AsyncMock(
+        return_value=SourcePage(
+            source="zenodo",
+            page=1,
+            page_size=1,
+            total=1,
+            has_next=False,
+            items=[record("zenodo", "42", doi="10.1234/forty-two")],
+        )
+    )
+    try:
+        initial = await first.search(query, 1, 1, ["zenodo"])
+        assert initial.complete and initial.sources[0].fetched_at
+        restarted = Discovery(None, engine=engine)
+        restarted.connectors["zenodo"].search = AsyncMock(
+            side_effect=SourceError("zenodo", "SOURCE_TIMEOUT")
+        )
+        fresh = await restarted.search(query, 1, 1, ["zenodo"])
+        assert fresh.complete and fresh.sources[0].cached and not fresh.sources[0].stale
+        assert restarted.connectors["zenodo"].search.await_count == 0
+        async with session_factory(engine)() as session:
+            await session.execute(
+                update(DiscoveryCache)
+                .where(DiscoveryCache.key_hash == digest)
+                .values(fetched_at=datetime.now(UTC) - timedelta(hours=1))
+            )
+            await session.commit()
+        after_outage = Discovery(None, engine=engine)
+        after_outage.connectors["zenodo"].search = AsyncMock(
+            side_effect=SourceError("zenodo", "SOURCE_TIMEOUT")
+        )
+        stale = await after_outage.search(query, 1, 1, ["zenodo"])
+        assert not stale.complete
+        assert stale.sources[0].stale and stale.sources[0].error == "SOURCE_TIMEOUT"
+        assert stale.items[0].sources[0].external_id == "42"
+    finally:
+        async with session_factory(engine)() as session:
+            await session.execute(delete(DiscoveryCache).where(DiscoveryCache.key_hash == digest))
+            await session.commit()
 
 
 def test_search_api_validation_and_total_failure():

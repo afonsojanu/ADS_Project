@@ -33,6 +33,15 @@ class AnonymousSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class DiscoveryCache(Base):
+    __tablename__ = "discovery_cache"
+
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class Dataset(Identity, Base):
     __tablename__ = "datasets"
 

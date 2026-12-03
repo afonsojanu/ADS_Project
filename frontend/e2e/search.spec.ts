@@ -74,6 +74,45 @@ test("pesquisa parcial conserva resultados, origem e critérios na paginação",
   expect(new URL(requests.at(-1)!).searchParams.get("page")).toBe("2");
 });
 
+test("consulta antiga mostra a origem, a data e o aviso sem ocultar o índice", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) =>
+    route.fulfill({
+      json: {
+        ...payload,
+        sources: [
+          {
+            source: "zenodo",
+            total: 40,
+            total_relation: "eq",
+            cached: true,
+            stale: true,
+            fetched_at: 1700000000,
+            error: "SOURCE_TIMEOUT",
+            has_next: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Climate observations" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Consulta de .*40 registos indicados pela fonte/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Pesquisa parcial. Alguns resultados são de uma consulta anterior.",
+    ),
+  ).toBeVisible();
+});
+
 test("distingue indisponibilidade de ausência de resultados e permite tentar novamente", async ({
   page,
 }) => {

@@ -1,9 +1,14 @@
 import asyncio
+import hashlib
+import json
+import logging
 import math
 import re
 import secrets
 import time
 from collections import OrderedDict
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from urllib.parse import unquote
 from uuid import NAMESPACE_URL, uuid5
@@ -11,6 +16,8 @@ from uuid import NAMESPACE_URL, uuid5
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.dialects.postgresql import insert
 
 from ads.connectors.base import (
     DEFAULT_FILTERS,
@@ -21,7 +28,15 @@ from ads.connectors.base import (
 )
 from ads.connectors.openaire import OpenAIREConnector
 from ads.connectors.zenodo import ZenodoConnector
+from ads.database import session_factory
+from ads.models import DiscoveryCache
 from ads.search_receipts import issue_receipt
+
+logger = logging.getLogger(__name__)
+FRESH_SECONDS = 300
+STALE_SECONDS = 24 * 3600
+MAX_CACHE_BYTES = 256 * 1024
+MAX_CACHE_ROWS = 512
 
 
 def normalize_doi(value: str | None) -> str | None:
@@ -94,6 +109,7 @@ class SourceStatus(BaseModel):
     total_relation: str | None = None
     has_next: bool = False
     cached: bool = False
+    stale: bool = False
     fetched_at: float | None = None
     error: str | None = None
     retry_after_seconds: int | None = None
@@ -111,7 +127,8 @@ class SearchResult(BaseModel):
 
 
 class Discovery:
-    def __init__(self, upstream, token: str | None = None):
+    def __init__(self, upstream, token: str | None = None, engine=None):
+        self.engine = engine
         self.history_key = secrets.token_bytes(32)
         self.connectors = {
             "openaire": OpenAIREConnector(upstream, token),
@@ -120,6 +137,68 @@ class Discovery:
         self.cache: OrderedDict[tuple, tuple[float, float, SourcePage]] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Task] = {}
         self.backoff: dict[str, float] = {}
+
+    @staticmethod
+    def cache_digest(key: tuple) -> str:
+        source, query, page, size = key[:4]
+        filters = key[4] if len(key) > 4 else SearchFilters()
+        encoded = json.dumps(
+            [source, query, page, size, asdict(filters)], sort_keys=True, separators=(",", ":")
+        ).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    async def read_persistent(self, key: tuple) -> tuple[SourcePage, float] | None:
+        if self.engine is None:
+            return None
+        try:
+            async with session_factory(self.engine)() as session:
+                value = await session.get(DiscoveryCache, self.cache_digest(key))
+                if value is None:
+                    return None
+                fetched_at = value.fetched_at.timestamp()
+                if time.time() - fetched_at >= STALE_SECONDS:
+                    return None
+                return SourcePage.model_validate(value.payload), fetched_at
+        except Exception:
+            logger.warning("Cache persistente indisponível para %s", key[0])
+            return None
+
+    async def persist(self, key: tuple, result: SourcePage, fetched_at: float) -> None:
+        if self.engine is None:
+            return
+        payload = result.model_dump(mode="json")
+        if len(json.dumps(payload, ensure_ascii=False).encode()) > MAX_CACHE_BYTES:
+            return
+        try:
+            async with session_factory(self.engine)() as session:
+                await session.execute(text("SELECT pg_advisory_xact_lock(220023)"))
+                await session.execute(
+                    delete(DiscoveryCache).where(
+                        DiscoveryCache.fetched_at
+                        < datetime.now(UTC) - timedelta(seconds=STALE_SECONDS)
+                    )
+                )
+                count = await session.scalar(select(func.count()).select_from(DiscoveryCache))
+                digest = self.cache_digest(key)
+                if count < MAX_CACHE_ROWS or await session.get(DiscoveryCache, digest) is not None:
+                    statement = insert(DiscoveryCache).values(
+                        key_hash=digest,
+                        source=key[0],
+                        payload=payload,
+                        fetched_at=datetime.fromtimestamp(fetched_at, UTC),
+                    )
+                    await session.execute(
+                        statement.on_conflict_do_update(
+                            index_elements=[DiscoveryCache.key_hash],
+                            set_={
+                                "payload": payload,
+                                "fetched_at": datetime.fromtimestamp(fetched_at, UTC),
+                            },
+                        )
+                    )
+                await session.commit()
+        except Exception:
+            logger.warning("Não foi possível guardar a consulta de %s em cache", key[0])
 
     async def fetch(
         self,
@@ -133,22 +212,30 @@ class Discovery:
         if filters != SearchFilters():
             key += (filters,)
         cached = self.cache.get(key)
-        if cached and time.monotonic() - cached[0] < 300:
+        if cached and time.monotonic() - cached[0] < FRESH_SECONDS:
             self.cache.move_to_end(key)
-            return cached[2], True, cached[1]
+            return cached[2], True, cached[1], None
+        persistent = await self.read_persistent(key)
+        if persistent and time.time() - persistent[1] < FRESH_SECONDS:
+            return persistent[0], True, persistent[1], None
+        stale = persistent or (
+            (cached[2], cached[1]) if cached and time.time() - cached[1] < STALE_SECONDS else None
+        )
         if time.monotonic() < self.backoff.get(source, 0):
             error = SourceError(source, "SOURCE_RATE_LIMIT", 429)
             error.retry_after_seconds = math.ceil(self.backoff[source] - time.monotonic())
+            if stale:
+                return stale[0], True, stale[1], error.code
             raise error
         if key not in self.inflight:
             if len(self.inflight) >= 128:
                 raise SourceError(source, "SOURCE_BUSY", 503)
-            task = asyncio.create_task(self.load(key))
+            task = asyncio.create_task(self.load(key, stale))
             task.add_done_callback(lambda done: None if done.cancelled() else done.exception())
             self.inflight[key] = task
         return await asyncio.shield(self.inflight[key])
 
-    async def load(self, key):
+    async def load(self, key, stale=None):
         source, query, page, size = key[:4]
         filters = key[4] if len(key) > 4 else SearchFilters()
         try:
@@ -159,12 +246,17 @@ class Discovery:
             self.cache.move_to_end(key)
             while len(self.cache) > 128:
                 self.cache.popitem(last=False)
-            return result, False, fetched_at
+            await self.persist(key, result, fetched_at)
+            return result, False, fetched_at, None
         except TimeoutError as exc:
+            if stale:
+                return stale[0], True, stale[1], "SOURCE_TIMEOUT"
             raise SourceError(source, "SOURCE_TIMEOUT", 504) from exc
         except SourceError as exc:
             if exc.code == "SOURCE_RATE_LIMIT":
                 self.backoff[source] = time.monotonic() + exc.retry_after_seconds
+            if stale:
+                return stale[0], True, stale[1], exc.code
             raise
         finally:
             self.inflight.pop(key, None)
@@ -196,7 +288,7 @@ class Discovery:
                     )
                 )
             else:
-                result, cached, fetched_at = response
+                result, cached, fetched_at, stale_error = response
                 records.extend(result.items)
                 statuses.append(
                     SourceStatus(
@@ -206,7 +298,9 @@ class Discovery:
                         total_relation=result.total_relation,
                         has_next=result.has_next,
                         cached=cached,
+                        stale=stale_error is not None,
                         fetched_at=fetched_at,
+                        error=stale_error,
                     )
                 )
         items = aggregate(records)
@@ -263,7 +357,7 @@ async def search(
         sort=sort,
     )
     result = await request.app.state.discovery.search(q.strip(), page, page_size, sources, filters)
-    if all(s.error for s in result.sources):
+    if all(s.error for s in result.sources) and not result.items:
         return JSONResponse(
             status_code=503,
             content={

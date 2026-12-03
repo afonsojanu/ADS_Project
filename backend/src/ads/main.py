@@ -55,7 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.scientific_links = ScholeXplorer(app.state.upstream)
         token = config.openaire_token
         app.state.discovery = Discovery(
-            app.state.upstream, token.get_secret_value() if token else None
+            app.state.upstream, token.get_secret_value() if token else None, app.state.engine
         )
         app.state.preparation_slots = asyncio.Semaphore(2)
         app.state.session_admission = SessionAdmission()
