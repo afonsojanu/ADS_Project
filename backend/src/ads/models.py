@@ -136,6 +136,7 @@ class Relation(Identity, Base):
 class Preparation(Identity, Base):
     __tablename__ = "preparations"
     __table_args__ = (
+        Index("ix_preparations_job_lease", "status", "job_started_at"),
         CheckConstraint(
             "status IN ('queued','profiled','running','completed','failed','expired')",
             name="ck_preparation_status",
