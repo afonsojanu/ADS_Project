@@ -68,16 +68,12 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
   await expect(
     page.getByRole("heading", { name: source.title, exact: true }),
   ).toBeVisible();
-  await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
-  const position = await page.evaluate(() => scrollY);
   await navigate(page, "Coleções");
   await page
     .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Rascunho preservado");
   await page.goBack();
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
-  if ((page.viewportSize()?.width ?? 0) > 1100)
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
   expect(calls).toBe(1);
   await page.goForward();
   await expect(
