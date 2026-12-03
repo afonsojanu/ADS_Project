@@ -4,6 +4,7 @@ import { type Dataset, type Source, plainText, sourceName } from "./metadata";
 import { valuesDiffer } from "./comparisonValues";
 import DatasetDetail from "./DatasetDetail";
 import LocalAnalysis from "./LocalAnalysis";
+import { ArrowRight } from "lucide-react";
 
 const missing = "Não disponibilizado";
 const fields: { label: string; value: (source: Source) => string }[] = [
@@ -92,12 +93,21 @@ export default function Comparison({
   }
   return (
     <section className="comparison" aria-labelledby="comparison-title">
-      <h3 id="comparison-title">{t("Comparar a seleção")}</h3>
-      <p>
-        {t(
-          "Escolha entre dois e quatro datasets desta coleção. Cada valor conserva a sua fonte; não é atribuído um ranking automático.",
-        )}
-      </p>
+      <div className="comparison-intro">
+        <div>
+          <h3 id="comparison-title">{t("Comparar a seleção")}</h3>
+          <p>
+            {t(
+              "Escolha entre dois e quatro datasets desta coleção. Cada valor conserva a sua fonte; não é atribuído um ranking automático.",
+            )}
+          </p>
+        </div>
+        <div className="comparison-selection-meter" aria-live="polite">
+          <strong>{current.length}</strong>
+          <span>{t("referências selecionadas")}</span>
+          <small>{t("máximo de quatro")}</small>
+        </div>
+      </div>
       <fieldset className="comparison-choices">
         <legend>{t("Datasets para comparar")}</legend>
         {items.map((item) => (
@@ -116,6 +126,8 @@ export default function Comparison({
         )}
       </fieldset>
       <button
+        className="comparison-open"
+        type="button"
         disabled={datasets.length < 2}
         onClick={() => {
           setOpened(true);
@@ -124,6 +136,7 @@ export default function Comparison({
       >
         {t("Comparar datasets (")}
         {datasets.length})
+        <ArrowRight size={17} aria-hidden="true" />
       </button>
       {opened && datasets.length < 2 && (
         <p role="status">
@@ -141,7 +154,6 @@ export default function Comparison({
           </p>
           <div className="comparison-toolbar">
             <div>
-              <span className="eyebrow">{t("UMA ESCOLHA INFORMADA")}</span>
               <p>
                 <strong>
                   {t("{0} campos com valores diferentes", differenceCount)}
