@@ -7,6 +7,7 @@ import {
   Link2,
 } from "lucide-react";
 import Relations from "./Relations";
+import SuitabilityPanel from "./SuitabilityPanel";
 import { PrepareDistribution } from "./Preparation";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -143,6 +144,7 @@ export default function DatasetDetail({
           )}
         </p>
       )}
+      <SuitabilityPanel sources={records} />
       {records.map((ref) => {
         const description = plainText(ref.description);
         const files = ref.distributions ?? [];
