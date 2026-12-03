@@ -98,6 +98,7 @@ class Collection(Identity, Base):
 
     owner_id: Mapped[str] = mapped_column(String(64), index=True)
     name: Mapped[str] = mapped_column(String(256))
+    description: Mapped[str | None] = mapped_column(String(2000))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -113,6 +114,7 @@ class CollectionItem(Base):
         ForeignKey("datasets.id", ondelete="CASCADE"), primary_key=True
     )
     note: Mapped[str | None]
+    tags: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

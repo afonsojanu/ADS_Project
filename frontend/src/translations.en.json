@@ -1427,5 +1427,20 @@
   "Adequação à tarefa": "Fitness for the task",
   "Evidência nas fontes: ": "Evidence in the sources: ",
   "Declarado": "Declared",
-  "Não cumpre": "Does not meet"
+  "Não cumpre": "Does not meet",
+  "Notas da referência guardadas.": "Reference notes saved.",
+  "Descrição do estudo": "Study description",
+  "Objetivo, critérios e decisões deste estudo": "Aim, criteria and decisions for this study",
+  "Objetivo do estudo": "Study aim",
+  "Guardar dados do dossiê": "Save dossier details",
+  "Exportar citações BibTeX": "Export BibTeX citations",
+  "Notas do dossiê": "Dossier notes",
+  "Decisão e contexto": "Decision and context",
+  "Porque guardou esta referência? O que falta verificar?": "Why did you save this reference? What still needs checking?",
+  "Etiquetas": "Tags",
+  "Ex.: clima, por rever": "E.g. climate, to review",
+  "Separe as etiquetas por vírgulas. Só são guardados textos e metadados.": "Separate tags with commas. Only text and metadata are stored.",
+  "Use até 12 etiquetas distintas, com 32 caracteres cada.": "Use up to 12 distinct tags, with 32 characters each.",
+  "Guardar notas": "Save notes",
+  "Dados do dossiê atualizados.": "Dossier details updated."
 }

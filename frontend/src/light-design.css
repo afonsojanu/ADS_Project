@@ -706,6 +706,105 @@ body {
     padding: 70px 22px 80px;
   }
 }
+.collection-study-description {
+  display: grid;
+  gap: 5px;
+  margin: 22px 0 0;
+  padding: 18px 22px;
+  border-left: 3px solid #087f78;
+  background: #eff8f8;
+  color: #355a62;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.collection-study-description strong {
+  color: #17323d;
+  font-size: 12px;
+}
+.collection-management textarea {
+  display: block;
+  width: 100%;
+  min-height: 95px;
+  margin: 8px 0 14px;
+  padding: 13px;
+  border: 1px solid #cbdfe3;
+  border-radius: 9px;
+  background: #fff;
+  color: #17323d;
+  font: inherit;
+  resize: vertical;
+}
+.library-heading-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 10px;
+}
+.library-heading-actions button,
+.library-dossier-note button {
+  padding: 10px 14px;
+  border: 1px solid #087f78;
+  border-radius: 8px;
+  background: #087f78;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.library-dossier-note {
+  display: grid;
+  gap: 11px;
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid #d5e5e7;
+  border-radius: 10px;
+  background: #f3f9f9;
+}
+.library-dossier-note h5 {
+  margin: 0;
+  color: #17323d;
+  font-size: 16px;
+}
+.library-dossier-note label {
+  display: grid;
+  gap: 7px;
+  color: #315660;
+  font-size: 12px;
+  font-weight: 700;
+}
+.library-dossier-note textarea,
+.library-dossier-note input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #bdd5d9;
+  border-radius: 8px;
+  background: #fff;
+  color: #17323d;
+  font: inherit;
+  font-weight: 400;
+}
+.library-dossier-note textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+.library-dossier-note p {
+  margin: 0;
+  color: #526a72;
+  font-size: 11px;
+}
+.library-dossier-note button {
+  justify-self: start;
+}
+.library-record-number {
+  color: #526a72;
+}
+@media (max-width: 700px) {
+  .library-heading-actions {
+    align-items: flex-start;
+  }
+}
 @media (max-width: 420px) {
   .hero-network {
     min-height: 270px;

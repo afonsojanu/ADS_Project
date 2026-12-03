@@ -227,6 +227,8 @@ Na ficha de cada dataset, **Serve para o seu estudo?** confronta os requisitos e
 
 Nas coleções pode guardar a pesquisa executada, os filtros, a ordenação, a página, o estado das fontes e um índice das referências encontradas. Guardar não descarrega ficheiros dos datasets. Pode exportar o índice em JSON ou repetir a consulta sem alterar o registo histórico.
 
+Cada coleção pode descrever o objetivo do estudo. Em cada referência guardada pode registar uma nota de decisão e até 12 etiquetas, pesquisáveis na biblioteca; estes textos pertencem apenas à coleção do utilizador. A biblioteca exporta citações em `.bib` a partir dos metadados guardados. O ficheiro bibliográfico não contém datasets nem PDFs e deve ser revisto antes de uso formal quando a fonte omite autoria ou outros campos.
+
 Na preparação, escolha a tarefa e use Analisar e recomendar. As sugestões incluem evidência e riscos; aceitar uma sugestão não altera os dados. As decisões ficam versionadas e a limpeza continua a exigir pré-visualização e confirmação. O plano JSON não inclui ficheiros nem executa transformações. A preparação efetiva continua limitada aos CSV e tamanhos documentados acima.
 
 [Estratégia baseada no artigo](docs/estrategia-preparacao.md) · [Visita com capturas](docs/visita-investigacao.md).

@@ -86,6 +86,56 @@ async def test_invalid_names_and_session_are_rejected(collection_app):
         assert (await client.get("/api/collections")).status_code == 401
 
 
+async def test_collection_dossier_notes_tags_and_description_are_private(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post(
+            "/api/collections",
+            headers=headers,
+            json={"name": "Estudo costeiro", "description": "  Seleção para avaliar erosão.  "},
+        )
+        assert created.status_code == 201
+        identifier = created.json()["id"]
+        assert created.json()["description"] == "Seleção para avaliar erosão."
+        base = f"/api/collections/{identifier}"
+        selected = await owner.post(
+            base + "/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = selected.json()["items"][0]["id"]
+        annotation_path = base + f"/items/{dataset_id}"
+        saved = await owner.patch(
+            annotation_path,
+            headers=headers,
+            json={"note": "  Confirmar a licença com o grupo.  ", "tags": ["Clima", "Por rever"]},
+        )
+        assert saved.status_code == 200
+        assert saved.json() == {
+            "note": "Confirmar a licença com o grupo.",
+            "tags": ["Clima", "Por rever"],
+        }
+        reopened = await owner.get(base)
+        assert reopened.json()["item_annotations"][dataset_id] == saved.json()
+        assert (
+            await owner.patch(
+                annotation_path,
+                headers=headers,
+                json={"note": "x", "tags": ["Duplicada", "duplicada"]},
+            )
+        ).status_code == 422
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(base)).status_code == 404
+            assert (
+                await other.patch(
+                    annotation_path,
+                    headers=headers,
+                    json={"note": "Alteração externa", "tags": []},
+                )
+            ).status_code == 404
+
+
 async def test_session_expiry_is_enforced_by_server(collection_app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"

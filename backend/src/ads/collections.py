@@ -85,6 +85,7 @@ Session = Annotated[AsyncSession, Depends(db_session)]
 class CollectionName(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=2000)
 
     @field_validator("name")
     @classmethod
@@ -93,6 +94,32 @@ class CollectionName(BaseModel):
         if not value:
             raise ValueError("Empty name")
         return value
+
+    @field_validator("description")
+    @classmethod
+    def trim_description(cls, value):
+        return value.strip() if value is not None else None
+
+
+class ItemAnnotation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str | None = Field(default=None, max_length=5000)
+    tags: list[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator("note")
+    @classmethod
+    def trim_note(cls, value):
+        return value.strip() or None if value is not None else None
+
+    @field_validator("tags")
+    @classmethod
+    def clean_tags(cls, values):
+        cleaned = [value.strip() for value in values]
+        if any(not value or len(value) > 32 for value in cleaned):
+            raise ValueError("Invalid tag")
+        if len({value.casefold() for value in cleaned}) != len(cleaned):
+            raise ValueError("Duplicate tag")
+        return cleaned
 
 
 class Selection(BaseModel):
@@ -111,6 +138,7 @@ class Selection(BaseModel):
 class CollectionResponse(BaseModel):
     id: UUID
     name: str
+    description: str = ""
     created_at: datetime
     updated_at: datetime
     item_count: int
@@ -118,6 +146,7 @@ class CollectionResponse(BaseModel):
 
 class CollectionDetail(CollectionResponse):
     items: list[DatasetResponse]
+    item_annotations: dict[str, ItemAnnotation] = Field(default_factory=dict)
     metadata_scope: str = "Metadados guardados; não são uma consulta atual às fontes."
 
 
@@ -142,6 +171,7 @@ async def describe(session: AsyncSession, collection: Collection) -> CollectionR
     return CollectionResponse(
         id=collection.id,
         name=collection.name,
+        description=collection.description or "",
         created_at=collection.created_at,
         updated_at=collection.updated_at,
         item_count=count,
@@ -215,7 +245,7 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
     )
     if count >= 50:
         raise HTTPException(409, "Esta sessão atingiu o limite de 50 coleções.")
-    value = Collection(owner_id=owner_id, name=payload.name)
+    value = Collection(owner_id=owner_id, name=payload.name, description=payload.description)
     session.add(value)
     await session.flush()
     result = await describe(session, value)
@@ -226,9 +256,9 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
 @router.get("/{identifier}", response_model=CollectionDetail)
 async def detail_collection(identifier: UUID, session: Session, owner_id: Owner):
     value = await owned(session, identifier, owner_id)
-    datasets = (
-        await session.scalars(
-            select(Dataset)
+    rows = (
+        await session.execute(
+            select(Dataset, CollectionItem)
             .join(CollectionItem)
             .where(CollectionItem.collection_id == value.id)
             .order_by(CollectionItem.created_at, Dataset.id)
@@ -236,7 +266,12 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
     ).all()
     data = await describe(session, value)
     return CollectionDetail(
-        **data.model_dump(), items=[await snapshot(session, d) for d in datasets]
+        **data.model_dump(),
+        items=[await snapshot(session, dataset) for dataset, _ in rows],
+        item_annotations={
+            str(dataset.id): ItemAnnotation(note=item.note, tags=item.tags or [])
+            for dataset, item in rows
+        },
     )
 
 
@@ -246,6 +281,8 @@ async def rename_collection(
 ):
     value = await owned(session, identifier, owner_id, lock=True)
     value.name = payload.name
+    if payload.description is not None:
+        value.description = payload.description
     value.updated_at = datetime.now(UTC)
     await session.flush()
     result = await describe(session, value)
@@ -259,6 +296,25 @@ async def delete_collection(identifier: UUID, session: Session, owner_id: Owner)
     await session.delete(value)
     await session.commit()
     return Response(status_code=204)
+
+
+@router.patch("/{identifier}/items/{dataset_id}", response_model=ItemAnnotation)
+async def annotate_item(
+    identifier: UUID,
+    dataset_id: UUID,
+    payload: ItemAnnotation,
+    session: Session,
+    owner_id: Owner,
+):
+    collection = await owned(session, identifier, owner_id, lock=True)
+    item = await session.get(CollectionItem, (identifier, dataset_id))
+    if item is None:
+        raise HTTPException(404, "Referência não encontrada na coleção.")
+    item.note = payload.note
+    item.tags = payload.tags
+    collection.updated_at = datetime.now(UTC)
+    await session.commit()
+    return ItemAnnotation(note=item.note, tags=item.tags)
 
 
 @router.post("/{identifier}/items", response_model=CollectionDetail)

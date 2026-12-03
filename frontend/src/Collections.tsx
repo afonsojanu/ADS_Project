@@ -21,10 +21,16 @@ import {
 export interface Collection {
   id: string;
   name: string;
+  description?: string;
   item_count: number;
+}
+export interface ItemAnnotation {
+  note: string | null;
+  tags: string[];
 }
 export interface CollectionDetail extends Collection {
   items: Dataset[];
+  item_annotations?: Record<string, ItemAnnotation>;
   metadata_scope: string;
 }
 
@@ -68,7 +74,8 @@ interface State {
   setActiveId: (id: string) => void;
   refresh: () => Promise<boolean>;
   create: (name: string) => Promise<boolean>;
-  rename: (name: string) => Promise<boolean>;
+  rename: (name: string, description: string) => Promise<boolean>;
+  saveAnnotation: (id: string, annotation: ItemAnnotation) => Promise<boolean>;
   remove: () => Promise<boolean>;
   removeItem: (id: string) => Promise<boolean>;
   save: (dataset: Dataset) => Promise<boolean>;
@@ -230,16 +237,36 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             setActiveId(value.id);
             setFeedback(t("Coleção criada."));
           }),
-        rename: (name) =>
+        rename: (name, description) =>
           change(async () => {
             const value = await collectionRequest<Collection>(
               `/api/collections/${activeId}`,
               "PATCH",
-              { name },
+              { name, description },
             );
             update(value);
             setDetail((current) => (current ? { ...current, ...value } : null));
-            setFeedback(t("Nome atualizado."));
+            setFeedback(t("Dados do dossiê atualizados."));
+          }),
+        saveAnnotation: (id, annotation) =>
+          change(async () => {
+            const value = await collectionRequest<ItemAnnotation>(
+              `/api/collections/${activeId}/items/${id}`,
+              "PATCH",
+              annotation,
+            );
+            setDetail((current) =>
+              current
+                ? {
+                    ...current,
+                    item_annotations: {
+                      ...current.item_annotations,
+                      [id]: value,
+                    },
+                  }
+                : null,
+            );
+            setFeedback(t("Notas da referência guardadas."));
           }),
         remove: () =>
           change(async () => {
@@ -320,6 +347,7 @@ export default function Collections() {
   const state = useCollections();
   const [name, setName] = useState("");
   const [rename, setRename] = useState("");
+  const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
   const [view, setView] = useState<"library" | "history" | "compare">(
@@ -332,6 +360,9 @@ export default function Collections() {
     setConfirm(false);
     setSelected(null);
   }, [state.activeId, state.collections]);
+  useEffect(() => {
+    setDescription(state.detail?.description ?? "");
+  }, [state.activeId, state.detail?.description]);
   return (
     <section
       className="workspace"
@@ -521,6 +552,12 @@ export default function Collections() {
       ) : (
         state.detail && (
           <>
+            {state.detail.description && (
+              <p className="collection-study-description">
+                <strong>{t("Objetivo do estudo")}</strong>
+                {state.detail.description}
+              </p>
+            )}
             <nav
               className="collection-view-tabs"
               aria-label={t("Vistas da coleção")}
@@ -569,8 +606,10 @@ export default function Collections() {
             {view === "library" && !!state.detail.items.length && (
               <ReferenceLibrary
                 items={state.detail.items}
+                annotations={state.detail.item_annotations ?? {}}
                 onOpen={setSelected}
                 onRemove={state.removeItem}
+                onSaveAnnotation={state.saveAnnotation}
                 busy={state.busy}
               />
             )}
@@ -584,7 +623,8 @@ export default function Collections() {
             className="search-form"
             onSubmit={(e) => {
               e.preventDefault();
-              if (rename.trim()) state.rename(rename.trim());
+              if (rename.trim())
+                state.rename(rename.trim(), description.trim());
             }}
           >
             <label htmlFor="rename-collection">{t("Nome da coleção")}</label>
@@ -596,8 +636,20 @@ export default function Collections() {
                 maxLength={256}
                 onChange={(e) => setRename(e.target.value)}
               />
-              <button disabled={state.busy}>{t("Renomear coleção")}</button>
             </div>
+            <label htmlFor="collection-description">
+              {t("Descrição do estudo")}
+            </label>
+            <textarea
+              id="collection-description"
+              value={description}
+              maxLength={2000}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t("Objetivo, critérios e decisões deste estudo")}
+            />
+            <button disabled={state.busy}>
+              {t("Guardar dados do dossiê")}
+            </button>
           </form>
           {!confirm ? (
             <button

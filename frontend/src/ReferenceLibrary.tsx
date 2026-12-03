@@ -8,12 +8,99 @@ import {
   safeLink,
   sourceName,
 } from "./metadata";
+import { collectionBibtex } from "./citations";
+
+type ItemAnnotation = { note: string | null; tags: string[] };
 
 interface Props {
   items: Dataset[];
+  annotations: Record<string, ItemAnnotation>;
   onOpen: (item: Dataset) => void;
   onRemove: (id: string) => void;
+  onSaveAnnotation: (id: string, value: ItemAnnotation) => Promise<boolean>;
   busy: boolean;
+}
+
+function DossierNote({
+  annotation,
+  busy,
+  onSave,
+}: {
+  annotation: ItemAnnotation;
+  busy: boolean;
+  onSave: (value: ItemAnnotation) => Promise<boolean>;
+}) {
+  const [note, setNote] = useState(annotation.note ?? "");
+  const [tagsText, setTagsText] = useState(annotation.tags.join(", "));
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="library-dossier-note"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const tags = tagsText
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean);
+        if (
+          tags.length > 12 ||
+          tags.some((tag) => tag.length > 32) ||
+          new Set(tags.map((tag) => tag.toLocaleLowerCase())).size !==
+            tags.length
+        ) {
+          setError(
+            t("Use até 12 etiquetas distintas, com 32 caracteres cada."),
+          );
+          return;
+        }
+        setError("");
+        await onSave({ note: note.trim() || null, tags });
+      }}
+    >
+      <h5>{t("Notas do dossiê")}</h5>
+      <label>
+        {t("Decisão e contexto")}
+        <textarea
+          value={note}
+          maxLength={5000}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder={t(
+            "Porque guardou esta referência? O que falta verificar?",
+          )}
+        />
+      </label>
+      <label>
+        {t("Etiquetas")}
+        <input
+          value={tagsText}
+          maxLength={396}
+          onChange={(event) => setTagsText(event.target.value)}
+          placeholder={t("Ex.: clima, por rever")}
+        />
+      </label>
+      <p>
+        {t(
+          "Separe as etiquetas por vírgulas. Só são guardados textos e metadados.",
+        )}
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>
+        {t("Guardar notas")}
+      </button>
+    </form>
+  );
+}
+
+function exportBibliography(items: Dataset[]) {
+  const file = new Blob([collectionBibtex(items)], {
+    type: "application/x-bibtex;charset=utf-8",
+  });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "ads-referencias.bib";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function titleOf(item: Dataset) {
@@ -37,8 +124,10 @@ function fileSize(bytes: number | null | undefined) {
 
 export default function ReferenceLibrary({
   items,
+  annotations,
   onOpen,
   onRemove,
+  onSaveAnnotation,
   busy,
 }: Props) {
   useLanguage();
@@ -51,13 +140,15 @@ export default function ReferenceLibrary({
       [
         titleOf(item),
         item.doi,
+        annotations[item.id]?.note,
+        ...(annotations[item.id]?.tags ?? []),
         ...authorsOf(item),
         ...item.sources.map((source) => source.source),
       ]
         .filter(Boolean)
         .some((value) => value!.toLocaleLowerCase().includes(needle)),
     );
-  }, [items, query]);
+  }, [items, query, annotations]);
   const selected =
     filtered.find((item) => item.id === selectedId) ?? filtered[0];
   useEffect(() => {
@@ -77,9 +168,17 @@ export default function ReferenceLibrary({
             )}
           </p>
         </div>
-        <span className="library-count">
-          {items.length} {t(items.length === 1 ? "referência" : "referências")}
-        </span>
+        <div className="library-heading-actions">
+          <span className="library-count">
+            {items.length}{" "}
+            {t(items.length === 1 ? "referência" : "referências")}
+          </span>
+          {!!items.length && (
+            <button type="button" onClick={() => exportBibliography(items)}>
+              {t("Exportar citações BibTeX")}
+            </button>
+          )}
+        </div>
       </div>
       <div className="library-storage-note" role="note">
         <div>
@@ -211,6 +310,14 @@ export default function ReferenceLibrary({
                     {plainText(selected.description)}
                   </p>
                 )}
+                <DossierNote
+                  key={selected.id}
+                  annotation={
+                    annotations[selected.id] ?? { note: null, tags: [] }
+                  }
+                  busy={busy}
+                  onSave={(value) => onSaveAnnotation(selected.id, value)}
+                />
                 <div className="library-access">
                   <h5>{t("Aceder à fonte")}</h5>
                   {selected.sources
