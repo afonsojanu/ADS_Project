@@ -1,12 +1,20 @@
+import asyncio
 import hashlib
+import os
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from pydantic import SecretStr
+from sqlalchemy import delete, select
 
-from ads.models import Preparation, PreparationAsset
+from ads.config import Settings
+from ads.connectors.base import SourceDataset
+from ads.database import session_factory
+from ads.main import create_app
+from ads.models import AnonymousSession, Preparation, PreparationAsset
 from ads.preparations import download_url, filename, verify_checksum
 
 CSV = b"id,value,label\n1,2,A\n2,,B\n1,2,A\n"
@@ -119,6 +127,7 @@ async def test_remote_public_csv_and_redirect_rejection(collection_app):
             assert response.json()["provenance"]["license"] == "cc-by-4.0"
             assert response.json()["provenance"]["source_id"] == "23077368"
     collection_app.state.upstream = original_client
+
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(
             lambda request: httpx.Response(302, headers={"Location": "http://127.0.0.1/private"})
@@ -135,6 +144,122 @@ async def test_remote_public_csv_and_redirect_rejection(collection_app):
             )
             assert response.status_code == 422
     collection_app.state.upstream = original_client
+
+
+async def test_remote_import_job_is_queued_without_downloading(collection_app):
+    original_client = collection_app.state.upstream
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=CSV))
+    ) as upstream:
+        collection_app.state.upstream = upstream
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+        ) as client:
+            queued = await client.post(
+                "/api/preparations/zenodo/jobs",
+                headers={"X-ADS-Request": "1"},
+                json={"record_id": "23077368", "filename": "data.csv", "rights_confirmed": True},
+            )
+            assert queued.status_code == 202
+            identifier = queued.json()["id"]
+            assert queued.json()["status"] == "queued"
+            assert queued.headers["Location"] == f"/api/preparations/{identifier}"
+            value = (await client.get(f"/api/preparations/{identifier}")).json()
+            assert value["status"] == "queued"
+            assert value["provenance"]["record_id"] == "23077368"
+    collection_app.state.upstream = original_client
+
+
+async def test_remote_import_worker_commits_profile_and_keeps_original():
+    address = os.environ.get("ADS_TEST_DATABASE_URL")
+    if not address:
+        pytest.skip("Requer PostgreSQL de teste com migrações")
+    app = create_app(Settings(database_url=SecretStr(address)))
+    async with app.router.lifespan_context(app):
+        app.state.discovery.connectors["zenodo"].detail = AsyncMock(
+            return_value=SourceDataset(
+                source="zenodo",
+                external_id="23077368",
+                access="open",
+                distributions=[
+                    {
+                        "name": "data.csv",
+                        "size_bytes": len(CSV),
+                        "checksum": "sha256:" + hashlib.sha256(CSV).hexdigest(),
+                        "download_url": (
+                            "https://zenodo.org/api/records/23077368/files/data.csv/content"
+                        ),
+                    }
+                ],
+                raw={},
+            )
+        )
+        original_upstream = app.state.upstream
+        app.state.upstream = httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, content=CSV))
+        )
+        identifiers = []
+        try:
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+            ) as client:
+                queued = await client.post(
+                    "/api/preparations/zenodo/jobs",
+                    headers={"X-ADS-Request": "1"},
+                    json={
+                        "record_id": "23077368",
+                        "filename": "data.csv",
+                        "rights_confirmed": True,
+                    },
+                )
+                assert queued.status_code == 202
+                identifier = queued.json()["id"]
+                identifiers.append(identifier)
+                for _ in range(60):
+                    value = (await client.get(f"/api/preparations/{identifier}")).json()
+                    if value["status"] in {"profiled", "failed"}:
+                        break
+                    await asyncio.sleep(0.1)
+                assert value["status"] == "profiled"
+                assert value["provenance"]["sha256"] == hashlib.sha256(CSV).hexdigest()
+                original = await client.get(f"/api/preparations/{identifier}/original")
+                assert original.content == CSV
+                source = app.state.discovery.connectors["zenodo"].detail.return_value
+                source.distributions[0]["size_bytes"] = app.state.settings.max_upload_bytes + 1
+                rejected = await client.post(
+                    "/api/preparations/zenodo/jobs",
+                    headers={"X-ADS-Request": "1"},
+                    json={
+                        "record_id": "23077368",
+                        "filename": "data.csv",
+                        "rights_confirmed": True,
+                    },
+                )
+                assert rejected.status_code == 202
+                rejected_id = rejected.json()["id"]
+                identifiers.append(rejected_id)
+                for _ in range(60):
+                    failed = (await client.get(f"/api/preparations/{rejected_id}")).json()
+                    if failed["status"] in {"profiled", "failed"}:
+                        break
+                    await asyncio.sleep(0.1)
+                assert failed["status"] == "failed"
+                assert failed["error_code"] == "HTTP_413"
+                unavailable = await client.get(f"/api/preparations/{rejected_id}/original")
+                assert unavailable.status_code == 410
+        finally:
+            if identifiers:
+                async with session_factory(app.state.engine)() as session:
+                    for identifier in identifiers:
+                        value = await session.get(Preparation, identifier)
+                        if value:
+                            owner_id = value.owner_id
+                            await session.delete(value)
+                    await session.execute(
+                        delete(AnonymousSession).where(AnonymousSession.token_hash == owner_id)
+                    )
+                    await session.commit()
+            await original_upstream.aclose()
 
 
 def test_download_checksum_is_verified_before_preserving_source_content():

@@ -28,7 +28,7 @@ from ads.discovery import router as discovery_router
 from ads.exports import router as exports_router
 from ads.mailer import mail_loop
 from ads.preparation_advice import router as advice_router
-from ads.preparations import cleanup_loop
+from ads.preparations import cleanup_loop, preparation_job_loop
 from ads.preparations import router as preparations_router
 from ads.processing import SessionAdmission
 from ads.search_history import router as history_router
@@ -61,14 +61,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.session_admission = SessionAdmission()
         app.state.password_slots = asyncio.Semaphore(2)
         cleanup = asyncio.create_task(cleanup_loop(app))
+        preparation_worker = asyncio.create_task(preparation_job_loop(app))
         mailer = asyncio.create_task(mail_loop(app)) if config.smtp_host else None
         try:
             yield
         finally:
             cleanup.cancel()
+            preparation_worker.cancel()
             if mailer:
                 mailer.cancel()
-            await asyncio.gather(cleanup, *([mailer] if mailer else []), return_exceptions=True)
+            await asyncio.gather(
+                cleanup, preparation_worker, *([mailer] if mailer else []), return_exceptions=True
+            )
             await app.state.discovery.close()
             await app.state.upstream.aclose()
             await app.state.engine.dispose()

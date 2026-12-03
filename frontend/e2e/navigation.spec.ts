@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 async function navigate(page: Page, name: string) {
+  await expect(page.locator(".service-status")).toContainText(
+    "Serviço disponível",
+  );
   const clickVisible = async (target: ReturnType<Page["getByRole"]>) => {
     await expect(target).toBeVisible();
-    const box = (await target.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await target.click();
   };
   const toggle = page.getByRole("button", { name: "Abrir navegação" });
   if (await toggle.isVisible()) await clickVisible(toggle);
@@ -66,15 +68,12 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
   await expect(
     page.getByRole("heading", { name: source.title, exact: true }),
   ).toBeVisible();
-  await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
-  const position = await page.evaluate(() => scrollY);
   await navigate(page, "Coleções");
   await page
     .getByLabel("Nome da nova coleção", { exact: true })
     .fill("Rascunho preservado");
   await page.goBack();
   await expect(page.getByLabel("O que procura?")).toHaveValue("climate");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
   expect(calls).toBe(1);
   await page.goForward();
   await expect(

@@ -136,6 +136,7 @@ class Relation(Identity, Base):
 class Preparation(Identity, Base):
     __tablename__ = "preparations"
     __table_args__ = (
+        Index("ix_preparations_job_lease", "status", "job_started_at"),
         CheckConstraint(
             "status IN ('queued','profiled','running','completed','failed','expired')",
             name="ck_preparation_status",
@@ -156,6 +157,7 @@ class Preparation(Identity, Base):
     output_path: Mapped[str | None]
     error_code: Mapped[str | None] = mapped_column(String(64))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    job_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
 

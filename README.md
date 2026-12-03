@@ -16,7 +16,7 @@ A descoberta usa a API OpenAIRE Graph V4 e a API do Zenodo. O catálogo de repos
 | Metadados             | Ficha por fonte, descrições, autores, temas, licença, acesso, identificadores e ficheiros disponibilizados.                                                                                                |
 | Seleção e comparação  | Coleções com histórico de pesquisas, filtros e índice de referências sem ficheiros; comparação de dois a quatro datasets, diferenças destacadas e filtro de campos diferentes, conservando a proveniência. |
 | Relações científicas  | Relações declaradas pelo Zenodo e consulta a pedido de ligações de entrada e saída no OpenAIRE ScholeXplorer.                                                                                              |
-| Preparação            | Importação explícita de CSV, diagnóstico assistido e decisões versionadas; limpeza com pré-visualização e divisão em treino, validação e teste.                                                            |
+| Preparação            | Importação explícita de CSV, com fila persistente para ficheiros públicos do Zenodo, diagnóstico assistido e decisões versionadas; limpeza com pré-visualização e divisão em treino, validação e teste.      |
 | Anotação e exportação | Dicionário de dados versionado e pacote ZIP com dados, proveniência, Croissant validado, mapeamento DCAT e script de reprodução.                                                                           |
 | Apresentação          | Interface em português e inglês, mapa animado ilustrativo e diagrama interativo com vistas de utilização e arquitetura, apresentação guiada e exportação SVG.                                              |
 
@@ -197,6 +197,7 @@ Para uma instalação pública, configure `ADS_ENVIRONMENT=production`, `ADS_PUB
 ## Normas, limites e tratamento dos dados
 
 - A preparação aceita CSV UTF-8, com cabeçalho, até **20 MiB, 50 000 linhas, 128 colunas e 1 000 000 de células**.
+- A importação de CSV público do Zenodo entra numa fila persistida em PostgreSQL. O navegador acompanha o estado sem ficar à espera do download; uma tarefa interrompida pode ser retomada após a sua concessão de cinco minutos. O limite de 20 MiB continua a aplicar-se e é indicado quando excedido.
 - Ficheiros e amostras expiram após **24 horas**, por defeito. As coleções e o histórico da conta podem ser recuperados ao entrar noutro navegador. O modo de sessão local conserva o prazo de **30 dias** e permite associação explícita à conta.
 - A divisão suporta métodos aleatório, estratificado, por grupos e cronológico. Não combina automaticamente esses métodos nem define um intervalo de previsão. As transformações ajustáveis usam apenas o treino.
 - O pacote exportado inclui Croissant validado com o SDK oficial, mapeamento DCAT em RDF e reprodução independente das APIs externas. A inferência CSV do SDK pode interpretar valores como `NA`, zeros iniciais ou inteiros grandes de forma diferente; os CSV preparados e o script de reprodução são a referência dos valores.
