@@ -39,6 +39,7 @@ export interface Profile {
 export interface Prepared {
   id: string;
   status: string;
+  error_code?: string | null;
   expires_at: string;
   provenance: {
     filename: string;
@@ -132,12 +133,27 @@ interface State {
   remove: () => Promise<void>;
   update: (value: Prepared) => void;
 }
+function importFailure(code?: string | null) {
+  if (code === "HTTP_413")
+    return t("O ficheiro excede o limite de importação desta instalação.");
+  if (code === "HTTP_403")
+    return t("O ficheiro deixou de estar publicamente acessível.");
+  if (code === "SOURCE_RATE_LIMIT" || code === "HTTP_429")
+    return t("O Zenodo limitou os pedidos. Tente novamente mais tarde.");
+  if (code === "HTTP_422")
+    return t(
+      "A fonte mudou ou o ficheiro não passou a validação. Reveja o registo.",
+    );
+  return t(
+    "Não foi possível concluir a importação. Tente novamente mais tarde.",
+  );
+}
 export function preparationSignature(current: Prepared, version: number) {
   return `${current.id}:${current.provenance.cleaning_revision ?? 0}:${current.provenance.split_revision ?? 0}:${version}`;
 }
 export function preparationProgress(state: State) {
   const current = state.current;
-  const alive = !!current && current.status !== "expired";
+  const alive = !!current && ["profiled", "completed"].includes(current.status);
   const cleaned = !!current?.provenance.cleaned_profile;
   const split = !!current?.provenance.split_report;
   const annotation =
@@ -180,14 +196,20 @@ export function preparationProgress(state: State) {
         status: current
           ? current.status === "expired"
             ? "Ficheiros expirados"
-            : "Original preservado"
+            : current.status === "queued"
+              ? "Em espera"
+              : current.status === "running"
+                ? "A processar"
+                : current.status === "failed"
+                  ? "Importação falhada"
+                  : "Original preservado"
           : "Escolher CSV",
       },
       {
         id: "perfil-atual",
         title: "Inspecionar",
-        available: !!current,
-        status: current ? "Perfil disponível" : "Aguarda importação",
+        available: alive,
+        status: alive ? "Perfil disponível" : "Aguarda importação",
       },
       {
         id: "limpeza",
@@ -204,7 +226,7 @@ export function preparationProgress(state: State) {
       {
         id: "anotacao",
         title: "Documentar",
-        available: !!current,
+        available: alive,
         status: documented
           ? coherent || !split
             ? "Anotação guardada"
@@ -346,6 +368,31 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
     return () => window.clearTimeout(timer);
   }, [current?.id, current?.expires_at, current?.status]);
+  useEffect(() => {
+    if (!current || !["queued", "running"].includes(current.status)) return;
+    const controller = new AbortController();
+    const identifier = current.id;
+    const refresh = async () => {
+      try {
+        const value = await preparationRequest<Prepared>(
+          `/api/preparations/${identifier}`,
+          { signal: controller.signal },
+        );
+        if (!controller.signal.aborted && active.current === identifier)
+          retain(value);
+      } catch {
+        if (!controller.signal.aborted)
+          setError(
+            t("Não foi possível acompanhar a importação. Atualize a página."),
+          );
+      }
+    };
+    const timer = window.setInterval(refresh, 2000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [current?.id, current?.status]);
   async function change(action: () => Promise<void>) {
     if (changing.current) return;
     changing.current = true;
@@ -418,16 +465,19 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
           change(async () => {
             if (!candidate) return;
             retain(
-              await preparationRequest<Prepared>("/api/preparations/zenodo", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  record_id: candidate.record_id,
-                  filename: candidate.filename,
-                  separator,
-                  rights_confirmed: true,
-                }),
-              }),
+              await preparationRequest<Prepared>(
+                "/api/preparations/zenodo/jobs",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    record_id: candidate.record_id,
+                    filename: candidate.filename,
+                    separator,
+                    rights_confirmed: true,
+                  }),
+                },
+              ),
             );
             setCandidate(null);
           }),
@@ -612,16 +662,26 @@ export default function Preparation() {
             <span className="eyebrow">{t("O SEU TRABALHO")}</span>
             <strong>{state.current.provenance.filename}</strong>
             <p>
-              {state.current.status === "expired"
-                ? t(
-                    "Os ficheiros expiraram; o registo conserva a proveniência.",
-                  )
-                : t(
-                    "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV.",
-                  )}
+              {state.current.status === "queued"
+                ? t("Importação em espera. Pode continuar a usar a aplicação.")
+                : state.current.status === "running"
+                  ? t(
+                      "A consultar e validar o CSV no Zenodo. O estado atualiza automaticamente.",
+                    )
+                  : state.current.status === "failed"
+                    ? importFailure(state.current.error_code)
+                    : state.current.status === "expired"
+                      ? t(
+                          "Os ficheiros expiraram; o registo conserva a proveniência.",
+                        )
+                      : t(
+                          "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV.",
+                        )}
             </p>
           </div>
-          <a href="#perfil-atual">{t("Ver preparação atual →")}</a>
+          {state.current.provenance.profile && (
+            <a href="#perfil-atual">{t("Ver preparação atual →")}</a>
+          )}
         </aside>
       )}
       <form
@@ -715,7 +775,11 @@ export default function Preparation() {
           )}
         </label>
         <button disabled={state.busy || !rights || (!file && !state.candidate)}>
-          {t("Importar e apresentar perfil")}
+          {t(
+            state.candidate
+              ? "Iniciar importação do Zenodo"
+              : "Importar e apresentar perfil",
+          )}
         </button>
       </form>
       {state.busy && (

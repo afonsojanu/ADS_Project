@@ -1442,5 +1442,17 @@
   "Separe as etiquetas por vírgulas. Só são guardados textos e metadados.": "Separate tags with commas. Only text and metadata are stored.",
   "Use até 12 etiquetas distintas, com 32 caracteres cada.": "Use up to 12 distinct tags, with 32 characters each.",
   "Guardar notas": "Save notes",
-  "Dados do dossiê atualizados.": "Dossier details updated."
+  "Dados do dossiê atualizados.": "Dossier details updated.",
+  "Em espera": "Queued",
+  "A processar": "Processing",
+  "Importação falhada": "Import failed",
+  "Importação em espera. Pode continuar a usar a aplicação.": "Import queued. You can continue using the application.",
+  "A consultar e validar o CSV no Zenodo. O estado atualiza automaticamente.": "Fetching and validating the CSV from Zenodo. The status updates automatically.",
+  "O ficheiro excede o limite de importação desta instalação.": "This file exceeds the import limit for this installation.",
+  "O ficheiro deixou de estar publicamente acessível.": "The file is no longer publicly accessible.",
+  "O Zenodo limitou os pedidos. Tente novamente mais tarde.": "Zenodo has limited requests. Try again later.",
+  "A fonte mudou ou o ficheiro não passou a validação. Reveja o registo.": "The source changed or the file failed validation. Review the record.",
+  "Não foi possível concluir a importação. Tente novamente mais tarde.": "Could not complete the import. Try again later.",
+  "Não foi possível acompanhar a importação. Atualize a página.": "Could not track the import. Refresh the page.",
+  "Iniciar importação do Zenodo": "Start Zenodo import"
 }
