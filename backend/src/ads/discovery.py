@@ -16,7 +16,7 @@ from uuid import NAMESPACE_URL, uuid5
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from ads.connectors.base import (
@@ -171,6 +171,7 @@ class Discovery:
             return
         try:
             async with session_factory(self.engine)() as session:
+                await session.execute(text("SELECT pg_advisory_xact_lock(220023)"))
                 await session.execute(
                     delete(DiscoveryCache).where(
                         DiscoveryCache.fetched_at
