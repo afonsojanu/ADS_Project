@@ -112,9 +112,7 @@ async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
         assert [item["dataset_id"] for item in result.json()["assessments"]] == dataset_ids
         assert result.json()["focus_fields"] == ["license", "formats", "description"]
         assert result.json()["assessments"][0]["evidence"][0]["value"] != "—"
-        assert all(
-            item["question_source"] == "model" for item in result.json()["assessments"]
-        )
+        assert all(item["question_source"] == "model" for item in result.json()["assessments"])
         request_payload = mocked.await_args.kwargs["json"]
         assert request_payload["stream"] is False
         assert len(json.loads(request_payload["messages"][1]["content"])["records"]) == 2
@@ -128,9 +126,10 @@ async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
         )
         incomplete = await owner.post(path + "/analysis", headers=headers, json=payload)
         assert incomplete.status_code == 200
-        assert [
-            item["question_source"] for item in incomplete.json()["assessments"]
-        ] == ["model", "fallback"]
+        assert [item["question_source"] for item in incomplete.json()["assessments"]] == [
+            "model",
+            "fallback",
+        ]
         assert incomplete.json()["assessments"][1]["question"].endswith("?")
         mocked.reset_mock()
 
