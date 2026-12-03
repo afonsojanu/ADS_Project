@@ -35,8 +35,8 @@ from ads.search_receipts import issue_receipt
 logger = logging.getLogger(__name__)
 FRESH_SECONDS = 300
 STALE_SECONDS = 24 * 3600
-MAX_CACHE_BYTES = 512 * 1024
-MAX_CACHE_ROWS = 2048
+MAX_CACHE_BYTES = 256 * 1024
+MAX_CACHE_ROWS = 512
 
 
 def normalize_doi(value: str | None) -> str | None:
