@@ -218,12 +218,16 @@ export default function Repositories() {
         <>
           {result.index_status === "alternate" && (
             <p className="filter-note" role="status">
-              {t("O índice atual do re3data está indisponível. Estes nomes vêm do índice anterior; confirme os detalhes na ficha atual.")}
+              {t(
+                "O índice atual do re3data está indisponível. Estes nomes vêm do índice anterior; confirme os detalhes na ficha atual.",
+              )}
             </p>
           )}
           {result.index_status === "stale" && (
             <p className="filter-note" role="status">
-              {t("O re3data está temporariamente indisponível. Estes nomes vêm da última consulta nesta sessão; confirme os detalhes quando o serviço recuperar.")}
+              {t(
+                "O re3data está temporariamente indisponível. Estes nomes vêm da última consulta nesta sessão; confirme os detalhes quando o serviço recuperar.",
+              )}
             </p>
           )}
           <p aria-live="polite">
