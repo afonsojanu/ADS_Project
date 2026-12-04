@@ -95,3 +95,16 @@ async def test_last_index_is_marked_stale_after_both_sources_fail():
         stale = await connector.search("Zenodo", 1, 20)
     assert stale.index_status == "stale"
     assert stale.total == 1
+
+
+async def test_rate_limit_does_not_trigger_alternate_api_request():
+    calls = []
+
+    def response(request):
+        calls.append(request.url.path)
+        return httpx.Response(429)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
+        with pytest.raises(SourceError, match="SOURCE_RATE_LIMIT"):
+            await Re3dataConnector(client).search("Zenodo", 1, 20)
+    assert calls == ["/api/v40/repositories"]

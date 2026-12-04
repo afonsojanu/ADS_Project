@@ -75,6 +75,8 @@ class Re3dataConnector:
                             raise SourceError("re3data", "SOURCE_INVALID_RESPONSE")
                         index_status = "current"
                     except SourceError as current_error:
+                        if current_error.code in {"SOURCE_RATE_LIMIT", "SOURCE_NOT_FOUND"}:
+                            raise
                         root = await fetch_xml(self.client, "repositories", url=LEGACY_INDEX)
                         if root.tag != "list":
                             raise SourceError(
