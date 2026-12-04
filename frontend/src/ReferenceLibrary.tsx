@@ -289,10 +289,27 @@ export default function ReferenceLibrary({
                   <div>
                     <dt>{t("Licença")}</dt>
                     <dd>
-                      {selected.license ??
+                      {selected.conflicts?.includes("license") ? (
+                        <>
+                          <strong>
+                            {t("Licenças divergentes — confirmar nas fontes")}
+                          </strong>
+                          {selected.sources.map((source) => (
+                            <span
+                              key={`${source.source}:${source.external_id}`}
+                              className="library-license-source"
+                            >
+                              {sourceName(source.source)}:{" "}
+                              {source.license ?? t("Não indicada")}
+                            </span>
+                          ))}
+                        </>
+                      ) : (
+                        (selected.license ??
                         selected.sources.find((source) => source.license)
                           ?.license ??
-                        t("Não indicada")}
+                        t("Não indicada"))
+                      )}
                     </dd>
                   </div>
                   <div>
