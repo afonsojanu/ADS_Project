@@ -155,7 +155,7 @@ def test_search_api_validation_and_total_failure():
         assert client.get("/api/datasets?q=%20").status_code == 422
         assert client.get("/api/datasets?q=x&source=unknown").status_code == 422
         assert client.get("/api/datasets?q=x&page=10000").status_code == 422
-        result = client.get("/api/datasets?q=climate")
+        result = client.get(f"/api/datasets?q=unavailable-{uuid4()}")
         assert result.status_code == 503
         assert result.json()["code"] == "ALL_SOURCES_UNAVAILABLE"
         assert len(result.json()["sources"]) == 2
