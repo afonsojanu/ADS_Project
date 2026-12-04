@@ -289,7 +289,7 @@ export default function ReferenceLibrary({
                   <div>
                     <dt>{t("Licença")}</dt>
                     <dd>
-                      {selected.conflicts.includes("license") ? (
+                      {selected.conflicts?.includes("license") ? (
                         <>
                           <strong>
                             {t("Licenças divergentes — confirmar nas fontes")}
