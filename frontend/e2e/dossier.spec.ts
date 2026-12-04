@@ -81,7 +81,7 @@ test("o dossiê guarda notas e etiquetas e exporta apenas citações", async ({
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("ads-referencias.bib");
   const bibliography = await readFile(await download.path(), "utf8");
-  expect(bibliography).toContain("@misc{zenodo_123_1,");
+  expect(bibliography).toContain("@misc{zenodo_123_1_1,");
   expect(bibliography).toContain("doi = {10.1234/coast}");
   expect(bibliography).not.toContain("Medições mensais");
   const scan = await new AxeBuilder({ page })
