@@ -1488,5 +1488,7 @@
   "A verificar o modelo local": "Checking the local model",
   "Verificar modelo": "Check model",
   "referências selecionadas": "selected references",
-  "máximo de quatro": "up to four"
+  "máximo de quatro": "up to four",
+  "O índice atual do re3data está indisponível. Estes nomes vêm do índice anterior; confirme os detalhes na ficha atual.": "The current re3data index is unavailable. These names come from an earlier index; confirm details in the current record.",
+  "O re3data está temporariamente indisponível. Estes nomes vêm da última consulta nesta sessão; confirme os detalhes quando o serviço recuperar.": "re3data is temporarily unavailable. These names come from the last query in this session; confirm details when the service recovers."
 }

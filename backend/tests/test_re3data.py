@@ -60,3 +60,38 @@ async def test_re3data_unavailable_and_missing_fields():
     ) as client:
         result = await Re3dataConnector(client).search("", 1, 20)
         assert result.items[0].doi is None
+
+
+async def test_legacy_index_is_explicit_when_current_index_fails():
+    calls = []
+
+    def response(request):
+        calls.append(request.url.path)
+        if "/v40/repositories" in request.url.path:
+            return httpx.Response(500)
+        return httpx.Response(200, content=(FIXTURES / "re3data-list.xml").read_bytes())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
+        result = await Re3dataConnector(client).search("Zenodo", 1, 20)
+    assert result.index_status == "alternate"
+    assert result.total == 1
+    assert calls == ["/api/v40/repositories", "/api/v1/repositories"]
+
+
+async def test_last_index_is_marked_stale_after_both_sources_fail():
+    available = True
+
+    def response(request):
+        if available and "/v40/" in request.url.path:
+            return httpx.Response(200, content=(FIXTURES / "re3data-list.xml").read_bytes())
+        return httpx.Response(503)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
+        connector = Re3dataConnector(client)
+        initial = await connector.search("Zenodo", 1, 20)
+        assert initial.index_status == "current"
+        available = False
+        connector.expires = 0
+        stale = await connector.search("Zenodo", 1, 20)
+    assert stale.index_status == "stale"
+    assert stale.total == 1

@@ -17,6 +17,7 @@ interface RepositoryPage {
   items: Repository[];
   total: number;
   has_next: boolean;
+  index_status?: "current" | "alternate" | "stale";
 }
 
 export default function Repositories() {
@@ -215,6 +216,16 @@ export default function Repositories() {
       )}
       {!loading && !error && !detailId && result && (
         <>
+          {result.index_status === "alternate" && (
+            <p className="filter-note" role="status">
+              {t("O índice atual do re3data está indisponível. Estes nomes vêm do índice anterior; confirme os detalhes na ficha atual.")}
+            </p>
+          )}
+          {result.index_status === "stale" && (
+            <p className="filter-note" role="status">
+              {t("O re3data está temporariamente indisponível. Estes nomes vêm da última consulta nesta sessão; confirme os detalhes quando o serviço recuperar.")}
+            </p>
+          )}
           <p aria-live="polite">
             {result.total}
             {t(" repositórios encontrados · página ")}
