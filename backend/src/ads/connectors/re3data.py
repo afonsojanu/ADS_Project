@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from ads.connectors.base import SourceError
 
 BASE = "https://www.re3data.org/api/v40"
+LEGACY_INDEX = "https://www.re3data.org/api/v1/repositories"
 NS = {"r": "http://www.re3data.org/schema/4-0"}
 
 
@@ -30,12 +31,13 @@ class RepositoryPage(BaseModel):
     page_size: int
     total: int
     has_next: bool
+    index_status: str = "current"
     scope: str = "Pesquisa por nome no índice completo de repositórios re3data."
 
 
-async def fetch_xml(client: httpx.AsyncClient, path: str) -> ET.Element:
+async def fetch_xml(client: httpx.AsyncClient, path: str, *, url: str | None = None) -> ET.Element:
     try:
-        response = await client.get(f"{BASE}/{path}")
+        response = await client.get(url or f"{BASE}/{path}")
         if response.status_code in (404, 429):
             raise SourceError(
                 "re3data",
@@ -60,25 +62,47 @@ class Re3dataConnector:
         self.client = client
         self.index: list[Repository] | None = None
         self.expires = 0.0
+        self.index_status = "current"
         self.lock = asyncio.Lock()
 
     async def search(self, query: str, page: int, page_size: int) -> RepositoryPage:
         async with self.lock:
             if self.index is None or time.monotonic() >= self.expires:
-                root = await fetch_xml(self.client, "repositories")
-                if root.tag != "list":
-                    raise SourceError("re3data", "SOURCE_INVALID_RESPONSE")
-                self.index = [
-                    Repository(
-                        id=r.findtext("id"),
-                        name=r.findtext("name"),
-                        doi=r.findtext("doi"),
-                        catalogue_url=f"https://www.re3data.org/repository/{r.findtext('id')}",
-                    )
-                    for r in root.findall("repository")
-                    if r.findtext("id") and r.findtext("name")
-                ]
-                self.expires = time.monotonic() + 3600
+                try:
+                    try:
+                        root = await fetch_xml(self.client, "repositories")
+                        if root.tag != "list":
+                            raise SourceError("re3data", "SOURCE_INVALID_RESPONSE")
+                        index_status = "current"
+                    except SourceError as current_error:
+                        if current_error.code in {"SOURCE_RATE_LIMIT", "SOURCE_NOT_FOUND"}:
+                            raise
+                        root = await fetch_xml(self.client, "repositories", url=LEGACY_INDEX)
+                        if root.tag != "list":
+                            raise SourceError(
+                                "re3data", "SOURCE_INVALID_RESPONSE"
+                            ) from current_error
+                        index_status = "alternate"
+                    records = [
+                        Repository(
+                            id=r.findtext("id"),
+                            name=r.findtext("name"),
+                            doi=r.findtext("doi"),
+                            catalogue_url=f"https://www.re3data.org/repository/{r.findtext('id')}",
+                        )
+                        for r in root.findall("repository")
+                        if r.findtext("id") and r.findtext("name")
+                    ]
+                    if not records:
+                        raise SourceError("re3data", "SOURCE_INVALID_RESPONSE")
+                    self.index = records
+                    self.index_status = index_status
+                    self.expires = time.monotonic() + 3600
+                except SourceError:
+                    if self.index is None:
+                        raise
+                    self.index_status = "stale"
+                    self.expires = time.monotonic() + 60
         items = sorted(
             (r for r in self.index if query.casefold() in r.name.casefold()),
             key=lambda r: (r.name.casefold(), r.id),
@@ -90,6 +114,7 @@ class Re3dataConnector:
             page_size=page_size,
             total=len(items),
             has_next=start + page_size < len(items),
+            index_status=self.index_status,
         )
 
     async def detail(self, identifier: str) -> Repository:
