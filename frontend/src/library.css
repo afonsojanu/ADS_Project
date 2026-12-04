@@ -381,6 +381,10 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.library-license-source {
+  display: block;
+  margin-top: 5px;
+}
 .library-facts a,
 .library-access a {
   display: inline-flex;
