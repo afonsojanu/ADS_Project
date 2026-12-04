@@ -1,4 +1,4 @@
-import { t, useLanguage, getLocale } from "./i18n";
+import { t, useLanguage, getLocale, languageName } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
 import ResultTable from "./ResultTable";
@@ -30,6 +30,14 @@ interface SearchResult {
   complete: boolean;
   returned_count: number;
 }
+interface SearchPlan {
+  query: string;
+  alternatives: string[];
+  subject: string;
+  access: string;
+  sort: string;
+  model: string;
+}
 
 export default function Search() {
   useLanguage();
@@ -43,6 +51,10 @@ export default function Search() {
   };
   const [filters, setFilters] = useState(emptyFilters);
   const [query, setQuery] = useState("");
+  const [researchGoal, setResearchGoal] = useState("");
+  const [plan, setPlan] = useState<SearchPlan | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const [planError, setPlanError] = useState("");
   const [source, setSource] = useState("all");
   const [request, setRequest] = useState<{
     q: string;
@@ -148,6 +160,40 @@ export default function Search() {
     (query.trim() !== request.q ||
       source !== request.source ||
       JSON.stringify(filters) !== JSON.stringify(request.filters));
+  async function suggestSearch() {
+    setPlanning(true);
+    setPlanError("");
+    setPlan(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 95000);
+    try {
+      const response = await fetch("/api/ai/search-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-ADS-Request": "1" },
+        body: JSON.stringify({
+          goal: researchGoal.trim(),
+          language: languageName(),
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok)
+        throw new Error(
+          t(
+            "Não foi possível gerar uma sugestão local. Confirme se o Ollama está ativo e tente novamente.",
+          ),
+        );
+      setPlan((await response.json()) as SearchPlan);
+    } catch {
+      setPlanError(
+        t(
+          "Não foi possível gerar uma sugestão local. Confirme se o Ollama está ativo e tente novamente.",
+        ),
+      );
+    } finally {
+      clearTimeout(timer);
+      setPlanning(false);
+    }
+  }
   return (
     <section className="workspace" id="pesquisa" aria-labelledby="search-title">
       <p className="eyebrow">{t("DESCOBERTA DE DATASETS")}</p>
@@ -174,6 +220,95 @@ export default function Search() {
           ))}
         </div>
       )}
+      <details className="search-assistant">
+        <summary className="search-assistant-intro">
+          <span>
+            <small className="eyebrow">
+              {t("ASSISTÊNCIA LOCAL · OPCIONAL")}
+            </small>
+            <strong>{t("Comece pelo objetivo de investigação.")}</strong>
+          </span>
+          <span>{t("Sugerir termos com Ollama")}</span>
+        </summary>
+        <p className="search-assistant-description">
+          {t(
+            "Descreva o que procura. O modelo local sugere termos e filtros; pode revê-los antes de pesquisar as fontes.",
+          )}
+        </p>
+        <label htmlFor="research-goal">{t("Objetivo da pesquisa")}</label>
+        <div className="search-assistant-input">
+          <textarea
+            id="research-goal"
+            value={researchGoal}
+            minLength={10}
+            maxLength={500}
+            onChange={(event) => setResearchGoal(event.target.value)}
+            placeholder={t(
+              "Ex.: Encontrar dados abertos sobre temperatura e precipitação em Portugal para estudar alterações climáticas.",
+            )}
+          />
+          <button
+            type="button"
+            disabled={planning || researchGoal.trim().length < 10}
+            onClick={suggestSearch}
+          >
+            {planning ? t("A preparar sugestão…") : t("Sugerir pesquisa")}
+          </button>
+        </div>
+        {planError && (
+          <p role="alert" className="action-error">
+            {planError}
+          </p>
+        )}
+        {plan && (
+          <div className="search-plan" role="status">
+            <div>
+              <strong>{t("Proposta de pesquisa")}</strong>
+              <span>{t("Gerada localmente · confirme os critérios")}</span>
+            </div>
+            <p>
+              <b>{t("Termos")}</b> {plan.query}
+            </p>
+            {plan.alternatives.length > 0 && (
+              <p>
+                <b>{t("Alternativas")}</b> {plan.alternatives.join(" · ")}
+              </p>
+            )}
+            <p>
+              <b>{t("Filtros sugeridos")}</b>{" "}
+              {[
+                plan.subject && `${t("tema")}: ${plan.subject}`,
+                plan.access && `${t("acesso")}: ${plan.access}`,
+                plan.sort !== "relevance" && `${t("ordenação")}: ${plan.sort}`,
+              ]
+                .filter(Boolean)
+                .join(" · ") || t("sem filtros adicionais")}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery(plan.query);
+                setSource("all");
+                setFilters({
+                  subject: plan.subject,
+                  license: "",
+                  access: plan.access,
+                  format: "",
+                  sort: plan.sort,
+                });
+                document.getElementById("dataset-query")?.focus();
+              }}
+            >
+              {t("Aplicar à pesquisa")}
+            </button>
+            <small>
+              {t(
+                "Nenhuma pesquisa é executada até selecionar “Pesquisar datasets”.",
+              )}
+            </small>
+          </div>
+        )}
+      </details>
       <form
         className="search-form"
         autoComplete="off"

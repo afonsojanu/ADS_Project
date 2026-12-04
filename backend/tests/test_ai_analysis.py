@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 
-from ads.ai_analysis import facts_for, usable_question
+from ads.ai_analysis import SearchPlan, facts_for, usable_question
 from ads.connectors.zenodo import map_dataset
 from ads.processing import AnalysisAdmission
 
@@ -148,3 +148,62 @@ async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
         )
         assert missing.status_code == 404
         assert mocked.await_count == 0
+
+
+def test_search_plan_rejects_urls_and_invalid_filters():
+    from pydantic import ValidationError
+
+    for candidate in (
+        {"query": "https://example.org", "access": ""},
+        {"query": "climate", "access": "public"},
+        {"query": " ", "access": ""},
+        {"query": "climate", "alternatives": ["<script>"]},
+    ):
+        try:
+            SearchPlan.model_validate(candidate)
+        except ValidationError:
+            pass
+        else:
+            raise AssertionError(f"Accepted invalid search plan: {candidate}")
+
+
+async def test_local_search_plan_only_suggests_and_validates_model_output(collection_app):
+    app = collection_app
+    app.state.settings.ollama_base_url = "http://localhost:11434"
+    model_response = {
+        "query": "climate precipitation Portugal",
+        "alternatives": ["rainfall Portugal"],
+        "subject": "climate",
+        "access": "open",
+        "sort": "relevance",
+    }
+    mocked = AsyncMock(
+        return_value=httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model_response)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+    )
+    app.state.ollama_client.post = mocked
+    app.state.discovery.search = AsyncMock()
+    headers = {"X-ADS-Request": "1"}
+    payload = {"goal": "Find open climate and rainfall datasets in Portugal", "language": "en"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+    ) as client:
+        assert (await client.post("/api/ai/search-plan", json=payload)).status_code == 403
+        result = await client.post("/api/ai/search-plan", headers=headers, json=payload)
+        assert result.status_code == 200
+        assert result.json()["query"] == model_response["query"]
+        assert result.json()["basis"] == "local_suggestion"
+        app.state.discovery.search.assert_not_awaited()
+
+        model_response["query"] = "https://bad.example"
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model_response)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        invalid = await client.post("/api/ai/search-plan", headers=headers, json=payload)
+        assert invalid.status_code == 502
+        app.state.discovery.search.assert_not_awaited()
