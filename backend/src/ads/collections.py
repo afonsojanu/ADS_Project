@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,11 +105,24 @@ class ItemAnnotation(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note: str | None = Field(default=None, max_length=5000)
     tags: list[str] = Field(default_factory=list, max_length=12)
+    decision: Literal["review", "candidate", "excluded"] = "review"
+    decision_reason: str | None = Field(default=None, max_length=2000)
 
     @field_validator("note")
     @classmethod
     def trim_note(cls, value):
         return value.strip() or None if value is not None else None
+
+    @field_validator("decision_reason")
+    @classmethod
+    def trim_decision_reason(cls, value):
+        return value.strip() or None if value is not None else None
+
+    @model_validator(mode="after")
+    def require_reason_for_exclusion(self):
+        if self.decision == "excluded" and not self.decision_reason:
+            raise ValueError("An excluded reference requires a reason")
+        return self
 
     @field_validator("tags")
     @classmethod
@@ -269,7 +282,12 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
         **data.model_dump(),
         items=[await snapshot(session, dataset) for dataset, _ in rows],
         item_annotations={
-            str(dataset.id): ItemAnnotation(note=item.note, tags=item.tags or [])
+            str(dataset.id): ItemAnnotation(
+                note=item.note,
+                tags=item.tags or [],
+                decision=item.decision,
+                decision_reason=item.decision_reason,
+            )
             for dataset, item in rows
         },
     )
@@ -312,9 +330,16 @@ async def annotate_item(
         raise HTTPException(404, "Referência não encontrada na coleção.")
     item.note = payload.note
     item.tags = payload.tags
+    item.decision = payload.decision
+    item.decision_reason = payload.decision_reason
     collection.updated_at = datetime.now(UTC)
     await session.commit()
-    return ItemAnnotation(note=item.note, tags=item.tags)
+    return ItemAnnotation(
+        note=item.note,
+        tags=item.tags,
+        decision=item.decision,
+        decision_reason=item.decision_reason,
+    )
 
 
 @router.post("/{identifier}/items", response_model=CollectionDetail)

@@ -27,6 +27,8 @@ export interface Collection {
 export interface ItemAnnotation {
   note: string | null;
   tags: string[];
+  decision: "review" | "candidate" | "excluded";
+  decision_reason: string | null;
 }
 export interface CollectionDetail extends Collection {
   items: Dataset[];
@@ -591,6 +593,7 @@ export default function Collections() {
                 key={state.activeId}
                 collectionId={state.activeId}
                 items={state.detail.items}
+                annotations={state.detail.item_annotations}
               />
             )}
             {view === "library" && !state.detail.items.length && (

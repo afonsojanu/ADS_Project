@@ -5,6 +5,7 @@ import { valuesDiffer } from "./comparisonValues";
 import DatasetDetail from "./DatasetDetail";
 import LocalAnalysis from "./LocalAnalysis";
 import { ArrowRight } from "lucide-react";
+import type { ItemAnnotation } from "./Collections";
 
 const missing = "Não disponibilizado";
 const fields: { label: string; value: (source: Source) => string }[] = [
@@ -48,18 +49,24 @@ const fields: { label: string; value: (source: Source) => string }[] = [
 export default function Comparison({
   items,
   collectionId,
+  annotations,
 }: {
   items: Dataset[];
   collectionId: string;
+  annotations?: Record<string, ItemAnnotation>;
 }) {
   useLanguage();
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [opened, setOpened] = useState(false);
   const [onlyDifferences, setOnlyDifferences] = useState(false);
+  const [candidatesOnly, setCandidatesOnly] = useState(false);
   const [detail, setDetail] = useState<Dataset | null>(null);
   const current = selected.filter((id) => items.some((item) => item.id === id));
   const datasets = items.filter((item) => current.includes(item.id));
+  const eligible = candidatesOnly
+    ? items.filter((item) => annotations?.[item.id]?.decision === "candidate")
+    : items;
   const priority = [
     "Licença",
     "Acesso declarado",
@@ -110,7 +117,10 @@ export default function Comparison({
       </div>
       <fieldset className="comparison-choices">
         <legend>{t("Datasets para comparar")}</legend>
-        {items.map((item) => (
+        {!!items.some((item) => annotations?.[item.id]?.decision === "candidate") && (
+          <label><input type="checkbox" checked={candidatesOnly} onChange={(event) => setCandidatesOnly(event.target.checked)} />{t("Mostrar apenas candidatos")}</label>
+        )}
+        {eligible.map((item) => (
           <label key={item.id}>
             <input
               type="checkbox"

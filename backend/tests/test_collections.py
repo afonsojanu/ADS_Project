@@ -2,10 +2,22 @@ import hashlib
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
+from ads.collections import ItemAnnotation
 from ads.main import create_app
 from ads.models import AnonymousSession
+
+
+def test_exclusion_requires_a_documented_reason():
+    assert ItemAnnotation(note=None, tags=[], decision="candidate").decision_reason is None
+    with pytest.raises(ValueError):
+        ItemAnnotation(note=None, tags=[], decision="excluded")
+    saved = ItemAnnotation(
+        note=None, tags=[], decision="excluded", decision_reason="  Sem licença. "
+    )
+    assert saved.decision_reason == "Sem licença."
 
 
 def test_collection_mutations_require_application_header():
@@ -109,15 +121,29 @@ async def test_collection_dossier_notes_tags_and_description_are_private(collect
         saved = await owner.patch(
             annotation_path,
             headers=headers,
-            json={"note": "  Confirmar a licença com o grupo.  ", "tags": ["Clima", "Por rever"]},
+            json={
+                "note": "  Confirmar a licença com o grupo.  ",
+                "tags": ["Clima", "Por rever"],
+                "decision": "candidate",
+                "decision_reason": "  Tem dados de clima.  ",
+            },
         )
         assert saved.status_code == 200
         assert saved.json() == {
             "note": "Confirmar a licença com o grupo.",
             "tags": ["Clima", "Por rever"],
+            "decision": "candidate",
+            "decision_reason": "Tem dados de clima.",
         }
         reopened = await owner.get(base)
         assert reopened.json()["item_annotations"][dataset_id] == saved.json()
+        assert (
+            await owner.patch(
+                annotation_path,
+                headers=headers,
+                json={"note": None, "tags": [], "decision": "excluded"},
+            )
+        ).status_code == 422
         assert (
             await owner.patch(
                 annotation_path,
