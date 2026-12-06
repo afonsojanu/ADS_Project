@@ -319,4 +319,8 @@
 .research-shortlist-list button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #799d98; border-radius: 7px; background: transparent; color: inherit; }
 .research-shortlist-list button:hover { background: #d7e6e3; }
 .research-shortlist-note { margin-top: 15px !important; color: #4a6467; font-size: 13px; }
+.preparation-readiness { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.preparation-readiness p { margin: 0; max-width: 56ch; color: #536572; font-size: 12px; line-height: 1.5; }
+.preparation-readiness.is-ready p { color: #276047; }
+.preparation-readiness.is-blocked p { color: #7a5a58; }
 @media (max-width: 700px) { .research-shortlist-list li { grid-template-columns: 28px minmax(0, 1fr); } .research-shortlist-list button { grid-column: 2; justify-self: start; } }
