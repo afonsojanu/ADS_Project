@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { t, useLanguage } from "./i18n";
 import { type Source, doiLink, safeLink, sourceName } from "./metadata";
+import RelationMap from "./RelationMap";
 function relationPresentation(
   relation: NonNullable<Source["relations"]>[number],
 ) {
@@ -247,6 +248,13 @@ export default function Relations({ source }: { source: Source }) {
         </p>
       ) : (
         <>
+          <RelationMap
+            source={source}
+            relations={relations}
+            attribution={
+              remote ? "OpenAIRE ScholeXplorer" : sourceName(source.source)
+            }
+          />
           <p className="filter-note">
             {t(
               "As ligações abrem referências externas; a existência e disponibilidade do destino não foram verificadas pela aplicação.",

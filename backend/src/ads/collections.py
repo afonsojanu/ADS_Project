@@ -328,10 +328,17 @@ async def annotate_item(
     item = await session.get(CollectionItem, (identifier, dataset_id))
     if item is None:
         raise HTTPException(404, "Referência não encontrada na coleção.")
-    item.note = payload.note
-    item.tags = payload.tags
-    item.decision = payload.decision
-    item.decision_reason = payload.decision_reason
+    changed = payload.model_fields_set
+    if "note" in changed:
+        item.note = payload.note
+    if "tags" in changed:
+        item.tags = payload.tags
+    if "decision" in changed:
+        item.decision = payload.decision
+    if "decision_reason" in changed:
+        item.decision_reason = payload.decision_reason
+    elif "decision" in changed:
+        item.decision_reason = None
     collection.updated_at = datetime.now(UTC)
     await session.commit()
     return ItemAnnotation(

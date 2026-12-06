@@ -612,6 +612,8 @@ export default function Collections() {
             )}
             {view === "library" && !!state.detail.items.length && (
               <ReferenceLibrary
+                collectionName={state.detail.name}
+                studyObjective={state.detail.description}
                 items={state.detail.items}
                 annotations={state.detail.item_annotations ?? {}}
                 onOpen={setSelected}

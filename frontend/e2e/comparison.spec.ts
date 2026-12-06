@@ -139,3 +139,52 @@ test("compares distinct sources, preserves missing values and opens the same sav
     ),
   ).toBe(true);
 });
+
+test("o filtro de candidatos retira referências excluídas da comparação", async ({
+  page,
+}) => {
+  await page.route("**/api/collections", (route) =>
+    route.fulfill({ json: [{ id: "study", name: "Study", item_count: 2 }] }),
+  );
+  await page.route("**/api/collections/study", (route) =>
+    route.fulfill({
+      json: {
+        id: "study",
+        name: "Study",
+        item_count: 2,
+        metadata_scope: "Metadados guardados",
+        items,
+        item_annotations: {
+          one: {
+            note: null,
+            tags: [],
+            decision: "candidate",
+            decision_reason: "Relevante",
+          },
+          two: {
+            note: null,
+            tags: [],
+            decision: "excluded",
+            decision_reason: "Sem acesso",
+          },
+        },
+      },
+    }),
+  );
+  await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  const comparison = page.locator(".comparison");
+  await comparison
+    .getByRole("checkbox", { name: "Reservoir observations" })
+    .check();
+  await comparison.getByRole("checkbox", { name: "Model estimates" }).check();
+  await comparison
+    .getByRole("checkbox", { name: "Mostrar apenas candidatos" })
+    .check();
+  await expect(
+    comparison.getByRole("checkbox", { name: "Model estimates" }),
+  ).toHaveCount(0);
+  await expect(
+    comparison.getByRole("button", { name: "Comparar datasets (1)" }),
+  ).toBeDisabled();
+});

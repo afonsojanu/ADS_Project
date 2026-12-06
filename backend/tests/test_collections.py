@@ -137,6 +137,14 @@ async def test_collection_dossier_notes_tags_and_description_are_private(collect
         }
         reopened = await owner.get(base)
         assert reopened.json()["item_annotations"][dataset_id] == saved.json()
+        older_client = await owner.patch(
+            annotation_path,
+            headers=headers,
+            json={"note": "Revisão posterior", "tags": ["Clima"]},
+        )
+        assert older_client.status_code == 200
+        assert older_client.json()["decision"] == "candidate"
+        assert older_client.json()["decision_reason"] == "Tem dados de clima."
         assert (
             await owner.patch(
                 annotation_path,

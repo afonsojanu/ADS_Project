@@ -12,13 +12,19 @@ O globo do início é uma ilustração, não representa tráfego ou métricas do
 
 Pesquisar um tema, escolher a fonte e combinar os filtros disponíveis. Licença específica e formato só são suportados pelo Zenodo nesta integração; a aplicação indica essa condição. Os totais pertencem a cada fonte, não representam um total global sem duplicados. Quando uma fonte falha, os resultados da outra continuam visíveis.
 
+A triagem acima do índice organiza até três referências da página atual pelos critérios escolhidos de acesso, licença e formato. Mostra a evidência declarada, os dados por confirmar e as incompatibilidades explícitas. O objetivo do estudo é apresentado como contexto; a aplicação não infere a pertinência científica nem escolhe automaticamente um dataset para treino.
+
 Abrir Ver ficha para consultar descrição, autores, DOI/versão, licença, distribuições e origem. Metadados públicos não implicam autorização para descarregar ou reutilizar os dados. Relações mostram o tipo, direção e fonte declarados; não são deduzidas da semelhança entre títulos. Nas fichas OpenAIRE, Consultar relações no OpenAIRE pesquisa ligações científicas no ScholeXplorer nas duas direções. O resultado é consultado em separado e não altera o snapshot guardado; totais, falhas e resultados parciais ficam explícitos.
 
-Criar uma coleção, guardar opções e selecionar entre dois e quatro datasets para comparar. A ficha guardada é um snapshot identificado como tal. A coleção pertence à sessão do navegador; a aplicação não tem contas de utilizador ou partilha de coleções.
+O mapa das relações mostra apenas ligações recebidas da fonte e permite selecionar um ponto para ler o identificador, a direção e a proveniência. A lista detalhada continua abaixo. No telemóvel, os pontos são apresentados numa sequência vertical.
+
+Criar uma coleção, guardar referências e selecionar entre dois e quatro datasets para comparar. A ficha guardada é um snapshot identificado como tal. Na biblioteca, marque cada referência como candidata, por avaliar ou excluída; a exclusão exige um motivo. É possível filtrar candidatos na comparação e exportar o registo das decisões em texto, sem incluir ficheiros. As coleções pertencem à sessão do navegador ou à conta autenticada. Não existe partilha direta de coleções entre contas.
 
 ## Preparar CSV
 
 Escolher um CSV local UTF-8 ou uma distribuição CSV pública do Zenodo. Indicar a licença local quando conhecida e confirmar as condições de reutilização. O perfil apresenta amostra, dimensões, duplicados, vazios e tipos inferidos. Apenas o campo vazio é ausência; textos como NA e espaços conservam-se.
+
+Na ficha de cada dataset, a secção Ficheiros e preparação indica se a importação direta é possível com os metadados disponíveis, se o tamanho ainda será verificado ou porque o ficheiro não entra neste fluxo. O servidor volta a confirmar o acesso, a ligação e o tamanho antes de processar o CSV; o utilizador tem de confirmar que pode tratar o ficheiro.
 
 Na limpeza, escolher colunas, deduplicação e tratamento dos vazios. Pré-visualizar e confirmar. A ordem é seleção de colunas, deduplicação e tratamento dos vazios. O original fica intacto. Alterar a limpeza invalida partições e exige rever as anotações.
 

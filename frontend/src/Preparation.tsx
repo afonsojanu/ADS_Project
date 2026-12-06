@@ -509,14 +509,25 @@ export function PrepareDistribution({
 }) {
   useLanguage();
   const state = usePreparation();
-  const eligibility = preparationEligibility(source, file, state.limits.max_upload_bytes);
+  const eligibility = preparationEligibility(
+    source,
+    file,
+    state.limits.max_upload_bytes,
+  );
   return (
     <div className={`preparation-readiness is-${eligibility.status}`}>
       <p>{t(eligibility.reason)}</p>
       {eligibility.status !== "blocked" && file.name && (
         <button
           disabled={state.busy}
-          onClick={() => state.choose({ record_id: source.external_id, filename: file.name!, license: source.license ?? null, title: source.title })}
+          onClick={() =>
+            state.choose({
+              record_id: source.external_id,
+              filename: file.name!,
+              license: source.license ?? null,
+              title: source.title,
+            })
+          }
         >
           {t("Continuar para preparação")}
           <span className="sr-only">: {file.name}</span>

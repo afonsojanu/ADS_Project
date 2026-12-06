@@ -15,7 +15,8 @@ def upgrade():
         sa.Column("decision", sa.String(16), nullable=False, server_default="review"),
     )
     op.add_column(
-        "collection_items", sa.Column("decision_reason", sa.String(2000), nullable=True),
+        "collection_items",
+        sa.Column("decision_reason", sa.String(2000), nullable=True),
     )
     op.create_check_constraint(
         "ck_collection_item_decision",

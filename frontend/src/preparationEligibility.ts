@@ -11,16 +11,45 @@ export function preparationEligibility(
   limit: number,
 ): PreparationEligibility {
   if (source.source !== "zenodo")
-    return { status: "blocked", reason: "Esta fonte não permite importação direta. Consulte a origem e, se autorizado, importe um CSV na Preparação." };
-  if (source.access !== "open" || file.access === "closed" || file.access === "restricted")
-    return { status: "blocked", reason: "O acesso público não está confirmado para este ficheiro." };
+    return {
+      status: "blocked",
+      reason:
+        "Esta fonte não permite importação direta. Consulte a origem e, se autorizado, importe um CSV na Preparação.",
+    };
+  if (
+    source.access !== "open" ||
+    file.access === "closed" ||
+    file.access === "restricted"
+  )
+    return {
+      status: "blocked",
+      reason: "O acesso público não está confirmado para este ficheiro.",
+    };
   if (!file.name?.toLowerCase().endsWith(".csv"))
-    return { status: "blocked", reason: "A preparação atual aceita apenas ficheiros CSV." };
+    return {
+      status: "blocked",
+      reason: "A preparação atual aceita apenas ficheiros CSV.",
+    };
   if (!file.download_url)
-    return { status: "blocked", reason: "A fonte não disponibilizou uma ligação pública de ficheiro para importação." };
+    return {
+      status: "blocked",
+      reason:
+        "A fonte não disponibilizou uma ligação pública de ficheiro para importação.",
+    };
   if (file.size_bytes != null && file.size_bytes > limit)
-    return { status: "blocked", reason: "Este ficheiro excede o limite de importação desta instalação." };
+    return {
+      status: "blocked",
+      reason: "Este ficheiro excede o limite de importação desta instalação.",
+    };
   if (file.size_bytes == null)
-    return { status: "review", reason: "Tamanho não declarado. O limite será confirmado durante a importação." };
-  return { status: "ready", reason: "CSV publicamente acessível dentro do limite declarado. Confirme os direitos de reutilização antes de importar." };
+    return {
+      status: "review",
+      reason:
+        "Tamanho não declarado. O limite será confirmado durante a importação.",
+    };
+  return {
+    status: "ready",
+    reason:
+      "CSV publicamente acessível dentro do limite declarado. Confirme os direitos de reutilização antes de importar.",
+  };
 }
