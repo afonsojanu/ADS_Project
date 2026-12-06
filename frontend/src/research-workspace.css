@@ -293,3 +293,30 @@
     padding: 14px;
   }
 }
+.research-shortlist {
+  margin: 28px 0;
+  padding: clamp(20px, 3vw, 36px);
+  background: #eaf0ef;
+  border: 1px solid #b8cdca;
+  border-radius: 16px;
+  color: #173c40;
+}
+.research-shortlist-intro { display: flex; gap: 20px; align-items: flex-start; }
+.research-shortlist-intro > svg { flex: none; margin-top: 5px; }
+.research-shortlist h3 { margin: 4px 0 8px; font-size: clamp(23px, 2.4vw, 32px); }
+.research-shortlist p { margin: 0; line-height: 1.5; }
+.research-shortlist-goal { margin-top: 12px !important; }
+.research-shortlist-criteria { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 23px 0; padding: 14px 0; border: 0; border-top: 1px solid #bfd0cd; border-bottom: 1px solid #bfd0cd; }
+.research-shortlist-criteria legend { font-weight: 700; padding-top: 12px; }
+.research-shortlist-criteria label { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
+.research-shortlist-criteria select { max-width: 130px; padding: 7px; }
+.research-shortlist-list { margin: 0; padding: 0; list-style: none; counter-reset: candidate; }
+.research-shortlist-list li { counter-increment: candidate; display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 17px 0; border-bottom: 1px solid #bfd0cd; }
+.research-shortlist-list li::before { content: counter(candidate, decimal-leading-zero); font-size: 13px; font-weight: 700; color: #527b79; }
+.research-shortlist-list li strong { display: block; line-height: 1.35; }
+.research-shortlist-list li p { margin: 5px 0; font-size: 13px; }
+.research-shortlist-list li small { display: block; max-width: 68ch; color: #4a6467; overflow-wrap: anywhere; }
+.research-shortlist-list button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #799d98; border-radius: 7px; background: transparent; color: inherit; }
+.research-shortlist-list button:hover { background: #d7e6e3; }
+.research-shortlist-note { margin-top: 15px !important; color: #4a6467; font-size: 13px; }
+@media (max-width: 700px) { .research-shortlist-list li { grid-template-columns: 28px minmax(0, 1fr); } .research-shortlist-list button { grid-column: 2; justify-self: start; } }
