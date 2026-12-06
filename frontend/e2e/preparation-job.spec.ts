@@ -7,7 +7,15 @@ const source = {
   access: "open",
   license: "cc-by-4.0",
   landing_urls: ["https://zenodo.org/records/123"],
-  distributions: [{ name: "medicoes.csv", access: "open", size_bytes: 100 }],
+  distributions: [
+    {
+      name: "medicoes.csv",
+      access: "open",
+      size_bytes: 100,
+      download_url:
+        "https://zenodo.org/api/records/123/files/medicoes.csv/content",
+    },
+  ],
 };
 const queued = {
   id: "job-1",
@@ -96,7 +104,7 @@ test("importação Zenodo mostra a fila e atualiza o perfil sem bloquear a pági
     .getByRole("button", { name: "Pesquisar datasets", exact: true })
     .click();
   await page.getByRole("button", { name: /Ver ficha/ }).click();
-  await page.getByRole("button", { name: /Inspecionar este CSV/ }).click();
+  await page.getByRole("button", { name: /Continuar para preparação/ }).click();
   await page.getByRole("checkbox", { name: /Li as condições/ }).check();
   await page
     .getByRole("button", { name: "Iniciar importação do Zenodo" })

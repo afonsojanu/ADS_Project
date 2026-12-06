@@ -2,10 +2,15 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 
-test("o dossiê guarda notas e etiquetas e exporta apenas citações", async ({
+test("o dossiê guarda decisões e notas e exporta o índice sem ficheiros", async ({
   page,
 }) => {
-  let annotation = { note: null as string | null, tags: [] as string[] };
+  let annotation = {
+    note: null as string | null,
+    tags: [] as string[],
+    decision: "review",
+    decision_reason: null as string | null,
+  };
   const collection = {
     id: "study-one",
     name: "Estudo costeiro",
@@ -64,6 +69,10 @@ test("o dossiê guarda notas e etiquetas e exporta apenas citações", async ({
     .getByLabel("Decisão e contexto")
     .fill("Confirmar licença com a equipa.");
   await page.getByLabel("Etiquetas").fill("Costa, Por rever");
+  await page.getByLabel("Decisão de seleção").selectOption("candidate");
+  await page
+    .getByLabel("Fundamento da decisão")
+    .fill("Série temporal relevante.");
   await page.getByRole("button", { name: "Guardar notas" }).click();
   await expect(page.locator(".action-feedback")).toContainText(
     "Notas da referência guardadas.",
@@ -71,11 +80,23 @@ test("o dossiê guarda notas e etiquetas e exporta apenas citações", async ({
   expect(annotation).toEqual({
     note: "Confirmar licença com a equipa.",
     tags: ["Costa", "Por rever"],
+    decision: "candidate",
+    decision_reason: "Série temporal relevante.",
   });
   await page.reload();
   await expect(page.getByLabel("Decisão e contexto")).toHaveValue(
     annotation.note ?? "",
   );
+  await expect(page.getByLabel("Decisão de seleção")).toHaveValue("candidate");
+  const reportPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar decisões" }).click();
+  const report = await reportPromise;
+  expect(report.suggestedFilename()).toBe("ads-decisoes.txt");
+  const decisionText = await readFile(await report.path(), "utf8");
+  expect(decisionText).toContain("Estudo costeiro");
+  expect(decisionText).toContain("Dados para comparar erosão.");
+  expect(decisionText).toContain("Série temporal relevante.");
+  expect(decisionText).toContain("Observações costeiras");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar citações BibTeX" }).click();
   const download = await downloadPromise;

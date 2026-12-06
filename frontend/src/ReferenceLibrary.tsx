@@ -9,10 +9,23 @@ import {
   sourceName,
 } from "./metadata";
 import { collectionBibtex } from "./citations";
+import type { ItemAnnotation } from "./Collections";
 
-type ItemAnnotation = { note: string | null; tags: string[] };
+const emptyAnnotation: ItemAnnotation = {
+  note: null,
+  tags: [],
+  decision: "review",
+  decision_reason: null,
+};
+const decisionLabels = {
+  review: "Por avaliar",
+  candidate: "Candidato",
+  excluded: "Excluído",
+} as const;
 
 interface Props {
+  collectionName: string;
+  studyObjective?: string;
   items: Dataset[];
   annotations: Record<string, ItemAnnotation>;
   onOpen: (item: Dataset) => void;
@@ -32,6 +45,10 @@ function DossierNote({
 }) {
   const [note, setNote] = useState(annotation.note ?? "");
   const [tagsText, setTagsText] = useState(annotation.tags.join(", "));
+  const [decision, setDecision] = useState(annotation.decision ?? "review");
+  const [decisionReason, setDecisionReason] = useState(
+    annotation.decision_reason ?? "",
+  );
   const [error, setError] = useState("");
   return (
     <form
@@ -53,11 +70,44 @@ function DossierNote({
           );
           return;
         }
+        if (decision === "excluded" && !decisionReason.trim()) {
+          setError(t("Indique porque excluiu esta referência."));
+          return;
+        }
         setError("");
-        await onSave({ note: note.trim() || null, tags });
+        await onSave({
+          note: note.trim() || null,
+          tags,
+          decision,
+          decision_reason: decisionReason.trim() || null,
+        });
       }}
     >
       <h5>{t("Notas do dossiê")}</h5>
+      <label>
+        {t("Decisão de seleção")}
+        <select
+          value={decision}
+          onChange={(event) =>
+            setDecision(event.target.value as ItemAnnotation["decision"])
+          }
+        >
+          {Object.entries(decisionLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {t(label)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("Fundamento da decisão")}
+        <textarea
+          value={decisionReason}
+          maxLength={2000}
+          onChange={(event) => setDecisionReason(event.target.value)}
+          placeholder={t("Evidência a favor, dúvidas ou motivo de exclusão")}
+        />
+      </label>
       <label>
         {t("Decisão e contexto")}
         <textarea
@@ -103,6 +153,38 @@ function exportBibliography(items: Dataset[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function exportDecisionReport(
+  collectionName: string,
+  studyObjective: string | undefined,
+  items: Dataset[],
+  annotations: Record<string, ItemAnnotation>,
+) {
+  const sections = (["candidate", "review", "excluded"] as const).map(
+    (decision) => {
+      const records = items.filter(
+        (item) => (annotations[item.id]?.decision ?? "review") === decision,
+      );
+      return `${t(decisionLabels[decision]).toUpperCase()} (${records.length})\n\n${
+        records
+          .map((item) => {
+            const annotation = annotations[item.id] ?? emptyAnnotation;
+            return `${titleOf(item)}\nDOI: ${item.doi ?? t("Não indicado")}\n${t("Fonte")}: ${item.sources.map((source) => sourceName(source.source)).join(", ")}\n${t("Fundamento")}: ${annotation.decision_reason ?? t("Por documentar")}\n${t("Notas")}: ${annotation.note ?? t("Sem notas")}`;
+          })
+          .join("\n") || t("Sem referências.")
+      }`;
+    },
+  );
+  const text = `${t("Registo de decisões da coleção")}\n${collectionName}\n\n${t("Objetivo do estudo")}: ${studyObjective || t("Por documentar")}\n\n${t("Índice de metadados. As decisões são do investigador; os ficheiros permanecem nas fontes originais.")}\n\n${sections.join("\n\n")}\n`;
+  const url = URL.createObjectURL(
+    new Blob([text], { type: "text/plain;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "ads-decisoes.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function titleOf(item: Dataset) {
   return (
     item.title ??
@@ -123,6 +205,8 @@ function fileSize(bytes: number | null | undefined) {
 }
 
 export default function ReferenceLibrary({
+  collectionName,
+  studyObjective,
   items,
   annotations,
   onOpen,
@@ -174,9 +258,24 @@ export default function ReferenceLibrary({
             {t(items.length === 1 ? "referência" : "referências")}
           </span>
           {!!items.length && (
-            <button type="button" onClick={() => exportBibliography(items)}>
-              {t("Exportar citações BibTeX")}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  exportDecisionReport(
+                    collectionName,
+                    studyObjective,
+                    items,
+                    annotations,
+                  )
+                }
+              >
+                {t("Exportar decisões")}
+              </button>
+              <button type="button" onClick={() => exportBibliography(items)}>
+                {t("Exportar citações BibTeX")}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -233,6 +332,15 @@ export default function ReferenceLibrary({
                     </span>
                     <span className="library-record-main">
                       <strong>{titleOf(item)}</strong>
+                      <em
+                        className={`library-decision is-${annotations[item.id]?.decision ?? "review"}`}
+                      >
+                        {t(
+                          decisionLabels[
+                            annotations[item.id]?.decision ?? "review"
+                          ],
+                        )}
+                      </em>
                       <small>
                         {authorsOf(item).slice(0, 2).join(" · ") ||
                           item.doi ||
@@ -329,9 +437,7 @@ export default function ReferenceLibrary({
                 )}
                 <DossierNote
                   key={selected.id}
-                  annotation={
-                    annotations[selected.id] ?? { note: null, tags: [] }
-                  }
+                  annotation={annotations[selected.id] ?? emptyAnnotation}
                   busy={busy}
                   onSave={(value) => onSaveAnnotation(selected.id, value)}
                 />

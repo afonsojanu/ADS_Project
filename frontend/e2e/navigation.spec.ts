@@ -23,7 +23,15 @@ const source = {
   access: "open",
   license: "cc-by-4.0",
   landing_urls: [],
-  distributions: [{ name: "observacoes.csv", access: "open", size_bytes: 100 }],
+  distributions: [
+    {
+      name: "observacoes.csv",
+      access: "open",
+      size_bytes: 100,
+      download_url:
+        "https://zenodo.org/api/records/123/files/observacoes.csv/content",
+    },
+  ],
 };
 test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre preparação", async ({
   page,
@@ -81,7 +89,7 @@ test("preserva pesquisa e rascunhos entre páginas e no histórico; CSV abre pre
   ).toHaveValue("Rascunho preservado");
   await page.getByRole("link", { name: "Continuar a pesquisa" }).click();
   await page.getByRole("button", { name: /Ver ficha/ }).click();
-  await page.getByRole("button", { name: /Inspecionar este CSV/ }).click();
+  await page.getByRole("button", { name: /Continuar para preparação/ }).click();
   await expect(page).toHaveURL(/\/preparacao$/);
   await expect(
     page.getByRole("heading", { name: "Ficheiro escolhido no Zenodo" }),

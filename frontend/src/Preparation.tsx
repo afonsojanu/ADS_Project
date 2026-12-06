@@ -16,6 +16,7 @@ import Split from "./Split";
 import Annotation from "./Annotation";
 import Export from "./Export";
 import { type Source } from "./metadata";
+import { preparationEligibility } from "./preparationEligibility";
 
 export interface Profile {
   row_count: number;
@@ -501,35 +502,38 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
 
 export function PrepareDistribution({
   source,
-  name,
+  file,
 }: {
   source: Source;
-  name: string | null | undefined;
+  file: NonNullable<Source["distributions"]>[number];
 }) {
   useLanguage();
   const state = usePreparation();
-  if (
-    source.source !== "zenodo" ||
-    source.access !== "open" ||
-    typeof name !== "string" ||
-    !name.toLowerCase().endsWith(".csv")
-  )
-    return null;
+  const eligibility = preparationEligibility(
+    source,
+    file,
+    state.limits.max_upload_bytes,
+  );
   return (
-    <button
-      disabled={state.busy}
-      onClick={() =>
-        state.choose({
-          record_id: source.external_id,
-          filename: name,
-          license: source.license ?? null,
-          title: source.title,
-        })
-      }
-    >
-      {t("Inspecionar este CSV")}
-      <span className="sr-only">: {name}</span>
-    </button>
+    <div className={`preparation-readiness is-${eligibility.status}`}>
+      <p>{t(eligibility.reason)}</p>
+      {eligibility.status !== "blocked" && file.name && (
+        <button
+          disabled={state.busy}
+          onClick={() =>
+            state.choose({
+              record_id: source.external_id,
+              filename: file.name!,
+              license: source.license ?? null,
+              title: source.title,
+            })
+          }
+        >
+          {t("Continuar para preparação")}
+          <span className="sr-only">: {file.name}</span>
+        </button>
+      )}
+    </div>
   );
 }
 const kinds: Record<string, string> = {

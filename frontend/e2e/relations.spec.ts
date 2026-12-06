@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 const source = {
   source: "zenodo",
   external_id: "123",
@@ -56,6 +57,17 @@ test("relations preserve direction and provenance while unsafe or unresolved tar
   const relations = page.getByRole("region", {
     name: "Relações científicas · Zenodo",
   });
+  const map = relations.locator(".relation-map");
+  await expect(map.locator(".relation-map-node")).toHaveCount(3);
+  await map.locator(".relation-map-node").nth(1).click();
+  await expect(map.locator(".relation-map-inspector")).toContainText(
+    "urn:unresolved:123",
+  );
+  const accessibility = await new AxeBuilder({ page })
+    .include(".relation-map")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
   await expect(relations).toContainText(
     "Este dataset deriva do recurso apresentado.",
   );
@@ -69,15 +81,15 @@ test("relations preserve direction and provenance while unsafe or unresolved tar
     .click();
   await expect(relations).toContainText("Tipo declarado: isDerivedFrom");
   await expect(relations).toContainText("Fonte: Zenodo · 123");
-  await expect(relations.getByRole("link")).toHaveAttribute(
-    "href",
-    "https://doi.org/10.1234/original",
-  );
-  await expect(relations.getByRole("link")).toHaveAttribute(
-    "rel",
-    "noreferrer",
-  );
-  await expect(relations.getByRole("link")).toHaveCount(1);
+  await expect(
+    relations.locator(".relation-cards").getByRole("link"),
+  ).toHaveAttribute("href", "https://doi.org/10.1234/original");
+  await expect(
+    relations.locator(".relation-cards").getByRole("link"),
+  ).toHaveAttribute("rel", "noreferrer");
+  await expect(
+    relations.locator(".relation-cards").getByRole("link"),
+  ).toHaveCount(1);
   await expect(relations).toContainText("urn:unresolved:123");
   await expect(relations).toContainText("não foram verificadas");
 });

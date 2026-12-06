@@ -2,6 +2,7 @@ import { t, useLanguage, getLocale, languageName } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
 import ResultTable from "./ResultTable";
+import ResearchShortlist from "./ResearchShortlist";
 import DatasetDetail from "./DatasetDetail";
 import { SaveSearch } from "./SearchHistory";
 import { SaveDataset, useCollections } from "./Collections";
@@ -654,6 +655,13 @@ export default function Search() {
                 )}
               </p>
             </div>
+          )}
+          {!!result.items.length && (
+            <ResearchShortlist
+              items={result.items}
+              goal={researchGoal}
+              onOpen={setSelected}
+            />
           )}
           {!!result.items.length && (
             <div className="results-toolbar">
