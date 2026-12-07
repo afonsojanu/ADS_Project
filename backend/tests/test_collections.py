@@ -1,5 +1,6 @@
 import hashlib
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from ads.collections import ItemAnnotation
 from ads.main import create_app
 from ads.models import AnonymousSession
+from ads.search_receipts import issue_receipt
 
 
 def test_exclusion_requires_a_documented_reason():
@@ -110,6 +112,143 @@ async def test_research_dossier_is_private_and_contains_only_reference_metadata(
         assert "sample" not in response.text
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get(f"/api/collections/{identifier}/dossier")).status_code == 404
+
+
+async def test_global_library_searches_owned_collections_without_exposing_other_accounts(
+    collection_app,
+):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as first:
+        for name in ("Estudo A", "Estudo B"):
+            created = await first.post("/api/collections", headers=headers, json={"name": name})
+            identifier = created.json()["id"]
+            saved = await first.post(
+                f"/api/collections/{identifier}/items",
+                headers=headers,
+                json={"source": "zenodo", "external_id": "23077368"},
+            )
+            dataset_id = saved.json()["items"][0]["id"]
+            await first.patch(
+                f"/api/collections/{identifier}/items/{dataset_id}",
+                headers=headers,
+                json={"tags": ["hidrologia"], "note": "Série mensal"},
+            )
+        result = await first.get("/api/collections/library?q=hidrologia")
+        assert result.status_code == 200
+        assert {item["collection_name"] for item in result.json()["items"]} == {
+            "Estudo A",
+            "Estudo B",
+        }
+        assert (await first.get("/api/collections/library?q=ausente")).json()["items"] == []
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
+
+
+async def test_item_decisions_keep_private_history_without_duplicate_noop(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post("/api/collections", headers=headers, json={"name": "Estudo"})
+        identifier = created.json()["id"]
+        saved = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = saved.json()["items"][0]["id"]
+        base = f"/api/collections/{identifier}/items/{dataset_id}"
+        for _ in range(2):
+            assert (
+                await owner.patch(
+                    base,
+                    headers=headers,
+                    json={"decision": "candidate", "note": "Adequado"},
+                )
+            ).status_code == 200
+        history = (await owner.get(base + "/history")).json()
+        assert len(history) == 1
+        assert history[0]["before"]["decision"] == "review"
+        assert history[0]["after"]["note"] == "Adequado"
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(base + "/history")).status_code == 404
+
+
+async def test_collection_archive_round_trip_keeps_metadata_without_files(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post(
+            "/api/collections", headers=headers, json={"name": "Clima", "description": "Séries"}
+        )
+        identifier = created.json()["id"]
+        saved = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = saved.json()["items"][0]["id"]
+        await owner.patch(
+            f"/api/collections/{identifier}/items/{dataset_id}",
+            headers=headers,
+            json={"decision": "candidate", "note": "Série útil"},
+        )
+        receipt = issue_receipt(
+            SimpleNamespace(items=[], sources=[], complete=True, returned_count=0, scope="Página"),
+            {
+                "q": "climate",
+                "source": "all",
+                "page": 1,
+                "page_size": 12,
+                "subject": "",
+                "license": "",
+                "access": "",
+                "format": "",
+                "sort": "relevance",
+            },
+            collection_app.state.discovery.history_key,
+        )
+        assert (
+            await owner.post(
+                f"/api/collections/{identifier}/searches",
+                headers=headers,
+                json={"receipt": receipt},
+            )
+        ).status_code == 201
+        archive = await owner.get(f"/api/collections/{identifier}/archive")
+        assert archive.status_code == 200
+        assert archive.json()["format"] == "ads-collection-v1"
+        assert "original_path" not in archive.text
+        assert "output_path" not in archive.text
+        broken = archive.json()
+        broken["items"][0]["sources"][0]["external_id"] = "999"
+        assert (
+            await owner.post("/api/collections/import", headers=headers, json=broken)
+        ).status_code == 422
+        imported = await owner.post("/api/collections/import", headers=headers, json=archive.json())
+        assert imported.status_code == 201
+        detail = await owner.get(f"/api/collections/{imported.json()['id']}")
+        assert detail.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
+        imported_id = detail.json()["items"][0]["id"]
+        assert detail.json()["item_annotations"][imported_id]["note"] == "Série útil"
+        revisions = await owner.get(
+            f"/api/collections/{imported.json()['id']}/items/{imported_id}/history"
+        )
+        assert len(revisions.json()) == 1
+        history = await owner.get(f"/api/collections/{imported.json()['id']}/searches")
+        assert history.json()[0]["snapshot"]["criteria"]["q"] == "climate"
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(f"/api/collections/{identifier}/archive")).status_code == 404
+            altered = archive.json()
+            altered["items"][0]["sources"][0]["raw"]["metadata"]["title"] = "Título alterado"
+            other_import = await other.post(
+                "/api/collections/import", headers=headers, json=altered
+            )
+            assert other_import.status_code == 201
+            other_detail = await other.get(f"/api/collections/{other_import.json()['id']}")
+            assert other_detail.json()["items"][0]["title"] == "Título alterado"
+            original_detail = await owner.get(f"/api/collections/{identifier}")
+            assert original_detail.json()["items"][0]["title"] != "Título alterado"
 
 
 async def test_invalid_names_and_session_are_rejected(collection_app):

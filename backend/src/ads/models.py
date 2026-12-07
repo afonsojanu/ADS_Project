@@ -126,6 +126,32 @@ class CollectionItem(Base):
     tags: Mapped[list] = mapped_column(JSONB, default=list)
     decision: Mapped[str] = mapped_column(String(16), default="review")
     decision_reason: Mapped[str | None] = mapped_column(String(2000))
+    metadata_override: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CollectionItemRevision(Identity, Base):
+    __tablename__ = "collection_item_revisions"
+
+    collection_id: Mapped[UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    dataset_id: Mapped[UUID] = mapped_column(ForeignKey("datasets.id", ondelete="CASCADE"))
+    actor_owner_id: Mapped[str] = mapped_column(String(64))
+    before: Mapped[dict] = mapped_column(JSONB)
+    after: Mapped[dict] = mapped_column(JSONB)
+
+
+class CollectionMembership(Base):
+    __tablename__ = "collection_memberships"
+
+    collection_id: Mapped[UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[UUID] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(16), default="viewer")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

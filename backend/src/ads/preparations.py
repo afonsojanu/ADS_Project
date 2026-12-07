@@ -351,13 +351,16 @@ async def research_context(
         await session.execute(
             select(Collection, CollectionItem, SourceReference)
             .join(CollectionItem, CollectionItem.collection_id == Collection.id)
-            .join(SourceReference, SourceReference.dataset_id == CollectionItem.dataset_id)
+            .outerjoin(
+                SourceReference,
+                (SourceReference.dataset_id == CollectionItem.dataset_id)
+                & (SourceReference.source == "zenodo")
+                & (SourceReference.external_id == payload.record_id),
+            )
             .where(
                 Collection.id == payload.collection_id,
                 Collection.owner_id == owner_id,
                 CollectionItem.dataset_id == payload.dataset_id,
-                SourceReference.source == "zenodo",
-                SourceReference.external_id == payload.record_id,
             )
             .limit(1)
         )
@@ -365,7 +368,31 @@ async def research_context(
     if row is None:
         raise HTTPException(404, "A referência Zenodo não pertence a esta coleção.")
     collection, item, source = row
-    record = source.original_metadata
+    if item.metadata_override:
+        imported_sources = item.metadata_override.get("dataset", {}).get("sources", [])
+        imported = next(
+            (
+                value
+                for value in imported_sources
+                if value.get("source") == "zenodo" and value.get("external_id") == payload.record_id
+            ),
+            None,
+        )
+        if imported is None:
+            raise HTTPException(404, "A referência Zenodo não pertence a esta coleção.")
+        record = imported.get("raw") or {}
+        source_id = imported["external_id"]
+        saved_at = item.metadata_override.get("imported_at")
+        metadata_origin = "arquivo importado, por confirmar na origem"
+    elif (
+        source is not None and source.source == "zenodo" and source.external_id == payload.record_id
+    ):
+        record = source.original_metadata
+        source_id = source.external_id
+        saved_at = source.retrieved_at.isoformat()
+        metadata_origin = "fonte consultada"
+    else:
+        raise HTTPException(404, "A referência Zenodo não pertence a esta coleção.")
     metadata = record.get("metadata") or {}
     license_value = metadata.get("license")
     return {
@@ -376,14 +403,15 @@ async def research_context(
         "decision": item.decision,
         "decision_reason": item.decision_reason,
         "source": "zenodo",
-        "source_id": source.external_id,
+        "source_id": source_id,
+        "metadata_origin": metadata_origin,
         "saved_title": metadata.get("title"),
         "saved_version": metadata.get("version"),
         "saved_license": (
             license_value.get("id") if isinstance(license_value, dict) else license_value
         ),
         "saved_doi": record.get("doi") or metadata.get("doi"),
-        "saved_at": source.retrieved_at.isoformat(),
+        "saved_at": saved_at,
     }
 
 

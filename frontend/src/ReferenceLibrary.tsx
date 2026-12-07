@@ -11,6 +11,7 @@ import {
 import { collectionBibtex } from "./citations";
 import type { ItemAnnotation } from "./Collections";
 import ReferenceRefresh from "./ReferenceRefresh";
+import DecisionHistory from "./DecisionHistory";
 
 const emptyAnnotation: ItemAnnotation = {
   note: null,
@@ -25,6 +26,7 @@ const decisionLabels = {
 } as const;
 
 interface Props {
+  collectionId: string;
   collectionName: string;
   studyObjective?: string;
   items: Dataset[];
@@ -206,6 +208,7 @@ function fileSize(bytes: number | null | undefined) {
 }
 
 export default function ReferenceLibrary({
+  collectionId,
   collectionName,
   studyObjective,
   items,
@@ -441,6 +444,11 @@ export default function ReferenceLibrary({
                   annotation={annotations[selected.id] ?? emptyAnnotation}
                   busy={busy}
                   onSave={(value) => onSaveAnnotation(selected.id, value)}
+                />
+                <DecisionHistory
+                  collectionId={collectionId}
+                  datasetId={selected.id}
+                  annotation={annotations[selected.id] ?? emptyAnnotation}
                 />
                 <div className="library-access">
                   <h5>{t("Aceder à fonte")}</h5>

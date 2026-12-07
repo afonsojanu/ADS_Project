@@ -3,6 +3,7 @@ import { t, useLanguage, getLocale } from "./i18n";
 import { collectionRequest, useCollections } from "./Collections";
 import { safeLink, sourceName } from "./metadata";
 import { useNavigation } from "./Navigation";
+import SavedSearchCheck from "./SavedSearchCheck";
 
 export interface SearchCriteria {
   q: string;
@@ -15,7 +16,7 @@ export interface SearchCriteria {
   format: string;
   sort: string;
 }
-interface SavedSearch {
+export interface SavedSearch {
   id: string;
   created_at: string;
   snapshot: {
@@ -370,6 +371,7 @@ export function SearchHistory() {
               </div>
             </details>
             <div className="history-actions">
+              <SavedSearchCheck item={item} />
               <button
                 onClick={() => {
                   state.setReplay(item.snapshot.criteria);

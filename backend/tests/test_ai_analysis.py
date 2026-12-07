@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 
-from ads.ai_analysis import SearchPlan, facts_for, usable_question
+from ads.ai_analysis import SearchPlan, facts_for, relevant_records, usable_question
 from ads.connectors.zenodo import map_dataset
 from ads.processing import AnalysisAdmission
 
@@ -52,6 +52,28 @@ def test_long_or_linked_model_question_uses_complete_fallback():
     assert usable_question("Check https://example.org/file?", "en") == (
         "What should be checked in the original file for this research goal?"
     )
+
+
+def test_collection_retrieval_considers_all_saved_records_before_selecting_evidence():
+    records = [
+        {
+            "dataset_id": str(i),
+            "facts": {
+                "title": f"Record {i}",
+                "description": "",
+                "license": "CC BY",
+                "subjects": "",
+            },
+            "note": "",
+            "tags": [],
+            "decision": "review",
+        }
+        for i in range(10)
+    ]
+    records[-1]["facts"]["title"] = "Clima em Portugal"
+    selected = relevant_records("Quais os dados de clima em Portugal?", records)
+    assert len(selected) == 8
+    assert selected[0]["dataset_id"] == "9"
 
 
 async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):
@@ -207,3 +229,49 @@ async def test_local_search_plan_only_suggests_and_validates_model_output(collec
         invalid = await client.post("/api/ai/search-plan", headers=headers, json=payload)
         assert invalid.status_code == 502
         app.state.discovery.search.assert_not_awaited()
+
+
+async def test_collection_question_cites_only_owned_saved_references(collection_app):
+    app = collection_app
+    app.state.settings.ollama_base_url = "http://localhost:11434"
+    headers = {"X-ADS-Request": "1"}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post("/api/collections", headers=headers, json={"name": "Clima"})
+        path = f"/api/collections/{created.json()['id']}"
+        selected = await owner.post(
+            path + "/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = selected.json()["items"][0]["id"]
+        model = {
+            "answer": "O registo declara uma licença; confirme-a na origem.",
+            "reference_ids": [dataset_id],
+        }
+        mocked = AsyncMock(
+            return_value=httpx.Response(
+                200,
+                json={"message": {"content": json.dumps(model)}},
+                request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+            )
+        )
+        app.state.ollama_client.post = mocked
+        payload = {"question": "Que licença é declarada nesta coleção?", "language": "pt"}
+        response = await owner.post(path + "/questions", headers=headers, json=payload)
+        assert response.status_code == 200
+        assert response.json()["evidence"][0]["dataset_id"] == dataset_id
+        assert "raw" not in mocked.await_args.kwargs["json"]["messages"][1]["content"]
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (
+                await other.post(path + "/questions", headers=headers, json=payload)
+            ).status_code == 404
+        model["reference_ids"] = ["00000000-0000-0000-0000-000000000001"]
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        assert (
+            await owner.post(path + "/questions", headers=headers, json=payload)
+        ).status_code == 502

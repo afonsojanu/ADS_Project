@@ -37,6 +37,68 @@ async def sign_in(client, email, password=PASSWORD):
     return response
 
 
+async def test_shared_collection_is_read_only_and_revocation_is_immediate(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    owner_email = f"{uuid4().hex}@example.test"
+    viewer_email = f"{uuid4().hex}@example.test"
+    async with (
+        httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner,
+        httpx.AsyncClient(transport=transport, base_url="http://localhost") as viewer,
+        httpx.AsyncClient(transport=transport, base_url="http://localhost") as third,
+    ):
+        await register_account(collection_app, owner, owner_email)
+        await register_account(collection_app, viewer, viewer_email)
+        await sign_in(owner, owner_email)
+        viewer_account = (await sign_in(viewer, viewer_email)).json()
+        created = await owner.post(
+            "/api/collections", headers=HEADERS, json={"name": "Estudo partilhado"}
+        )
+        identifier = created.json()["id"]
+        selected = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=HEADERS,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = selected.json()["items"][0]["id"]
+        path = f"/api/collections/{identifier}/members"
+        preview = await owner.get(path + "/lookup", params={"username": viewer_account["username"]})
+        assert preview.status_code == 200
+        assert preview.json()["account_id"] == viewer_account["id"]
+        assert (
+            await owner.post(
+                path,
+                headers=HEADERS,
+                json={"username": viewer_account["username"], "account_id": str(uuid4())},
+            )
+        ).status_code == 404
+        invited = await owner.post(
+            path,
+            headers=HEADERS,
+            json={
+                "username": viewer_account["username"],
+                "account_id": preview.json()["account_id"],
+            },
+        )
+        assert invited.status_code == 201
+        assert (await viewer.get("/api/shared-collections")).json()[0]["id"] == identifier
+        shared = await viewer.get(f"/api/shared-collections/{identifier}")
+        assert shared.status_code == 200
+        assert shared.json()["items"][0]["dataset"]["id"] == dataset_id
+        assert (
+            await viewer.patch(
+                f"/api/collections/{identifier}/items/{dataset_id}",
+                headers=HEADERS,
+                json={"note": "Alteração não autorizada"},
+            )
+        ).status_code == 404
+        assert (await viewer.get(f"/api/datasets/{dataset_id}")).status_code == 404
+        assert (await third.get(f"/api/shared-collections/{identifier}")).status_code == 401
+        assert (
+            await owner.delete(path + f"/{viewer_account['id']}", headers=HEADERS)
+        ).status_code == 204
+        assert (await viewer.get(f"/api/shared-collections/{identifier}")).status_code == 404
+
+
 async def test_accounts_share_work_across_browsers_but_isolate_other_users(collection_app):
     app = collection_app
     transport = httpx.ASGITransport(app=app)

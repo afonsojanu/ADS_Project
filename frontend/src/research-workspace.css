@@ -852,3 +852,220 @@
     grid-template-columns: 1fr;
   }
 }
+.global-library {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--line, #d8dedb);
+  border-radius: 1.4rem;
+  background: #fff;
+}
+
+.global-library-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.global-library-heading h3 {
+  margin: 0.25rem 0;
+}
+.global-library-heading form {
+  width: min(100%, 28rem);
+}
+.global-library-heading form > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.global-library-heading input {
+  min-width: 0;
+  flex: 1;
+}
+.global-library-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.global-library-results li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1.25rem 0;
+  border-top: 1px solid #e4e9e7;
+}
+.global-library-results li > div {
+  display: grid;
+  gap: 0.3rem;
+}
+.global-library-results li span {
+  color: #52716a;
+  font-size: 0.82rem;
+}
+.global-library-results li strong {
+  font-size: 1.12rem;
+}
+.global-library-results li p {
+  margin: 0.15rem 0;
+}
+@media (max-width: 700px) {
+  .global-library-heading,
+  .global-library-results li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+.decision-history {
+  margin: 1.5rem 0;
+  padding: 1rem 0;
+  border-top: 1px solid #dfe7e4;
+  border-bottom: 1px solid #dfe7e4;
+}
+.decision-history summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.decision-history summary span {
+  color: #647a74;
+  font-weight: 400;
+}
+.decision-history ol {
+  margin: 1rem 0 0;
+  padding-left: 1.5rem;
+}
+.decision-history li {
+  padding: 0.7rem 0;
+}
+.decision-history time {
+  color: #55736b;
+  font-size: 0.82rem;
+}
+.decision-history li p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+.collection-assistant {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.3rem, 3vw, 2.5rem);
+  border: 1px solid #d5e0dc;
+  border-radius: 1.4rem;
+  background: #f7faf8;
+}
+.collection-assistant h3 {
+  margin: 0.25rem 0;
+}
+.collection-assistant form {
+  display: grid;
+  gap: 0.75rem;
+}
+.collection-assistant textarea {
+  min-height: 7rem;
+}
+.collection-assistant form button {
+  justify-self: start;
+}
+.collection-assistant-answer {
+  padding: 1.5rem;
+  border-left: 3px solid #168276;
+  background: #fff;
+}
+.collection-assistant-answer > p:first-child {
+  font-size: 1.13rem;
+  line-height: 1.6;
+}
+.collection-assistant-answer ul {
+  list-style: none;
+  padding: 0;
+}
+.collection-assistant-answer li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.collection-assistant-answer li button {
+  justify-self: start;
+  text-align: left;
+}
+.collection-archive {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border: 1px solid #d5e0dc;
+  border-radius: 1rem;
+  background: #f7faf8;
+}
+.collection-archive h3 {
+  margin-top: 0;
+}
+.collection-archive > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+.collection-archive label {
+  display: grid;
+  gap: 0.4rem;
+}
+.saved-search-check {
+  width: 100%;
+}
+.saved-search-check > div {
+  margin: 0.8rem 0;
+  padding: 1.1rem;
+  border-left: 3px solid #168276;
+  background: #f5faf7;
+}
+.saved-search-check p {
+  margin: 0.45rem 0;
+}
+.collection-sharing,
+.shared-collections {
+  margin: 2rem 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #d5e0dc;
+  border-radius: 1rem;
+  background: #fff;
+}
+.collection-sharing h3,
+.shared-collections h3 {
+  margin-top: 0;
+}
+.collection-sharing form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.collection-sharing ul,
+.shared-collection-detail ul {
+  list-style: none;
+  padding: 0;
+}
+.collection-sharing li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.shared-collection-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.shared-collection-detail {
+  margin-top: 1.5rem;
+  border-top: 1px solid #e3ebe7;
+  padding-top: 1rem;
+}
+.shared-collection-detail li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.shared-collection-detail li a {
+  justify-self: start;
+}

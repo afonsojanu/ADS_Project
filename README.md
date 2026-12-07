@@ -248,6 +248,10 @@ Nas coleções pode guardar a pesquisa executada, os filtros, a ordenação, a p
 
 Cada coleção pode descrever o objetivo do estudo. Em cada referência guardada pode registar uma nota de decisão e até 12 etiquetas, pesquisáveis na biblioteca; estes textos pertencem apenas à coleção do utilizador. A biblioteca exporta citações em `.bib` a partir dos metadados guardados. O ficheiro bibliográfico não contém datasets nem PDFs e deve ser revisto antes de uso formal quando a fonte omite autoria ou outros campos.
 
+A vista **Todas as coleções** reúne as referências da conta. Cada decisão e alteração de nota ou etiquetas tem um histórico consultável. **Perguntar à coleção** usa o Ollama local para responder sobre uma seleção de metadados guardados, com ligações aos registos considerados; a interpretação do modelo pode conter erros e deve ser confirmada. A verificação de novidades repete a consulta apenas quando pedida e compara a página atual com o índice guardado. Resultados parciais não permitem concluir que uma referência desapareceu.
+
+**Transportar coleções** exporta ou importa um JSON com as referências, decisões, histórico de alterações e pesquisas guardadas. Não inclui os ficheiros dos datasets nem as preparações. Os metadados importados ficam privados na nova coleção e são assinalados como não verificados na origem. Com uma conta, o proprietário pode procurar outro nome de utilizador, confirmar a identidade mostrada e conceder acesso só de leitura. Pode retirar esse acesso a qualquer momento; a pessoa convidada não pode editar a coleção nem consultar os ficheiros de preparação.
+
 Na preparação, escolha a tarefa e use Analisar e recomendar. As sugestões incluem evidência e riscos; aceitar uma sugestão não altera os dados. As decisões ficam versionadas e a limpeza continua a exigir pré-visualização e confirmação. O plano JSON não inclui ficheiros nem executa transformações. A preparação efetiva continua limitada aos CSV e tamanhos documentados acima.
 
 [Estratégia baseada no artigo](docs/estrategia-preparacao.md) · [Visita com capturas](docs/visita-investigacao.md).
