@@ -16,6 +16,7 @@ import ResearchDossier from "./ResearchDossier";
 import GlobalLibrary from "./GlobalLibrary";
 import CollectionAssistant from "./CollectionAssistant";
 import CollectionArchive from "./CollectionArchive";
+import { ShareCollection, SharedCollections } from "./CollectionSharing";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -395,6 +396,7 @@ export default function Collections() {
       <p className="eyebrow">{t("O SEU ESPAÇO DE INVESTIGAÇÃO")}</p>
       <h2 id="collections-title">{t("Biblioteca de investigação")}</h2>
       <AccountBanner />
+      {auth.user && <SharedCollections />}
       {!auth.user && (
         <p className="collection-session-note">
           {t(
@@ -759,6 +761,7 @@ export default function Collections() {
             collectionId={state.activeId}
             onImported={state.refresh}
           />
+          {auth.user && <ShareCollection collectionId={state.activeId} />}
           {!confirm ? (
             <button
               className="secondary-action"

@@ -1020,3 +1020,52 @@
 .saved-search-check p {
   margin: 0.45rem 0;
 }
+.collection-sharing,
+.shared-collections {
+  margin: 2rem 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #d5e0dc;
+  border-radius: 1rem;
+  background: #fff;
+}
+.collection-sharing h3,
+.shared-collections h3 {
+  margin-top: 0;
+}
+.collection-sharing form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.collection-sharing ul,
+.shared-collection-detail ul {
+  list-style: none;
+  padding: 0;
+}
+.collection-sharing li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.shared-collection-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.shared-collection-detail {
+  margin-top: 1.5rem;
+  border-top: 1px solid #e3ebe7;
+  padding-top: 1rem;
+}
+.shared-collection-detail li {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.shared-collection-detail li a {
+  justify-self: start;
+}

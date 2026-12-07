@@ -14,6 +14,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ads.ai_analysis import router as ai_router
 from ads.annotations import router as annotations_router
 from ads.auth import router as auth_router
+from ads.collection_sharing import router as sharing_router
 from ads.collections import dataset_router
 from ads.collections import router as collections_router
 from ads.config import Settings
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(repository_router)
     app.include_router(discovery_router)
     app.include_router(collections_router)
+    app.include_router(sharing_router)
     app.include_router(dataset_router)
     app.include_router(preparations_router)
     app.include_router(annotations_router)

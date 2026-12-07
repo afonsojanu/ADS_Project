@@ -141,6 +141,19 @@ class CollectionItemRevision(Identity, Base):
     after: Mapped[dict] = mapped_column(JSONB)
 
 
+class CollectionMembership(Base):
+    __tablename__ = "collection_memberships"
+
+    collection_id: Mapped[UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[UUID] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(16), default="viewer")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Relation(Identity, Base):
     __tablename__ = "relations"
     __table_args__ = (
