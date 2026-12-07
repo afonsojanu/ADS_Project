@@ -33,14 +33,27 @@ export default function ReferenceRefresh({ item }: { item: Dataset }) {
     for (const saved of item.sources) {
       try {
         const url = `/api/sources/${saved.source}/datasets/${encodeURIComponent(saved.external_id)}`;
-        const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-        if (!response.ok) throw new Error(t("A fonte não respondeu a esta consulta."));
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok)
+          throw new Error(t("A fonte não respondeu a esta consulta."));
         const current = (await response.json()) as Source;
-        if (current.source !== saved.source || current.external_id !== saved.external_id)
+        if (
+          current.source !== saved.source ||
+          current.external_id !== saved.external_id
+        )
           throw new Error(t("A fonte devolveu outra referência."));
-        next.push({ saved, current, changes: referenceChanges(saved, current) });
+        next.push({
+          saved,
+          current,
+          changes: referenceChanges(saved, current),
+        });
       } catch {
-        next.push({ saved, error: t("Não foi possível verificar esta fonte agora.") });
+        next.push({
+          saved,
+          error: t("Não foi possível verificar esta fonte agora."),
+        });
       }
     }
     setCheckedAt(new Date().toISOString());
@@ -49,11 +62,18 @@ export default function ReferenceRefresh({ item }: { item: Dataset }) {
   }
 
   return (
-    <section className="reference-refresh" aria-label={t("Alterações na origem")}>
+    <section
+      className="reference-refresh"
+      aria-label={t("Alterações na origem")}
+    >
       <div className="reference-refresh-heading">
         <div>
           <h5>{t("O que mudou na origem?")}</h5>
-          <p>{t("Compare o registo guardado com uma consulta atual. O histórico da coleção não é alterado.")}</p>
+          <p>
+            {t(
+              "Compare o registo guardado com uma consulta atual. O histórico da coleção não é alterado.",
+            )}
+          </p>
         </div>
         <button type="button" disabled={busy} onClick={check}>
           {t(busy ? "A verificar…" : "Verificar alterações")}
@@ -65,8 +85,13 @@ export default function ReferenceRefresh({ item }: { item: Dataset }) {
         </p>
       )}
       {results.map(({ saved, error, changes }) => (
-        <div className="reference-refresh-source" key={`${saved.source}:${saved.external_id}`}>
-          <strong>{sourceName(saved.source)} · {saved.external_id}</strong>
+        <div
+          className="reference-refresh-source"
+          key={`${saved.source}:${saved.external_id}`}
+        >
+          <strong>
+            {sourceName(saved.source)} · {saved.external_id}
+          </strong>
           {error ? (
             <p role="alert">{error}</p>
           ) : !changes?.length ? (
@@ -77,8 +102,12 @@ export default function ReferenceRefresh({ item }: { item: Dataset }) {
                 <div key={change.field}>
                   <dt>{t(labels[change.field])}</dt>
                   <dd>
-                    <span>{t("Guardado")}: {change.before || t("Não indicado")}</span>
-                    <span>{t("Atual")}: {change.after || t("Não indicado")}</span>
+                    <span>
+                      {t("Guardado")}: {change.before || t("Não indicado")}
+                    </span>
+                    <span>
+                      {t("Atual")}: {change.after || t("Não indicado")}
+                    </span>
                   </dd>
                 </div>
               ))}

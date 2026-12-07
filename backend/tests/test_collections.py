@@ -90,7 +90,9 @@ async def test_research_dossier_is_private_and_contains_only_reference_metadata(
     headers = {"X-ADS-Request": "1"}
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
         collection = await owner.post(
-            "/api/collections", headers=headers, json={"name": "Clima", "description": "Avaliar séries"}
+            "/api/collections",
+            headers=headers,
+            json={"name": "Clima", "description": "Avaliar séries"},
         )
         identifier = collection.json()["id"]
         saved = await owner.post(

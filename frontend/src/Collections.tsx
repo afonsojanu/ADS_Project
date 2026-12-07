@@ -354,9 +354,9 @@ export default function Collections() {
   const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
-  const [view, setView] = useState<"library" | "history" | "compare" | "shortlist" | "dossier">(
-    "library",
-  );
+  const [view, setView] = useState<
+    "library" | "history" | "compare" | "shortlist" | "dossier"
+  >("library");
   useEffect(() => {
     setRename(
       state.collections.find((c) => c.id === state.activeId)?.name ?? "",
@@ -551,7 +551,10 @@ export default function Collections() {
         <DatasetDetail
           dataset={selected}
           refresh={false}
-          researchContext={{ collectionId: state.activeId, datasetId: selected.id }}
+          researchContext={{
+            collectionId: state.activeId,
+            datasetId: selected.id,
+          }}
           onClose={() => setSelected(null)}
         />
       ) : (
@@ -605,7 +608,12 @@ export default function Collections() {
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
-            {view === "dossier" && <ResearchDossier key={state.activeId} collectionId={state.activeId} />}
+            {view === "dossier" && (
+              <ResearchDossier
+                key={state.activeId}
+                collectionId={state.activeId}
+              />
+            )}
             {view === "shortlist" && !!state.detail.items.length && (
               <ResearchShortlist
                 items={state.detail.items}
@@ -616,7 +624,9 @@ export default function Collections() {
             )}
             {view === "shortlist" && !state.detail.items.length && (
               <p className="metadata-note">
-                {t("Guarde referências de uma ou mais pesquisas para as avaliar em conjunto.")}
+                {t(
+                  "Guarde referências de uma ou mais pesquisas para as avaliar em conjunto.",
+                )}
               </p>
             )}
             {view === "compare" && (

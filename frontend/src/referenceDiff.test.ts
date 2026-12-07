@@ -12,7 +12,9 @@ const source: Source = {
   version: "1",
   license: "cc-by-4.0",
   landing_urls: [],
-  distributions: [{ name: "data.csv", size_bytes: 10, checksum: "md5:a", access: "open" }],
+  distributions: [
+    { name: "data.csv", size_bytes: 10, checksum: "md5:a", access: "open" },
+  ],
 };
 
 describe("referenceChanges", () => {
@@ -20,17 +22,20 @@ describe("referenceChanges", () => {
     const current: Source = {
       ...source,
       license: "cc0-1.0",
-      distributions: [{ name: "data.csv", size_bytes: 12, checksum: "md5:b", access: "open" }],
+      distributions: [
+        { name: "data.csv", size_bytes: 12, checksum: "md5:b", access: "open" },
+      ],
     };
-    expect(referenceChanges(source, current).map((change) => change.field)).toEqual([
-      "license",
-      "files",
-    ]);
+    expect(
+      referenceChanges(source, current).map((change) => change.field),
+    ).toEqual(["license", "files"]);
     expect(source.license).toBe("cc-by-4.0");
   });
 
   it("keeps missing values distinct from a declared value", () => {
-    expect(referenceChanges({ ...source, version: null }, source)).toContainEqual({
+    expect(
+      referenceChanges({ ...source, version: null }, source),
+    ).toContainEqual({
       field: "version",
       before: null,
       after: "1",

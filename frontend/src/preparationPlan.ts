@@ -10,7 +10,8 @@ export function metadataPreparationPlan(
     kind: "metadata_only_preparation_plan",
     version: 1,
     created_at: new Date().toISOString(),
-    scope: "Plano descritivo baseado apenas nos metadados. O ficheiro não foi descarregado nem analisado.",
+    scope:
+      "Plano descritivo baseado apenas nos metadados. O ficheiro não foi descarregado nem analisado.",
     source: {
       name: source.source,
       record_id: source.external_id,
@@ -28,7 +29,10 @@ export function metadataPreparationPlan(
       declared_checksum: file.checksum ?? null,
     },
     research_context: researchContext
-      ? { collection_id: researchContext.collectionId, dataset_id: researchContext.datasetId }
+      ? {
+          collection_id: researchContext.collectionId,
+          dataset_id: researchContext.datasetId,
+        }
       : null,
     local_limit_bytes: limit,
     next_steps: [
@@ -38,6 +42,7 @@ export function metadataPreparationPlan(
       "Definir a tarefa e a estratégia de divisão antes de transformar os dados.",
       "Registar operações, versões, parâmetros e verificações de integridade.",
     ],
-    warning: "Nenhuma recomendação de transformação ou adequação científica foi validada sobre o conteúdo.",
+    warning:
+      "Nenhuma recomendação de transformação ou adequação científica foi validada sobre o conteúdo.",
   };
 }

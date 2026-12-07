@@ -15,7 +15,11 @@ describe("metadataPreparationPlan", () => {
     };
     const plan = metadataPreparationPlan(
       source,
-      { name: "data.csv", size_bytes: 50, download_url: "https://zenodo.org/private" },
+      {
+        name: "data.csv",
+        size_bytes: 50,
+        download_url: "https://zenodo.org/private",
+      },
       20,
     );
     expect(plan.file.declared_size_bytes).toBe(50);

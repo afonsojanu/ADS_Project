@@ -14,7 +14,7 @@ from ads.config import Settings
 from ads.connectors.base import SourceDataset
 from ads.database import session_factory
 from ads.main import create_app
-from ads.models import AnonymousSession, Preparation, PreparationAsset
+from ads.models import AnonymousSession, Collection, Dataset, Preparation, PreparationAsset
 from ads.preparations import download_url, filename, verify_checksum
 
 CSV = b"id,value,label\n1,2,A\n2,,B\n1,2,A\n"
@@ -198,9 +198,7 @@ async def test_remote_job_keeps_owned_collection_selection_context(collection_ap
                 "/api/preparations/zenodo/jobs", headers=headers, json=payload
             )
             assert rejected.status_code == 404
-        queued = await owner.post(
-            "/api/preparations/zenodo/jobs", headers=headers, json=payload
-        )
+        queued = await owner.post("/api/preparations/zenodo/jobs", headers=headers, json=payload)
         assert queued.status_code == 202
         context = queued.json()["provenance"]["research_context"]
         assert context["collection_id"] == collection_id
@@ -218,7 +216,7 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
         app.state.discovery.connectors["zenodo"].detail = AsyncMock(
             return_value=SourceDataset(
                 source="zenodo",
-                external_id="23077368",
+                external_id="23077369",
                 access="open",
                 distributions=[
                     {
@@ -226,7 +224,7 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
                         "size_bytes": len(CSV),
                         "checksum": "sha256:" + hashlib.sha256(CSV).hexdigest(),
                         "download_url": (
-                            "https://zenodo.org/api/records/23077368/files/data.csv/content"
+                            "https://zenodo.org/api/records/23077369/files/data.csv/content"
                         ),
                     }
                 ],
@@ -242,13 +240,29 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="http://localhost"
             ) as client:
+                collection = await client.post(
+                    "/api/collections",
+                    headers={"X-ADS-Request": "1"},
+                    json={"name": "Teste de preparação", "description": "Estudar o CSV"},
+                )
+                assert collection.status_code == 201
+                collection_id = collection.json()["id"]
+                selected = await client.post(
+                    f"/api/collections/{collection_id}/items",
+                    headers={"X-ADS-Request": "1"},
+                    json={"source": "zenodo", "external_id": "23077369"},
+                )
+                assert selected.status_code == 200
+                dataset_id = selected.json()["items"][0]["id"]
                 queued = await client.post(
                     "/api/preparations/zenodo/jobs",
                     headers={"X-ADS-Request": "1"},
                     json={
-                        "record_id": "23077368",
+                        "record_id": "23077369",
                         "filename": "data.csv",
                         "rights_confirmed": True,
+                        "collection_id": collection_id,
+                        "dataset_id": dataset_id,
                     },
                 )
                 assert queued.status_code == 202
@@ -261,6 +275,8 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
                     await asyncio.sleep(0.1)
                 assert value["status"] == "profiled"
                 assert value["provenance"]["sha256"] == hashlib.sha256(CSV).hexdigest()
+                assert value["provenance"]["research_context"]["collection_id"] == collection_id
+                assert value["provenance"]["research_context"]["dataset_id"] == dataset_id
                 original = await client.get(f"/api/preparations/{identifier}/original")
                 assert original.content == CSV
                 source = app.state.discovery.connectors["zenodo"].detail.return_value
@@ -269,7 +285,7 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
                     "/api/preparations/zenodo/jobs",
                     headers={"X-ADS-Request": "1"},
                     json={
-                        "record_id": "23077368",
+                        "record_id": "23077369",
                         "filename": "data.csv",
                         "rights_confirmed": True,
                     },
@@ -294,6 +310,8 @@ async def test_remote_import_worker_commits_profile_and_keeps_original():
                         if value:
                             owner_id = value.owner_id
                             await session.delete(value)
+                    await session.execute(delete(Collection).where(Collection.id == collection_id))
+                    await session.execute(delete(Dataset).where(Dataset.id == dataset_id))
                     await session.execute(
                         delete(AnonymousSession).where(AnonymousSession.token_hash == owner_id)
                     )

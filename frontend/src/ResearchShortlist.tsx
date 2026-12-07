@@ -116,36 +116,36 @@ export default function ResearchShortlist({
         {shortlist
           .slice(0, scope === "page" ? 3 : undefined)
           .map(({ item, confirmed, review, unmet }) => (
-          <li key={item.id}>
-            <div>
-              <strong>
-                {item.title ??
-                  item.sources.find((source) => source.title)?.title ??
-                  t("Título não disponibilizado")}
-              </strong>
-              <p>
-                {t(
-                  "{0} critérios declarados · {1} por confirmar · {2} não cumpridos",
-                  confirmed.length,
-                  review.length,
-                  unmet.length,
-                )}
-              </p>
-              <small>
-                {confirmed
-                  .map((finding) => finding.evidence)
-                  .filter(Boolean)
-                  .join(" · ") ||
-                  t(
-                    "Sem evidência suficiente nos metadados para confirmar os critérios escolhidos.",
+            <li key={item.id}>
+              <div>
+                <strong>
+                  {item.title ??
+                    item.sources.find((source) => source.title)?.title ??
+                    t("Título não disponibilizado")}
+                </strong>
+                <p>
+                  {t(
+                    "{0} critérios declarados · {1} por confirmar · {2} não cumpridos",
+                    confirmed.length,
+                    review.length,
+                    unmet.length,
                   )}
-              </small>
-            </div>
-            <button type="button" onClick={() => onOpen(item)}>
-              {t("Examinar ficha")}
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </li>
+                </p>
+                <small>
+                  {confirmed
+                    .map((finding) => finding.evidence)
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    t(
+                      "Sem evidência suficiente nos metadados para confirmar os critérios escolhidos.",
+                    )}
+                </small>
+              </div>
+              <button type="button" onClick={() => onOpen(item)}>
+                {t("Examinar ficha")}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </li>
           ))}
       </ol>
       <p className="research-shortlist-note">

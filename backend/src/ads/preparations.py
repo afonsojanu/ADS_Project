@@ -367,6 +367,7 @@ async def research_context(
     collection, item, source = row
     record = source.original_metadata
     metadata = record.get("metadata") or {}
+    license_value = metadata.get("license")
     return {
         "collection_id": str(collection.id),
         "collection_name": collection.name,
@@ -378,7 +379,9 @@ async def research_context(
         "source_id": source.external_id,
         "saved_title": metadata.get("title"),
         "saved_version": metadata.get("version"),
-        "saved_license": (metadata.get("license") or {}).get("id"),
+        "saved_license": (
+            license_value.get("id") if isinstance(license_value, dict) else license_value
+        ),
         "saved_doi": record.get("doi") or metadata.get("doi"),
         "saved_at": source.retrieved_at.isoformat(),
     }

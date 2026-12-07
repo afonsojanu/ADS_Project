@@ -258,7 +258,11 @@ export default function DatasetDetail({
                         {file.access ?? t("não disponibilizado")}
                       </p>
                       <div className="dossier-file-actions">
-                        <PrepareDistribution source={ref} file={file} researchContext={researchContext} />
+                        <PrepareDistribution
+                          source={ref}
+                          file={file}
+                          researchContext={researchContext}
+                        />
                         {file.access === "open" &&
                         safeLink(file.download_url) ? (
                           <a

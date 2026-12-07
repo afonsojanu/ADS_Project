@@ -6,6 +6,9 @@ import {
 } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+const webUrl = process.env.ADS_WEB_URL ?? "http://127.0.0.1:5180";
+const mailUrl = process.env.ADS_MAIL_URL ?? "http://127.0.0.1:8025";
+
 async function emailLink(
   request: APIRequestContext,
   email: string,
@@ -16,7 +19,7 @@ async function emailLink(
     .poll(
       async () => {
         const inbox = await (
-          await request.get("http://127.0.0.1:8025/api/v1/messages")
+          await request.get(`${mailUrl}/api/v1/messages`)
         ).json();
         identifier =
           inbox.messages.find(
@@ -34,14 +37,14 @@ async function emailLink(
     )
     .not.toBe("");
   const message = await (
-    await request.get("http://127.0.0.1:8025/api/v1/message/" + identifier)
+    await request.get(`${mailUrl}/api/v1/message/` + identifier)
   ).json();
   const link = message.Text.match(/https?:\/\/[^\s]+/)?.[0];
   expect(link).toBeTruthy();
   return link as string;
 }
 async function login(page: Page, email: string, password: string) {
-  await page.goto("http://127.0.0.1:5180/entrar");
+  await page.goto(`${webUrl}/entrar`);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page
@@ -100,7 +103,7 @@ test("conta recupera coleções noutro navegador e associa a sessão por escolha
   const second = await browser.newContext();
   const other = await second.newPage();
   await login(other, email, password);
-  await other.goto("http://127.0.0.1:5180/colecoes");
+  await other.goto(`${webUrl}/colecoes`);
   await expect(
     other.locator(".collection-tile").filter({ hasText: "Trabalho da sessão" }),
   ).toBeVisible();

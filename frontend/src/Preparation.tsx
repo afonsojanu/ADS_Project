@@ -495,7 +495,10 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
                     separator,
                     rights_confirmed: true,
                     ...(candidate.collection_id && candidate.dataset_id
-                      ? { collection_id: candidate.collection_id, dataset_id: candidate.dataset_id }
+                      ? {
+                          collection_id: candidate.collection_id,
+                          dataset_id: candidate.dataset_id,
+                        }
                       : {}),
                   }),
                 },
@@ -573,7 +576,9 @@ export function PrepareDistribution({
               researchContext,
             );
             const url = URL.createObjectURL(
-              new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" }),
+              new Blob([JSON.stringify(plan, null, 2)], {
+                type: "application/json",
+              }),
             );
             const link = document.createElement("a");
             link.href = url;
@@ -878,18 +883,35 @@ export default function Preparation() {
           </h3>
           {state.current.provenance.research_context && (
             <div className="preparation-research-context">
-              <strong>{t("Escolhido na coleção")} {state.current.provenance.research_context.collection_name}</strong>
+              <strong>
+                {t("Escolhido na coleção")}{" "}
+                {state.current.provenance.research_context.collection_name}
+              </strong>
               <p>{state.current.provenance.research_context.saved_title}</p>
               {state.current.provenance.research_context.study_objective && (
-                <p>{t("Objetivo do estudo")}: {state.current.provenance.research_context.study_objective}</p>
+                <p>
+                  {t("Objetivo do estudo")}:{" "}
+                  {state.current.provenance.research_context.study_objective}
+                </p>
               )}
-              <p>{t("Decisão guardada")}: {t(({
-                candidate: "Candidato",
-                excluded: "Excluído",
-                review: "Por avaliar",
-              } as Record<string, string>)[state.current.provenance.research_context.decision] ?? "Por avaliar")}</p>
+              <p>
+                {t("Decisão guardada")}:{" "}
+                {t(
+                  (
+                    {
+                      candidate: "Candidato",
+                      excluded: "Excluído",
+                      review: "Por avaliar",
+                    } as Record<string, string>
+                  )[state.current.provenance.research_context.decision] ??
+                    "Por avaliar",
+                )}
+              </p>
               {state.current.provenance.research_context.decision_reason && (
-                <p>{t("Fundamento")}: {state.current.provenance.research_context.decision_reason}</p>
+                <p>
+                  {t("Fundamento")}:{" "}
+                  {state.current.provenance.research_context.decision_reason}
+                </p>
               )}
             </div>
           )}
