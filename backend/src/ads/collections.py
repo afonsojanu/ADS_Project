@@ -18,7 +18,15 @@ from ads.database import session_factory
 from ads.discovery import Dataset as DatasetResponse
 from ads.discovery import aggregate
 from ads.identity import AUTH_COOKIE, account_for_request, owner_still_valid
-from ads.models import AnonymousSession, Collection, CollectionItem, Dataset, SourceReference
+from ads.models import (
+    AnonymousSession,
+    Collection,
+    CollectionItem,
+    Dataset,
+    Preparation,
+    SearchHistory,
+    SourceReference,
+)
 
 COOKIE = "ads_session"
 
@@ -291,6 +299,82 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
             for dataset, item in rows
         },
     )
+
+
+@router.get("/{identifier}/dossier")
+async def research_dossier(identifier: UUID, session: Session, owner_id: Owner):
+    collection = await owned(session, identifier, owner_id)
+    detail = await detail_collection(identifier, session, owner_id)
+    searches = (
+        await session.scalars(
+            select(SearchHistory)
+            .where(SearchHistory.collection_id == identifier)
+            .order_by(SearchHistory.created_at, SearchHistory.id)
+        )
+    ).all()
+    preparations = (
+        await session.scalars(
+            select(Preparation)
+            .where(Preparation.collection_id == identifier, Preparation.owner_id == owner_id)
+            .order_by(Preparation.created_at, Preparation.id)
+        )
+    ).all()
+    return {
+        "generated_at": datetime.now(UTC),
+        "scope": (
+            "Dossiê de metadados e decisões. As pesquisas guardam apenas a página devolvida; "
+            "ficheiros e amostras não estão incluídos."
+        ),
+        "collection": {
+            "id": str(collection.id),
+            "name": collection.name,
+            "objective": collection.description,
+            "created_at": collection.created_at,
+            "updated_at": collection.updated_at,
+        },
+        "searches": [
+            {"id": str(value.id), "created_at": value.created_at, "snapshot": value.snapshot}
+            for value in searches
+        ],
+        "references": [
+            {
+                "id": item.id,
+                "title": item.title,
+                "doi": item.doi,
+                "version": item.version,
+                "sources": [
+                    {
+                        "source": ref.source,
+                        "external_id": ref.external_id,
+                        "license": ref.license,
+                        "access": ref.access,
+                        "landing_urls": ref.landing_urls,
+                    }
+                    for ref in item.sources
+                ],
+                "decision": detail.item_annotations.get(item.id, ItemAnnotation()).model_dump(),
+            }
+            for item in detail.items
+        ],
+        "preparations": [
+            {
+                "id": str(value.id),
+                "created_at": value.created_at,
+                "status": value.status,
+                "filename": value.provenance.get("filename"),
+                "origin": value.provenance.get("origin"),
+                "sha256": value.provenance.get("sha256"),
+                "doi": value.provenance.get("doi"),
+                "license": value.provenance.get("license"),
+                "research_context": value.provenance.get("research_context"),
+                "row_count": (value.provenance.get("profile") or {}).get("row_count"),
+                "column_count": (value.provenance.get("profile") or {}).get("column_count"),
+                "cleaning_revision": value.provenance.get("cleaning_revision"),
+                "split_revision": value.provenance.get("split_revision"),
+            }
+            for value in preparations
+        ],
+    }
 
 
 @router.patch("/{identifier}", response_model=CollectionResponse)

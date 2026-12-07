@@ -85,6 +85,31 @@ async def test_collections_persist_selection_and_enforce_session_isolation(colle
         assert (await first.get(path)).status_code == 404
 
 
+async def test_research_dossier_is_private_and_contains_only_reference_metadata(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        collection = await owner.post(
+            "/api/collections", headers=headers, json={"name": "Clima", "description": "Avaliar séries"}
+        )
+        identifier = collection.json()["id"]
+        saved = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = saved.json()["items"][0]["id"]
+        response = await owner.get(f"/api/collections/{identifier}/dossier")
+        assert response.status_code == 200
+        dossier = response.json()
+        assert dossier["collection"]["objective"] == "Avaliar séries"
+        assert dossier["references"][0]["id"] == dataset_id
+        assert "raw" not in response.text
+        assert "sample" not in response.text
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(f"/api/collections/{identifier}/dossier")).status_code == 404
+
+
 async def test_invalid_names_and_session_are_rejected(collection_app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"

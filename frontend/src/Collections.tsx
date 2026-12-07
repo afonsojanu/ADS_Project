@@ -12,6 +12,7 @@ import { type Dataset } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
 import Comparison from "./Comparison";
 import ResearchShortlist from "./ResearchShortlist";
+import ResearchDossier from "./ResearchDossier";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -353,7 +354,7 @@ export default function Collections() {
   const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
-  const [view, setView] = useState<"library" | "history" | "compare" | "shortlist">(
+  const [view, setView] = useState<"library" | "history" | "compare" | "shortlist" | "dossier">(
     "library",
   );
   useEffect(() => {
@@ -594,9 +595,17 @@ export default function Collections() {
               >
                 {t("Comparar")}
               </button>
+              <button
+                type="button"
+                aria-current={view === "dossier" ? "page" : undefined}
+                onClick={() => setView("dossier")}
+              >
+                {t("Dossiê")}
+              </button>
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
+            {view === "dossier" && <ResearchDossier key={state.activeId} collectionId={state.activeId} />}
             {view === "shortlist" && !!state.detail.items.length && (
               <ResearchShortlist
                 items={state.detail.items}
