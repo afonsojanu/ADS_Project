@@ -14,9 +14,15 @@ export function ShareCollection({ collectionId }: { collectionId: string }) {
   useLanguage();
   const [members, setMembers] = useState<Member[]>([]);
   const [username, setUsername] = useState("");
+  const [preview, setPreview] = useState<Member | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    setMembers([]);
+    setPreview(null);
+    setError("");
+  }, [collectionId]);
   useEffect(() => {
     const controller = new AbortController();
     collectionRequest<Member[]>(
@@ -34,16 +40,35 @@ export function ShareCollection({ collectionId }: { collectionId: string }) {
       });
     return () => controller.abort();
   }, [collectionId, revision]);
+  async function lookup() {
+    setBusy(true);
+    setError("");
+    setPreview(null);
+    try {
+      const target = await collectionRequest<Member>(
+        `/api/collections/${collectionId}/members/lookup?username=${encodeURIComponent(username.trim())}`,
+      );
+      setPreview(target);
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : t("Conta não encontrada."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function invite() {
+    if (!preview) return;
     setBusy(true);
     setError("");
     try {
       await collectionRequest(
         `/api/collections/${collectionId}/members`,
         "POST",
-        { username },
+        { username: preview.username, account_id: preview.account_id },
       );
       setUsername("");
+      setPreview(null);
       setRevision((value) => value + 1);
     } catch (failure) {
       setError(
@@ -85,7 +110,7 @@ export function ShareCollection({ collectionId }: { collectionId: string }) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void invite();
+          void lookup();
         }}
       >
         <label htmlFor="share-username">{t("Nome de utilizador")}</label>
@@ -93,14 +118,31 @@ export function ShareCollection({ collectionId }: { collectionId: string }) {
           <input
             id="share-username"
             value={username}
+            disabled={busy}
             minLength={3}
             maxLength={30}
             required
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => {
+              setUsername(event.target.value);
+              setPreview(null);
+            }}
           />
-          <button disabled={busy}>{t("Convidar para consulta")}</button>
+          <button disabled={busy}>{t("Procurar conta")}</button>
         </div>
       </form>
+      {preview && (
+        <div className="sharing-preview">
+          <p>
+            {t("Vai partilhar com")}{" "}
+            <strong>
+              {preview.name} · @{preview.username}
+            </strong>
+          </p>
+          <button type="button" disabled={busy} onClick={() => void invite()}>
+            {t("Confirmar partilha só de leitura")}
+          </button>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       {!!members.length && (
         <ul>
@@ -138,6 +180,12 @@ interface SharedDetail extends SharedCollection {
   }[];
   searches: { snapshot: { criteria: { q: string }; queried_at: string } }[];
 }
+
+const decisionLabels: Record<string, string> = {
+  candidate: "Candidato",
+  review: "Por avaliar",
+  excluded: "Excluído",
+};
 
 export function SharedCollections() {
   useLanguage();
@@ -209,25 +257,26 @@ export function SharedCollections() {
                     {dataset.title || dataset.doi || t("Referência sem título")}
                   </strong>
                   <small>
-                    {t("Decisão")}: {t(decision)} · DOI:{" "}
-                    {dataset.doi || t("Não indicado")}
+                    {t("Decisão")}: {t(decisionLabels[decision] ?? decision)} ·
+                    DOI: {dataset.doi || t("Não indicado")}
                   </small>
                   {decision_reason && <p>{decision_reason}</p>}
                   {note && <p>{note}</p>}
                   {!!tags.length && <small>{tags.join(" · ")}</small>}
                   {dataset.sources
-                    .flatMap((source) => source.landing_urls)
-                    .filter(safeLink)
+                    .flatMap((source) =>
+                      source.landing_urls.map((url) => ({ source, url })),
+                    )
+                    .filter(({ url }) => safeLink(url))
                     .slice(0, 1)
-                    .map((url) => (
+                    .map(({ source, url }) => (
                       <a
                         key={url}
                         href={safeLink(url)}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {t("Abrir na origem")} ·{" "}
-                        {sourceName(dataset.sources[0]?.source ?? "")}
+                        {t("Abrir na origem")} · {sourceName(source.source)}
                       </a>
                     ))}
                 </li>

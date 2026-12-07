@@ -61,8 +61,23 @@ async def test_shared_collection_is_read_only_and_revocation_is_immediate(collec
         )
         dataset_id = selected.json()["items"][0]["id"]
         path = f"/api/collections/{identifier}/members"
+        preview = await owner.get(path + "/lookup", params={"username": viewer_account["username"]})
+        assert preview.status_code == 200
+        assert preview.json()["account_id"] == viewer_account["id"]
+        assert (
+            await owner.post(
+                path,
+                headers=HEADERS,
+                json={"username": viewer_account["username"], "account_id": str(uuid4())},
+            )
+        ).status_code == 404
         invited = await owner.post(
-            path, headers=HEADERS, json={"username": viewer_account["username"]}
+            path,
+            headers=HEADERS,
+            json={
+                "username": viewer_account["username"],
+                "account_id": preview.json()["account_id"],
+            },
         )
         assert invited.status_code == 201
         assert (await viewer.get("/api/shared-collections")).json()[0]["id"] == identifier

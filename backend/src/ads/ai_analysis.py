@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
-from ads.collections import Owner, Session, owned, snapshot
+from ads.collections import Owner, Session, item_snapshot, owned
 from ads.models import CollectionItem, Dataset
 
 logger = logging.getLogger(__name__)
@@ -345,8 +345,8 @@ async def analyze_collection(
         raise HTTPException(422, "Selecione referências distintas.")
     await owned(session, identifier, owner_id)
     rows = (
-        await session.scalars(
-            select(Dataset)
+        await session.execute(
+            select(Dataset, CollectionItem)
             .join(CollectionItem)
             .where(
                 CollectionItem.collection_id == identifier,
@@ -357,7 +357,7 @@ async def analyze_collection(
     if len(rows) != len(payload.dataset_ids):
         raise HTTPException(404, "Uma das referências já não pertence à coleção.")
 
-    snapshots = {row.id: await snapshot(session, row) for row in rows}
+    snapshots = {dataset.id: await item_snapshot(session, dataset, item) for dataset, item in rows}
     facts = {identifier: facts_for(snapshots[identifier]) for identifier in payload.dataset_ids}
     records = [
         {"dataset_id": str(dataset_id), "fields": facts[dataset_id]}
@@ -504,7 +504,7 @@ async def ask_collection(
         records.append(
             {
                 "dataset_id": str(dataset.id),
-                "facts": facts_for(await snapshot(session, dataset)),
+                "facts": facts_for(await item_snapshot(session, dataset, item)),
                 "decision": item.decision,
                 "reason": concise(item.decision_reason, 150),
                 "note": concise(item.note, 150),

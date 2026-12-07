@@ -7,7 +7,7 @@ export default function CollectionArchive({
   onImported,
 }: {
   collectionId: string;
-  onImported: () => Promise<boolean>;
+  onImported: (id: string) => Promise<boolean>;
 }) {
   useLanguage();
   const [busy, setBusy] = useState(false);
@@ -45,8 +45,12 @@ export default function CollectionArchive({
     try {
       if (file.size > 5_000_000) throw new Error(t("O arquivo excede 5 MB."));
       const data: unknown = JSON.parse(await file.text());
-      await collectionRequest("/api/collections/import", "POST", data);
-      await onImported();
+      const imported = await collectionRequest<{ id: string }>(
+        "/api/collections/import",
+        "POST",
+        data,
+      );
+      await onImported(imported.id);
       setMessage(
         t("Coleção importada. Confirme os metadados e ligações à origem."),
       );
@@ -68,7 +72,7 @@ export default function CollectionArchive({
       <h3 id="collection-archive-title">{t("Transportar coleções")}</h3>
       <p>
         {t(
-          "O arquivo guarda referências, decisões e índices de pesquisa; não inclui os ficheiros dos datasets.",
+          "O arquivo guarda referências, decisões, histórico de alterações e índices de pesquisa; não inclui os ficheiros dos datasets. Os metadados importados ficam privados nesta coleção e devem ser confirmados na origem.",
         )}
       </p>
       <div>

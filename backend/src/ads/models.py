@@ -126,6 +126,7 @@ class CollectionItem(Base):
     tags: Mapped[list] = mapped_column(JSONB, default=list)
     decision: Mapped[str] = mapped_column(String(16), default="review")
     decision_reason: Mapped[str | None] = mapped_column(String(2000))
+    metadata_override: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -148,7 +149,7 @@ class CollectionMembership(Base):
         ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
     )
     account_id: Mapped[UUID] = mapped_column(
-        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     role: Mapped[str] = mapped_column(String(16), default="viewer")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

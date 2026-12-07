@@ -9,41 +9,30 @@ export function searchChanges(
   saved: IndexedReference[],
   current: IndexedReference[],
 ) {
-  const index = (items: IndexedReference[]) => {
-    const values = new Map<string, IndexedReference>();
-    for (const item of items)
-      for (const ref of item.references)
-        values.set(`${ref.source}:${ref.external_id}`, item);
-    return values;
-  };
-  const before = index(saved);
-  const after = index(current);
-  const added: IndexedReference[] = [];
-  const changed: IndexedReference[] = [];
-  const absent: IndexedReference[] = [];
-  const seen = new Set<IndexedReference>();
-  for (const [key, item] of after) {
-    if (!before.has(key) && !seen.has(item)) {
-      added.push(item);
-      seen.add(item);
-    } else if (before.has(key)) {
-      const old = before.get(key)!;
-      if (
-        !seen.has(item) &&
-        (old.title !== item.title ||
-          old.doi !== item.doi ||
-          old.version !== item.version)
-      ) {
-        changed.push(item);
-        seen.add(item);
-      }
-    }
-  }
-  seen.clear();
-  for (const [key, item] of before)
-    if (!after.has(key) && !seen.has(item)) {
-      absent.push(item);
-      seen.add(item);
-    }
+  const keys = (item: IndexedReference) =>
+    new Set(item.references.map((ref) => `${ref.source}:${ref.external_id}`));
+  const before = saved.map((item) => ({ item, keys: keys(item) }));
+  const after = current.map((item) => ({ item, keys: keys(item) }));
+  const overlaps = (a: Set<string>, b: Set<string>) =>
+    [...a].some((key) => b.has(key));
+  const added = after
+    .filter(({ keys }) => !before.some((old) => overlaps(keys, old.keys)))
+    .map(({ item }) => item);
+  const absent = before
+    .filter(({ keys }) => !after.some((now) => overlaps(keys, now.keys)))
+    .map(({ item }) => item);
+  const changed = after
+    .filter(({ item, keys }) => {
+      const old = before.find((candidate) => overlaps(keys, candidate.keys));
+      return (
+        !!old &&
+        (old.item.title !== item.title ||
+          old.item.doi !== item.doi ||
+          old.item.version !== item.version ||
+          keys.size !== old.keys.size ||
+          [...keys].some((key) => !old.keys.has(key)))
+      );
+    })
+    .map(({ item }) => item);
   return { added, changed, absent };
 }

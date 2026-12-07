@@ -73,8 +73,13 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
           <strong>{t("Comparação com a página guardada")}</strong>
           <p>
             {result.added.length} {t("novas nesta página")} ·{" "}
-            {result.changed.length} {t("com título, DOI ou versão diferente")} ·{" "}
-            {result.absent.length} {t("já não presentes nesta página")}
+            {result.changed.length} {t("com metadados ou fontes diferentes")}
+            {complete && (
+              <>
+                {" · "}
+                {result.absent.length} {t("já não presentes nesta página")}
+              </>
+            )}
           </p>
           {!complete && (
             <p>

@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from ads.collections import Session, owned, snapshot
+from ads.collections import Session, item_snapshot, owned
 from ads.identity import account_for_request, require_app_request
 from ads.models import (
     Account,
@@ -21,6 +21,7 @@ router = APIRouter(tags=["Partilha de coleções"])
 
 class Invite(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    account_id: UUID
     username: str = Field(min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,29}$")
 
 
@@ -54,6 +55,18 @@ async def list_members(identifier: UUID, request: Request, session: Session):
     ]
 
 
+@router.get("/api/collections/{identifier}/members/lookup")
+async def lookup_member(identifier: UUID, username: str, request: Request, session: Session):
+    account = await require_account(request, session)
+    await owned(session, identifier, account.owner_id)
+    target = await session.scalar(
+        select(Account).where(func.lower(Account.username) == username.strip().lower())
+    )
+    if target is None:
+        raise HTTPException(404, "Não existe uma conta com esse nome de utilizador.")
+    return {"account_id": str(target.id), "name": target.name, "username": target.username}
+
+
 @router.post("/api/collections/{identifier}/members", status_code=201)
 async def add_member(identifier: UUID, payload: Invite, request: Request, session: Session):
     require_app_request(request)
@@ -62,7 +75,7 @@ async def add_member(identifier: UUID, payload: Invite, request: Request, sessio
     target = await session.scalar(
         select(Account).where(func.lower(Account.username) == payload.username.lower())
     )
-    if target is None:
+    if target is None or target.id != payload.account_id:
         raise HTTPException(404, "Não existe uma conta com esse nome de utilizador.")
     if target.id == account.id:
         raise HTTPException(422, "A sua conta já é proprietária desta coleção.")
@@ -156,7 +169,7 @@ async def shared_collection(identifier: UUID, request: Request, session: Session
         "description": collection.description or "",
         "items": [
             {
-                "dataset": await snapshot(session, dataset),
+                "dataset": await item_snapshot(session, dataset, item),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,

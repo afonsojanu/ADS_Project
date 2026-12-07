@@ -17,3 +17,21 @@ test("compares stable source identifiers without calling missing page entries de
   expect(result.added.map((item) => item.title)).toEqual(["Novo"]);
   expect(result.absent.map((item) => item.title)).toEqual(["Fora da página"]);
 });
+
+test("counts an aggregated dataset once when one source changes", () => {
+  const saved = {
+    ...ref("1", "Mesmo dataset"),
+    references: [
+      { source: "zenodo", external_id: "1" },
+      { source: "openaire", external_id: "a" },
+    ],
+  };
+  const current = {
+    ...ref("1", "Mesmo dataset"),
+    references: [{ source: "zenodo", external_id: "1" }],
+  };
+  const result = searchChanges([saved], [current]);
+  expect(result.added).toHaveLength(0);
+  expect(result.absent).toHaveLength(0);
+  expect(result.changed).toHaveLength(1);
+});

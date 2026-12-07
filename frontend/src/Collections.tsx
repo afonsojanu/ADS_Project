@@ -396,7 +396,7 @@ export default function Collections() {
       <p className="eyebrow">{t("O SEU ESPAÇO DE INVESTIGAÇÃO")}</p>
       <h2 id="collections-title">{t("Biblioteca de investigação")}</h2>
       <AccountBanner />
-      {auth.user && <SharedCollections />}
+      {auth.user && <SharedCollections key={auth.user.id} />}
       {!auth.user && (
         <p className="collection-session-note">
           {t(
@@ -642,6 +642,11 @@ export default function Collections() {
               </button>
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
+            {state.detail.metadata_scope.startsWith("Algumas") && (
+              <p className="metadata-note" role="note">
+                {t(state.detail.metadata_scope)}
+              </p>
+            )}
             {view === "history" && <SearchHistory key={state.activeId} />}
             {view === "global" && (
               <GlobalLibrary
@@ -660,6 +665,7 @@ export default function Collections() {
             )}
             {view === "assistant" && (
               <CollectionAssistant
+                key={state.activeId}
                 collectionId={state.activeId}
                 onOpen={(datasetId) => {
                   const item = state.detail?.items.find(
@@ -759,9 +765,18 @@ export default function Collections() {
           </form>
           <CollectionArchive
             collectionId={state.activeId}
-            onImported={state.refresh}
+            onImported={async (id) => {
+              const refreshed = await state.refresh();
+              state.setActiveId(id);
+              return refreshed;
+            }}
           />
-          {auth.user && <ShareCollection collectionId={state.activeId} />}
+          {auth.user && (
+            <ShareCollection
+              key={state.activeId}
+              collectionId={state.activeId}
+            />
+          )}
           {!confirm ? (
             <button
               className="secondary-action"

@@ -17,7 +17,7 @@ from ads.connectors.openaire import map_dataset as map_openaire
 from ads.connectors.zenodo import map_dataset as map_zenodo
 from ads.database import session_factory
 from ads.discovery import Dataset as DatasetResponse
-from ads.discovery import aggregate
+from ads.discovery import SourceStatus, aggregate
 from ads.identity import AUTH_COOKIE, account_for_request, owner_still_valid
 from ads.models import (
     AnonymousSession,
@@ -179,17 +179,77 @@ class ArchiveSource(BaseModel):
     external_id: str = Field(min_length=1, max_length=512)
     raw: dict
 
+    @model_validator(mode="after")
+    def matching_identity(self):
+        try:
+            mapped = (map_zenodo if self.source == "zenodo" else map_openaire)(self.raw)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError("Invalid source metadata") from exc
+        if mapped.source != self.source or mapped.external_id != self.external_id:
+            raise ValueError("Source metadata does not match the identifier")
+        return self
+
 
 class ArchiveItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(max_length=2000)
     doi: str | None = Field(default=None, max_length=512)
     version: str | None = Field(default=None, max_length=256)
-    description: str | None = None
-    authors: list = Field(default_factory=list)
-    subjects: list = Field(default_factory=list)
+    description: str | None = Field(default=None, max_length=50_000)
+    authors: list[str] = Field(default_factory=list, max_length=100)
+    subjects: list[str] = Field(default_factory=list, max_length=100)
     annotation: ItemAnnotation = Field(default_factory=ItemAnnotation)
     sources: list[ArchiveSource] = Field(min_length=1, max_length=4)
+    history: list["ArchiveRevision"] = Field(default_factory=list, max_length=100)
+
+
+class ArchiveRevision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    created_at: datetime
+    before: ItemAnnotation
+    after: ItemAnnotation
+
+
+class ArchiveCriteria(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q: str = Field(min_length=1, max_length=200)
+    source: Literal["all", "openaire", "zenodo"]
+    page: int = Field(ge=1, le=10000)
+    page_size: int = Field(ge=1, le=50)
+    subject: str = Field(default="", max_length=200)
+    license: str = Field(default="", max_length=100)
+    access: str = Field(default="", max_length=100)
+    format: str = Field(default="", max_length=100)
+    sort: str = Field(default="relevance", max_length=30)
+
+
+class ArchiveIndexReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Literal["openaire", "zenodo"]
+    external_id: str = Field(min_length=1, max_length=512)
+    url: str | None = Field(default=None, max_length=2000)
+
+
+class ArchiveIndexItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=512)
+    title: str = Field(max_length=500)
+    doi: str | None = Field(default=None, max_length=512)
+    version: str | None = Field(default=None, max_length=256)
+    references: list[ArchiveIndexReference] = Field(max_length=4)
+
+
+class ArchiveSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: Literal[1]
+    criteria: ArchiveCriteria
+    queried_at: datetime
+    sources: list[SourceStatus] = Field(max_length=2)
+    complete: bool
+    returned_count: int = Field(ge=0, le=100)
+    scope: str = Field(max_length=500)
+    index: list[ArchiveIndexItem] = Field(max_length=100)
+    files_downloaded: Literal[False]
 
 
 class CollectionArchive(BaseModel):
@@ -198,7 +258,7 @@ class CollectionArchive(BaseModel):
     name: str = Field(min_length=1, max_length=256)
     description: str | None = Field(default=None, max_length=2000)
     items: list[ArchiveItem] = Field(max_length=100)
-    searches: list[dict] = Field(max_length=30)
+    searches: list[ArchiveSearch] = Field(max_length=30)
 
 
 async def owned(
@@ -267,6 +327,14 @@ async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
         sources=sources,
         conflicts=["identity"],
     )
+
+
+async def item_snapshot(
+    session: AsyncSession, dataset: Dataset, item: CollectionItem
+) -> DatasetResponse:
+    if item.metadata_override:
+        return DatasetResponse.model_validate(item.metadata_override["dataset"])
+    return await snapshot(session, dataset)
 
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
@@ -349,7 +417,7 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
 
 @router.post("/import", response_model=CollectionResponse, status_code=201)
 async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
-    if len(json.dumps(payload.model_dump(), ensure_ascii=False).encode()) > 5_000_000:
+    if len(payload.model_dump_json().encode()) > 5_000_000:
         raise HTTPException(413, "O arquivo excede 5 MB.")
     seen_sources = set()
     for item in payload.items:
@@ -358,16 +426,10 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
             if key in seen_sources or not isinstance(source.raw, dict):
                 raise HTTPException(422, "O arquivo contém fontes repetidas ou inválidas.")
             seen_sources.add(key)
-        if len(json.dumps(item.model_dump(), ensure_ascii=False).encode()) > 120_000:
+        if len(json.dumps(item.model_dump(mode="json"), ensure_ascii=False).encode()) > 120_000:
             raise HTTPException(413, "Uma referência do arquivo é demasiado grande.")
     for search in payload.searches:
-        if (
-            search.get("schema_version") != 1
-            or search.get("files_downloaded") is not False
-            or not isinstance(search.get("criteria"), dict)
-            or not isinstance(search.get("index"), list)
-            or len(json.dumps(search, ensure_ascii=False).encode()) > 65_536
-        ):
+        if len(search.model_dump_json().encode()) > 65_536:
             raise HTTPException(422, "O arquivo contém um índice de pesquisa inválido.")
     key = int(owner_id[:16], 16)
     if key >= 2**63:
@@ -384,46 +446,41 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
     session.add(collection)
     await session.flush()
     for archived in payload.items:
-        existing_ids = set()
-        for source in archived.sources:
-            existing = await session.scalar(
-                select(SourceReference).where(
-                    SourceReference.source == source.source,
-                    SourceReference.external_id == source.external_id,
-                )
+        dataset_id = uuid4()
+        session.add(
+            Dataset(
+                id=dataset_id,
+                title=archived.title,
+                description=archived.description,
+                doi=archived.doi,
+                version=archived.version,
+                authors=archived.authors,
+                subjects=archived.subjects,
             )
-            if existing:
-                existing_ids.add(existing.dataset_id)
-        if len(existing_ids) > 1:
-            raise HTTPException(
-                409, "Uma referência do arquivo já está dividida em registos distintos."
+        )
+        await session.flush()
+        sources = [
+            (map_zenodo if source.source == "zenodo" else map_openaire)(source.raw)
+            for source in archived.sources
+        ]
+        grouped = aggregate(sources)
+        imported_snapshot = (
+            grouped[0].model_copy(update={"id": str(dataset_id)})
+            if len(grouped) == 1
+            else DatasetResponse(
+                id=str(dataset_id),
+                title=archived.title,
+                description=archived.description,
+                doi=archived.doi,
+                version=archived.version,
+                authors=archived.authors,
+                subjects=archived.subjects,
+                license=None,
+                access=None,
+                sources=sources,
+                conflicts=["identity"],
             )
-        dataset_id = next(iter(existing_ids), uuid4())
-        if not existing_ids:
-            session.add(
-                Dataset(
-                    id=dataset_id,
-                    title=archived.title,
-                    description=archived.description,
-                    doi=archived.doi,
-                    version=archived.version,
-                    authors=archived.authors,
-                    subjects=archived.subjects,
-                )
-            )
-            await session.flush()
-        for source in archived.sources:
-            await session.execute(
-                insert(SourceReference)
-                .values(
-                    dataset_id=dataset_id,
-                    source=source.source,
-                    external_id=source.external_id,
-                    url="",
-                    original_metadata=source.raw,
-                )
-                .on_conflict_do_nothing(constraint="uq_source_external_id")
-            )
+        )
         annotation = archived.annotation
         session.add(
             CollectionItem(
@@ -433,12 +490,31 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
                 tags=annotation.tags,
                 decision=annotation.decision,
                 decision_reason=annotation.decision_reason,
+                metadata_override={
+                    "dataset": imported_snapshot.model_dump(mode="json"),
+                    "imported_at": datetime.now(UTC).isoformat(),
+                },
             )
         )
+        await session.flush()
+        for revision in archived.history:
+            session.add(
+                CollectionItemRevision(
+                    collection_id=collection.id,
+                    dataset_id=dataset_id,
+                    actor_owner_id=owner_id,
+                    before=revision.before.model_dump(),
+                    after=revision.after.model_dump(),
+                    created_at=revision.created_at,
+                )
+            )
     for search in payload.searches:
-        digest = hashlib.sha256(json.dumps(search, sort_keys=True).encode()).hexdigest()
+        snapshot_value = search.model_dump(mode="json")
+        digest = hashlib.sha256(json.dumps(snapshot_value, sort_keys=True).encode()).hexdigest()
         session.add(
-            SearchHistory(collection_id=collection.id, snapshot=search, receipt_digest=digest)
+            SearchHistory(
+                collection_id=collection.id, snapshot=snapshot_value, receipt_digest=digest
+            )
         )
     await session.flush()
     result = await describe(session, collection)
@@ -460,7 +536,7 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
     data = await describe(session, value)
     return CollectionDetail(
         **data.model_dump(),
-        items=[await snapshot(session, dataset) for dataset, _ in rows],
+        items=[await item_snapshot(session, dataset, item) for dataset, item in rows],
         item_annotations={
             str(dataset.id): ItemAnnotation(
                 note=item.note,
@@ -470,6 +546,12 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
             )
             for dataset, item in rows
         },
+        metadata_scope=(
+            "Algumas referências foram importadas de um arquivo; "
+            "confirme-as na origem antes da preparação."
+            if any(item.metadata_override for _, item in rows)
+            else "Metadados guardados; não são uma consulta atual às fontes."
+        ),
     )
 
 
@@ -486,19 +568,26 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
     ).all()
     items = []
     for dataset, item in rows:
-        sources = (
+        value = await item_snapshot(session, dataset, item)
+        revisions = (
             await session.scalars(
-                select(SourceReference).where(SourceReference.dataset_id == dataset.id)
+                select(CollectionItemRevision)
+                .where(
+                    CollectionItemRevision.collection_id == identifier,
+                    CollectionItemRevision.dataset_id == dataset.id,
+                )
+                .order_by(CollectionItemRevision.created_at)
+                .limit(100)
             )
         ).all()
         items.append(
             {
-                "title": dataset.title,
-                "doi": dataset.doi,
-                "version": dataset.version,
-                "description": dataset.description,
-                "authors": dataset.authors,
-                "subjects": dataset.subjects,
+                "title": value.title or "",
+                "doi": value.doi,
+                "version": value.version,
+                "description": value.description,
+                "authors": value.authors,
+                "subjects": value.subjects,
                 "annotation": ItemAnnotation(
                     note=item.note,
                     tags=item.tags or [],
@@ -509,9 +598,17 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
                     {
                         "source": source.source,
                         "external_id": source.external_id,
-                        "raw": source.original_metadata,
+                        "raw": source.raw,
                     }
-                    for source in sources
+                    for source in value.sources
+                ],
+                "history": [
+                    {
+                        "created_at": revision.created_at.isoformat(),
+                        "before": revision.before,
+                        "after": revision.after,
+                    }
+                    for revision in revisions
                 ],
             }
         )
@@ -799,16 +896,18 @@ async def remove_dataset(identifier: UUID, dataset_id: UUID, session: Session, o
 
 @dataset_router.get("/{identifier}", response_model=DatasetResponse)
 async def saved_dataset(identifier: UUID, session: Session, owner_id: Owner):
-    value = await session.scalar(
-        select(Dataset)
-        .join(CollectionItem)
-        .join(Collection)
-        .where(Dataset.id == identifier, Collection.owner_id == owner_id)
-        .limit(1)
-    )
-    if value is None:
+    row = (
+        await session.execute(
+            select(Dataset, CollectionItem)
+            .join(CollectionItem)
+            .join(Collection)
+            .where(Dataset.id == identifier, Collection.owner_id == owner_id)
+            .limit(1)
+        )
+    ).first()
+    if row is None:
         raise HTTPException(404, "Dataset não encontrado nesta sessão.")
-    return await snapshot(session, value)
+    return await item_snapshot(session, row[0], row[1])
 
 
 @dataset_router.get("/{identifier}/relations")

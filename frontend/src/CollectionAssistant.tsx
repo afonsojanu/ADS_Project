@@ -79,7 +79,7 @@ export default function CollectionAssistant({
         <h3 id="collection-assistant-title">{t("Perguntar à coleção")}</h3>
         <p>
           {t(
-            "A resposta usa apenas os metadados e decisões guardados. Confirme sempre as fontes originais.",
+            "O modelo recebe apenas os metadados e decisões guardados. A interpretação gerada pode conter erros; confirme as fontes originais.",
           )}
         </p>
       </div>
@@ -110,6 +110,7 @@ export default function CollectionAssistant({
       {error && <p role="alert">{error}</p>}
       {result && (
         <div className="collection-assistant-answer" aria-live="polite">
+          <h4>{t("Interpretação gerada, por verificar")}</h4>
           <p>{result.answer}</p>
           <small>
             {t("Referências examinadas")}: {result.considered_count}/
