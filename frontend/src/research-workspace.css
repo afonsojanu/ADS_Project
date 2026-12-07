@@ -658,3 +658,72 @@
     margin: 7px 0;
   }
 }
+.reference-refresh {
+  margin-top: 24px;
+  padding: 20px 0;
+  border-top: 1px solid #c8d4d7;
+  border-bottom: 1px solid #c8d4d7;
+}
+.reference-refresh-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.reference-refresh-heading h5 {
+  margin: 0 0 5px;
+  font-size: 17px;
+}
+.reference-refresh-heading p,
+.reference-refresh-source p {
+  margin: 0;
+  color: #53686a;
+}
+.reference-refresh-heading button {
+  flex: none;
+}
+.reference-refresh-date {
+  margin: 14px 0;
+  font-size: 13px;
+  color: #53686a;
+}
+.reference-refresh-source {
+  margin-top: 12px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #eaf2f1;
+  overflow-wrap: anywhere;
+}
+.reference-refresh-source > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.reference-refresh-source dl,
+.reference-refresh-source dd {
+  margin: 0;
+}
+.reference-refresh-source dl > div {
+  padding: 10px 0;
+  border-top: 1px solid #c7d8d6;
+}
+.reference-refresh-source dt {
+  font-weight: 700;
+}
+.reference-refresh-source dd {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .reference-refresh-heading {
+    display: block;
+  }
+  .reference-refresh-heading button {
+    margin-top: 14px;
+  }
+  .reference-refresh-source dd {
+    grid-template-columns: 1fr;
+  }
+}

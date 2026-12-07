@@ -10,6 +10,7 @@ import {
 } from "./metadata";
 import { collectionBibtex } from "./citations";
 import type { ItemAnnotation } from "./Collections";
+import ReferenceRefresh from "./ReferenceRefresh";
 
 const emptyAnnotation: ItemAnnotation = {
   note: null,
@@ -524,6 +525,7 @@ export default function ReferenceLibrary({
                     </p>
                   )}
                 </div>
+                <ReferenceRefresh key={selected.id} item={selected} />
                 <div className="library-actions">
                   <button type="button" onClick={() => onOpen(selected)}>
                     {t("Ver ficha completa")}
