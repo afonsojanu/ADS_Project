@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import String, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -241,6 +241,49 @@ async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
 dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
+
+
+@router.get("/library")
+async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
+    term = q.strip()[:120]
+    if offset < 0 or offset > 5000:
+        raise HTTPException(422, "Página da biblioteca inválida.")
+    query = (
+        select(Collection, CollectionItem, Dataset)
+        .join(CollectionItem, CollectionItem.collection_id == Collection.id)
+        .join(Dataset, Dataset.id == CollectionItem.dataset_id)
+        .where(Collection.owner_id == owner_id)
+    )
+    if term:
+        escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        query = query.where(
+            or_(
+                Dataset.title.ilike(pattern, escape="\\"),
+                Dataset.doi.ilike(pattern, escape="\\"),
+                CollectionItem.note.ilike(pattern, escape="\\"),
+                cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
+            )
+        )
+    query = query.order_by(CollectionItem.created_at.desc()).offset(offset).limit(51)
+    rows = (await session.execute(query)).all()
+    return {
+        "items": [
+            {
+                "collection_id": str(collection.id),
+                "collection_name": collection.name,
+                "dataset_id": str(dataset.id),
+                "title": dataset.title,
+                "doi": dataset.doi,
+                "note": item.note,
+                "tags": item.tags or [],
+                "decision": item.decision,
+                "saved_at": item.created_at,
+            }
+            for collection, item, dataset in rows[:50]
+        ],
+        "has_more": len(rows) > 50,
+    }
 
 
 @router.get("", response_model=list[CollectionResponse])

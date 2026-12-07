@@ -112,6 +112,36 @@ async def test_research_dossier_is_private_and_contains_only_reference_metadata(
             assert (await other.get(f"/api/collections/{identifier}/dossier")).status_code == 404
 
 
+async def test_global_library_searches_owned_collections_without_exposing_other_accounts(
+    collection_app,
+):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as first:
+        for name in ("Estudo A", "Estudo B"):
+            created = await first.post("/api/collections", headers=headers, json={"name": name})
+            identifier = created.json()["id"]
+            saved = await first.post(
+                f"/api/collections/{identifier}/items",
+                headers=headers,
+                json={"source": "zenodo", "external_id": "23077368"},
+            )
+            dataset_id = saved.json()["items"][0]["id"]
+            await first.patch(
+                f"/api/collections/{identifier}/items/{dataset_id}",
+                headers=headers,
+                json={"tags": ["hidrologia"], "note": "Série mensal"},
+            )
+        result = await first.get("/api/collections/library?q=hidrologia")
+        assert result.status_code == 200
+        assert {item["collection_name"] for item in result.json()["items"]} == {
+            "Estudo A", "Estudo B"
+        }
+        assert (await first.get("/api/collections/library?q=ausente")).json()["items"] == []
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
+
+
 async def test_invalid_names_and_session_are_rejected(collection_app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"

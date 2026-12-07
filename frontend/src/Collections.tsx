@@ -13,6 +13,7 @@ import DatasetDetail from "./DatasetDetail";
 import Comparison from "./Comparison";
 import ResearchShortlist from "./ResearchShortlist";
 import ResearchDossier from "./ResearchDossier";
+import GlobalLibrary from "./GlobalLibrary";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -354,9 +355,19 @@ export default function Collections() {
   const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
+  const [pendingOpen, setPendingOpen] = useState<string | null>(null);
   const [view, setView] = useState<
-    "library" | "history" | "compare" | "shortlist" | "dossier"
+    "library" | "global" | "history" | "compare" | "shortlist" | "dossier"
   >("library");
+  useEffect(() => {
+    if (!pendingOpen || !state.detail || state.detail.id !== state.activeId)
+      return;
+    const item = state.detail.items.find((value) => value.id === pendingOpen);
+    if (item) {
+      setSelected(item);
+      setPendingOpen(null);
+    }
+  }, [pendingOpen, state.detail]);
   useEffect(() => {
     setRename(
       state.collections.find((c) => c.id === state.activeId)?.name ?? "",
@@ -579,6 +590,13 @@ export default function Collections() {
               </button>
               <button
                 type="button"
+                aria-current={view === "global" ? "page" : undefined}
+                onClick={() => setView("global")}
+              >
+                {t("Todas as coleções")}
+              </button>
+              <button
+                type="button"
                 aria-current={view === "history" ? "page" : undefined}
                 onClick={() => setView("history")}
               >
@@ -608,6 +626,15 @@ export default function Collections() {
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
+            {view === "global" && (
+              <GlobalLibrary
+                onOpen={(collectionId, datasetId) => {
+                  setView("library");
+                  setPendingOpen(datasetId);
+                  state.setActiveId(collectionId);
+                }}
+              />
+            )}
             {view === "dossier" && (
               <ResearchDossier
                 key={state.activeId}
