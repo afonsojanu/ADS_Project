@@ -14,6 +14,7 @@ import Comparison from "./Comparison";
 import ResearchShortlist from "./ResearchShortlist";
 import ResearchDossier from "./ResearchDossier";
 import GlobalLibrary from "./GlobalLibrary";
+import CollectionAssistant from "./CollectionAssistant";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -357,7 +358,13 @@ export default function Collections() {
   const [selected, setSelected] = useState<Dataset | null>(null);
   const [pendingOpen, setPendingOpen] = useState<string | null>(null);
   const [view, setView] = useState<
-    "library" | "global" | "history" | "compare" | "shortlist" | "dossier"
+    | "library"
+    | "global"
+    | "history"
+    | "compare"
+    | "shortlist"
+    | "dossier"
+    | "assistant"
   >("library");
   useEffect(() => {
     if (!pendingOpen || !state.detail || state.detail.id !== state.activeId)
@@ -623,6 +630,13 @@ export default function Collections() {
               >
                 {t("Dossiê")}
               </button>
+              <button
+                type="button"
+                aria-current={view === "assistant" ? "page" : undefined}
+                onClick={() => setView("assistant")}
+              >
+                {t("Perguntar à coleção")}
+              </button>
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
@@ -639,6 +653,17 @@ export default function Collections() {
               <ResearchDossier
                 key={state.activeId}
                 collectionId={state.activeId}
+              />
+            )}
+            {view === "assistant" && (
+              <CollectionAssistant
+                collectionId={state.activeId}
+                onOpen={(datasetId) => {
+                  const item = state.detail?.items.find(
+                    (value) => value.id === datasetId,
+                  );
+                  if (item) setSelected(item);
+                }}
               />
             )}
             {view === "shortlist" && !!state.detail.items.length && (

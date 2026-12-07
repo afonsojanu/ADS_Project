@@ -944,3 +944,47 @@
   margin: 0.25rem 0;
   overflow-wrap: anywhere;
 }
+.collection-assistant {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.3rem, 3vw, 2.5rem);
+  border: 1px solid #d5e0dc;
+  border-radius: 1.4rem;
+  background: #f7faf8;
+}
+.collection-assistant h3 {
+  margin: 0.25rem 0;
+}
+.collection-assistant form {
+  display: grid;
+  gap: 0.75rem;
+}
+.collection-assistant textarea {
+  min-height: 7rem;
+}
+.collection-assistant form button {
+  justify-self: start;
+}
+.collection-assistant-answer {
+  padding: 1.5rem;
+  border-left: 3px solid #168276;
+  background: #fff;
+}
+.collection-assistant-answer > p:first-child {
+  font-size: 1.13rem;
+  line-height: 1.6;
+}
+.collection-assistant-answer ul {
+  list-style: none;
+  padding: 0;
+}
+.collection-assistant-answer li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #e3ebe7;
+}
+.collection-assistant-answer li button {
+  justify-self: start;
+  text-align: left;
+}

@@ -1,0 +1,141 @@
+import { useState } from "react";
+import { languageName, t, useLanguage } from "./i18n";
+
+interface Answer {
+  answer: string;
+  evidence: {
+    dataset_id: string;
+    facts: {
+      title: string;
+      doi: string;
+      license: string;
+      access: string;
+      sources: string;
+    };
+    decision: string;
+    reason: string;
+  }[];
+  collection_count: number;
+  considered_count: number;
+  model: string;
+}
+
+export default function CollectionAssistant({
+  collectionId,
+  onOpen,
+}: {
+  collectionId: string;
+  onOpen: (datasetId: string) => void;
+}) {
+  useLanguage();
+  const [question, setQuestion] = useState("");
+  const [result, setResult] = useState<Answer | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function ask(value: string) {
+    if (value.trim().length < 10) return;
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await fetch(
+        `/api/collections/${collectionId}/questions`,
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(100000),
+          headers: { "Content-Type": "application/json", "X-ADS-Request": "1" },
+          body: JSON.stringify({
+            question: value.trim(),
+            language: languageName(),
+          }),
+        },
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(
+          body.message || t("Não foi possível concluir a consulta local."),
+        );
+      }
+      setResult(await response.json());
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : t("A consulta local falhou."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section
+      className="collection-assistant"
+      aria-labelledby="collection-assistant-title"
+    >
+      <div>
+        <p className="eyebrow">{t("ASSISTÊNCIA LOCAL")}</p>
+        <h3 id="collection-assistant-title">{t("Perguntar à coleção")}</h3>
+        <p>
+          {t(
+            "A resposta usa apenas os metadados e decisões guardados. Confirme sempre as fontes originais.",
+          )}
+        </p>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void ask(question);
+        }}
+      >
+        <label htmlFor="collection-question">
+          {t("O que pretende esclarecer?")}
+        </label>
+        <textarea
+          id="collection-question"
+          value={question}
+          minLength={10}
+          maxLength={400}
+          required
+          onChange={(event) => setQuestion(event.target.value)}
+          placeholder={t(
+            "Por exemplo: que candidatos ainda têm a licença por confirmar?",
+          )}
+        />
+        <button disabled={busy}>
+          {busy ? t("A analisar…") : t("Consultar metadados guardados")}
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <div className="collection-assistant-answer" aria-live="polite">
+          <p>{result.answer}</p>
+          <small>
+            {t("Referências examinadas")}: {result.considered_count}/
+            {result.collection_count} · {result.model}
+          </small>
+          <h4>{t("Registos citados")}</h4>
+          <ul>
+            {result.evidence.map((entry) => (
+              <li key={entry.dataset_id}>
+                <button onClick={() => onOpen(entry.dataset_id)}>
+                  {entry.facts.title || entry.facts.doi || entry.dataset_id}
+                </button>
+                <span>
+                  {t("Licença")}: {entry.facts.license || t("Não indicada")} ·{" "}
+                  {t("Acesso")}: {entry.facts.access || t("Não indicado")}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="metadata-note">
+            {t(
+              "A resposta é uma sugestão local sobre uma seleção de registos. Não analisa ficheiros nem prova adequação científica.",
+            )}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
