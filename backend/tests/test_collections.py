@@ -135,7 +135,8 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
         result = await first.get("/api/collections/library?q=hidrologia")
         assert result.status_code == 200
         assert {item["collection_name"] for item in result.json()["items"]} == {
-            "Estudo A", "Estudo B"
+            "Estudo A",
+            "Estudo B",
         }
         assert (await first.get("/api/collections/library?q=ausente")).json()["items"] == []
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
@@ -169,6 +170,39 @@ async def test_item_decisions_keep_private_history_without_duplicate_noop(collec
         assert history[0]["after"]["note"] == "Adequado"
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get(base + "/history")).status_code == 404
+
+
+async def test_collection_archive_round_trip_keeps_metadata_without_files(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post(
+            "/api/collections", headers=headers, json={"name": "Clima", "description": "Séries"}
+        )
+        identifier = created.json()["id"]
+        saved = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = saved.json()["items"][0]["id"]
+        await owner.patch(
+            f"/api/collections/{identifier}/items/{dataset_id}",
+            headers=headers,
+            json={"decision": "candidate", "note": "Série útil"},
+        )
+        archive = await owner.get(f"/api/collections/{identifier}/archive")
+        assert archive.status_code == 200
+        assert archive.json()["format"] == "ads-collection-v1"
+        assert "original_path" not in archive.text
+        assert "output_path" not in archive.text
+        imported = await owner.post("/api/collections/import", headers=headers, json=archive.json())
+        assert imported.status_code == 201
+        detail = await owner.get(f"/api/collections/{imported.json()['id']}")
+        assert detail.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
+        assert detail.json()["item_annotations"][dataset_id]["note"] == "Série útil"
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(f"/api/collections/{identifier}/archive")).status_code == 404
 
 
 async def test_invalid_names_and_session_are_rejected(collection_app):

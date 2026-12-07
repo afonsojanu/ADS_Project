@@ -988,3 +988,23 @@
   justify-self: start;
   text-align: left;
 }
+.collection-archive {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border: 1px solid #d5e0dc;
+  border-radius: 1rem;
+  background: #f7faf8;
+}
+.collection-archive h3 {
+  margin-top: 0;
+}
+.collection-archive > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+.collection-archive label {
+  display: grid;
+  gap: 0.4rem;
+}

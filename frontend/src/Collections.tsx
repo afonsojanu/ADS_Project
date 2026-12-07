@@ -15,6 +15,7 @@ import ResearchShortlist from "./ResearchShortlist";
 import ResearchDossier from "./ResearchDossier";
 import GlobalLibrary from "./GlobalLibrary";
 import CollectionAssistant from "./CollectionAssistant";
+import CollectionArchive from "./CollectionArchive";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -754,6 +755,10 @@ export default function Collections() {
               {t("Guardar dados do dossiê")}
             </button>
           </form>
+          <CollectionArchive
+            collectionId={state.activeId}
+            onImported={state.refresh}
+          />
           {!confirm ? (
             <button
               className="secondary-action"

@@ -1,9 +1,10 @@
 import hashlib
+import json
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -172,6 +173,34 @@ class CollectionDetail(CollectionResponse):
     metadata_scope: str = "Metadados guardados; não são uma consulta atual às fontes."
 
 
+class ArchiveSource(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Literal["openaire", "zenodo"]
+    external_id: str = Field(min_length=1, max_length=512)
+    raw: dict
+
+
+class ArchiveItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(max_length=2000)
+    doi: str | None = Field(default=None, max_length=512)
+    version: str | None = Field(default=None, max_length=256)
+    description: str | None = None
+    authors: list = Field(default_factory=list)
+    subjects: list = Field(default_factory=list)
+    annotation: ItemAnnotation = Field(default_factory=ItemAnnotation)
+    sources: list[ArchiveSource] = Field(min_length=1, max_length=4)
+
+
+class CollectionArchive(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    format: Literal["ads-collection-v1"]
+    name: str = Field(min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=2000)
+    items: list[ArchiveItem] = Field(max_length=100)
+    searches: list[dict] = Field(max_length=30)
+
+
 async def owned(
     session: AsyncSession, identifier: UUID, owner_id: str, lock: bool = False
 ) -> Collection:
@@ -318,6 +347,105 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
     return result
 
 
+@router.post("/import", response_model=CollectionResponse, status_code=201)
+async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
+    if len(json.dumps(payload.model_dump(), ensure_ascii=False).encode()) > 5_000_000:
+        raise HTTPException(413, "O arquivo excede 5 MB.")
+    seen_sources = set()
+    for item in payload.items:
+        for source in item.sources:
+            key = (source.source, source.external_id)
+            if key in seen_sources or not isinstance(source.raw, dict):
+                raise HTTPException(422, "O arquivo contém fontes repetidas ou inválidas.")
+            seen_sources.add(key)
+        if len(json.dumps(item.model_dump(), ensure_ascii=False).encode()) > 120_000:
+            raise HTTPException(413, "Uma referência do arquivo é demasiado grande.")
+    for search in payload.searches:
+        if (
+            search.get("schema_version") != 1
+            or search.get("files_downloaded") is not False
+            or not isinstance(search.get("criteria"), dict)
+            or not isinstance(search.get("index"), list)
+            or len(json.dumps(search, ensure_ascii=False).encode()) > 65_536
+        ):
+            raise HTTPException(422, "O arquivo contém um índice de pesquisa inválido.")
+    key = int(owner_id[:16], 16)
+    if key >= 2**63:
+        key -= 2**64
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
+    count = await session.scalar(
+        select(func.count()).select_from(Collection).where(Collection.owner_id == owner_id)
+    )
+    if count >= 50:
+        raise HTTPException(409, "Esta conta atingiu o limite de 50 coleções.")
+    collection = Collection(
+        owner_id=owner_id, name=payload.name.strip(), description=payload.description
+    )
+    session.add(collection)
+    await session.flush()
+    for archived in payload.items:
+        existing_ids = set()
+        for source in archived.sources:
+            existing = await session.scalar(
+                select(SourceReference).where(
+                    SourceReference.source == source.source,
+                    SourceReference.external_id == source.external_id,
+                )
+            )
+            if existing:
+                existing_ids.add(existing.dataset_id)
+        if len(existing_ids) > 1:
+            raise HTTPException(
+                409, "Uma referência do arquivo já está dividida em registos distintos."
+            )
+        dataset_id = next(iter(existing_ids), uuid4())
+        if not existing_ids:
+            session.add(
+                Dataset(
+                    id=dataset_id,
+                    title=archived.title,
+                    description=archived.description,
+                    doi=archived.doi,
+                    version=archived.version,
+                    authors=archived.authors,
+                    subjects=archived.subjects,
+                )
+            )
+            await session.flush()
+        for source in archived.sources:
+            await session.execute(
+                insert(SourceReference)
+                .values(
+                    dataset_id=dataset_id,
+                    source=source.source,
+                    external_id=source.external_id,
+                    url="",
+                    original_metadata=source.raw,
+                )
+                .on_conflict_do_nothing(constraint="uq_source_external_id")
+            )
+        annotation = archived.annotation
+        session.add(
+            CollectionItem(
+                collection_id=collection.id,
+                dataset_id=dataset_id,
+                note=annotation.note,
+                tags=annotation.tags,
+                decision=annotation.decision,
+                decision_reason=annotation.decision_reason,
+            )
+        )
+    for search in payload.searches:
+        digest = hashlib.sha256(json.dumps(search, sort_keys=True).encode()).hexdigest()
+        session.add(
+            SearchHistory(collection_id=collection.id, snapshot=search, receipt_digest=digest)
+        )
+    await session.flush()
+    result = await describe(session, collection)
+    await session.commit()
+    return result
+
+
 @router.get("/{identifier}", response_model=CollectionDetail)
 async def detail_collection(identifier: UUID, session: Session, owner_id: Owner):
     value = await owned(session, identifier, owner_id)
@@ -343,6 +471,67 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
             for dataset, item in rows
         },
     )
+
+
+@router.get("/{identifier}/archive")
+async def export_collection(identifier: UUID, session: Session, owner_id: Owner):
+    collection = await owned(session, identifier, owner_id)
+    rows = (
+        await session.execute(
+            select(Dataset, CollectionItem)
+            .join(CollectionItem)
+            .where(CollectionItem.collection_id == identifier)
+            .order_by(CollectionItem.created_at)
+        )
+    ).all()
+    items = []
+    for dataset, item in rows:
+        sources = (
+            await session.scalars(
+                select(SourceReference).where(SourceReference.dataset_id == dataset.id)
+            )
+        ).all()
+        items.append(
+            {
+                "title": dataset.title,
+                "doi": dataset.doi,
+                "version": dataset.version,
+                "description": dataset.description,
+                "authors": dataset.authors,
+                "subjects": dataset.subjects,
+                "annotation": ItemAnnotation(
+                    note=item.note,
+                    tags=item.tags or [],
+                    decision=item.decision,
+                    decision_reason=item.decision_reason,
+                ).model_dump(),
+                "sources": [
+                    {
+                        "source": source.source,
+                        "external_id": source.external_id,
+                        "raw": source.original_metadata,
+                    }
+                    for source in sources
+                ],
+            }
+        )
+    searches = (
+        await session.scalars(
+            select(SearchHistory)
+            .where(SearchHistory.collection_id == identifier)
+            .order_by(SearchHistory.created_at)
+        )
+    ).all()
+    archive = {
+        "format": "ads-collection-v1",
+        "name": collection.name,
+        "description": collection.description,
+        "items": items,
+        "searches": [row.snapshot for row in searches],
+    }
+    if len(json.dumps(archive, ensure_ascii=False).encode()) > 5_000_000:
+        raise HTTPException(413, "O arquivo excede 5 MB. Exporte menos referências.")
+    return archive
 
 
 @router.get("/{identifier}/dossier")

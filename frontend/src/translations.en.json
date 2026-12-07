@@ -1,4 +1,12 @@
 {
+  "Transportar coleções": "Move collections",
+  "O arquivo guarda referências, decisões e índices de pesquisa; não inclui os ficheiros dos datasets.": "The archive contains references, decisions and search indexes; it does not include dataset files.",
+  "Exportar coleção JSON": "Export collection JSON",
+  "Importar arquivo JSON": "Import JSON archive",
+  "Não foi possível exportar a coleção.": "The collection could not be exported.",
+  "Não foi possível importar a coleção.": "The collection could not be imported.",
+  "O arquivo excede 5 MB.": "The archive exceeds 5 MB.",
+  "Coleção importada. Confirme os metadados e ligações à origem.": "Collection imported. Check the metadata and links at the source.",
   "ASSISTÊNCIA LOCAL": "LOCAL ASSISTANCE",
   "Perguntar à coleção": "Ask the collection",
   "A resposta usa apenas os metadados e decisões guardados. Confirme sempre as fontes originais.": "The answer uses only saved metadata and decisions. Always check the original sources.",
