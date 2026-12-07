@@ -1008,3 +1008,15 @@
   display: grid;
   gap: 0.4rem;
 }
+.saved-search-check {
+  width: 100%;
+}
+.saved-search-check > div {
+  margin: 0.8rem 0;
+  padding: 1.1rem;
+  border-left: 3px solid #168276;
+  background: #f5faf7;
+}
+.saved-search-check p {
+  margin: 0.45rem 0;
+}
