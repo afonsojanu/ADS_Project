@@ -20,11 +20,15 @@ O mapa das relações mostra apenas ligações recebidas da fonte e permite sele
 
 Criar uma coleção, guardar referências e selecionar entre dois e quatro datasets para comparar. A ficha guardada é um snapshot identificado como tal. Na biblioteca, marque cada referência como candidata, por avaliar ou excluída; a exclusão exige um motivo. É possível filtrar candidatos na comparação e exportar o registo das decisões em texto, sem incluir ficheiros. As coleções pertencem à sessão do navegador ou à conta autenticada. Não existe partilha direta de coleções entre contas.
 
+Em **Coleções → Triagem entre pesquisas**, os mesmos critérios são aplicados às referências já guardadas na coleção, mesmo que tenham sido encontradas em páginas de pesquisa diferentes. A ordenação cobre apenas essas referências. Em **Biblioteca**, abra uma referência e escolha **Verificar alterações** para comparar título, DOI, versão, licença, acesso, descrição e ficheiros declarados com a consulta atual a cada fonte. Uma falha da fonte é assinalada; o snapshot guardado não é alterado. Em **Dossiê**, consulte o objetivo, pesquisas e filtros, decisões e preparações ligadas à coleção e exporte o resumo textual. O dossiê não contém o conteúdo dos datasets.
+
 ## Preparar CSV
 
 Escolher um CSV local UTF-8 ou uma distribuição CSV pública do Zenodo. Indicar a licença local quando conhecida e confirmar as condições de reutilização. O perfil apresenta amostra, dimensões, duplicados, vazios e tipos inferidos. Apenas o campo vazio é ausência; textos como NA e espaços conservam-se.
 
 Na ficha de cada dataset, a secção Ficheiros e preparação indica se a importação direta é possível com os metadados disponíveis, se o tamanho ainda será verificado ou porque o ficheiro não entra neste fluxo. O servidor volta a confirmar o acesso, a ligação e o tamanho antes de processar o CSV; o utilizador tem de confirmar que pode tratar o ficheiro.
+
+Ao iniciar a preparação de um CSV público do Zenodo a partir de uma referência guardada, a coleção, o objetivo e a decisão acompanham a preparação, incluindo a importação em fila. A API confirma que a referência pertence à coleção do utilizador. Para um CSV cujo tamanho declarado excede o limite local, **Descarregar plano sem importar o ficheiro** cria apenas um JSON com metadados e passos a verificar num ambiente adequado. Esse plano não analisa o conteúdo nem descarrega o CSV.
 
 Na limpeza, escolher colunas, deduplicação e tratamento dos vazios. Pré-visualizar e confirmar. A ordem é seleção de colunas, deduplicação e tratamento dos vazios. O original fica intacto. Alterar a limpeza invalida partições e exige rever as anotações.
 

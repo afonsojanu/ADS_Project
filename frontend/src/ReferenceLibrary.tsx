@@ -10,6 +10,7 @@ import {
 } from "./metadata";
 import { collectionBibtex } from "./citations";
 import type { ItemAnnotation } from "./Collections";
+import ReferenceRefresh from "./ReferenceRefresh";
 
 const emptyAnnotation: ItemAnnotation = {
   note: null,
@@ -362,6 +363,7 @@ export default function ReferenceLibrary({
             </div>
             {selected && (
               <aside
+                key={selected.id}
                 className="library-inspector"
                 aria-label={t("Detalhe da referência selecionada")}
               >
@@ -436,7 +438,6 @@ export default function ReferenceLibrary({
                   </p>
                 )}
                 <DossierNote
-                  key={selected.id}
                   annotation={annotations[selected.id] ?? emptyAnnotation}
                   busy={busy}
                   onSave={(value) => onSaveAnnotation(selected.id, value)}
@@ -524,6 +525,7 @@ export default function ReferenceLibrary({
                     </p>
                   )}
                 </div>
+                <ReferenceRefresh key={selected.id} item={selected} />
                 <div className="library-actions">
                   <button type="button" onClick={() => onOpen(selected)}>
                     {t("Ver ficha completa")}

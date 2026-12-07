@@ -65,15 +65,17 @@ test("o dossiê guarda decisões e notas e exporta o índice sem ficheiros", asy
   await expect(page.locator(".collection-study-description")).toContainText(
     "Dados para comparar erosão.",
   );
-  await page
+  const library = page.locator(".reference-library:visible");
+  await expect(library.getByLabel("Decisão e contexto")).toHaveCount(1);
+  await library
     .getByLabel("Decisão e contexto")
     .fill("Confirmar licença com a equipa.");
-  await page.getByLabel("Etiquetas").fill("Costa, Por rever");
-  await page.getByLabel("Decisão de seleção").selectOption("candidate");
-  await page
+  await library.getByLabel("Etiquetas").fill("Costa, Por rever");
+  await library.getByLabel("Decisão de seleção").selectOption("candidate");
+  await library
     .getByLabel("Fundamento da decisão")
     .fill("Série temporal relevante.");
-  await page.getByRole("button", { name: "Guardar notas" }).click();
+  await library.getByRole("button", { name: "Guardar notas" }).click();
   await expect(page.locator(".action-feedback")).toContainText(
     "Notas da referência guardadas.",
   );
@@ -84,12 +86,14 @@ test("o dossiê guarda decisões e notas e exporta o índice sem ficheiros", asy
     decision_reason: "Série temporal relevante.",
   });
   await page.reload();
-  await expect(page.getByLabel("Decisão e contexto")).toHaveValue(
+  await expect(library.getByLabel("Decisão e contexto")).toHaveValue(
     annotation.note ?? "",
   );
-  await expect(page.getByLabel("Decisão de seleção")).toHaveValue("candidate");
+  await expect(library.getByLabel("Decisão de seleção")).toHaveValue(
+    "candidate",
+  );
   const reportPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar decisões" }).click();
+  await library.getByRole("button", { name: "Exportar decisões" }).click();
   const report = await reportPromise;
   expect(report.suggestedFilename()).toBe("ads-decisoes.txt");
   const decisionText = await readFile(await report.path(), "utf8");
@@ -98,7 +102,9 @@ test("o dossiê guarda decisões e notas e exporta o índice sem ficheiros", asy
   expect(decisionText).toContain("Série temporal relevante.");
   expect(decisionText).toContain("Observações costeiras");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar citações BibTeX" }).click();
+  await library
+    .getByRole("button", { name: "Exportar citações BibTeX" })
+    .click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("ads-referencias.bib");
   const bibliography = await readFile(await download.path(), "utf8");

@@ -23,10 +23,12 @@ export default function DatasetDetail({
   dataset,
   onClose,
   refresh = true,
+  researchContext,
 }: {
   dataset: Dataset;
   onClose: () => void;
   refresh?: boolean;
+  researchContext?: { collectionId: string; datasetId: string };
 }) {
   useLanguage();
   const [records, setRecords] = useState<Source[]>(dataset.sources);
@@ -256,7 +258,11 @@ export default function DatasetDetail({
                         {file.access ?? t("não disponibilizado")}
                       </p>
                       <div className="dossier-file-actions">
-                        <PrepareDistribution source={ref} file={file} />
+                        <PrepareDistribution
+                          source={ref}
+                          file={file}
+                          researchContext={researchContext}
+                        />
                         {file.access === "open" &&
                         safeLink(file.download_url) ? (
                           <a

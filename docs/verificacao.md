@@ -1,5 +1,11 @@
 # Verificar uma alteração
 
+## Percurso de investigação — 7 de dezembro de 2026
+
+Foram verificadas a triagem de referências guardadas entre páginas, a comparação a pedido com a origem, a associação de coleção/decisão à importação Zenodo, o plano apenas descritivo para CSV acima do limite e o dossiê exportável. Os testes cobrem metadados incompletos, alterações de licença e ficheiros grandes.
+
+Na base PostgreSQL de teste separada passaram **144 testes backend**; no frontend passaram **21 testes unitários**, formatação e build. Os novos percursos de browser passaram em computador e telemóvel. A regressão geral encontrou e permitiu corrigir um formulário duplicado na Biblioteca. Uma execução posterior na instância isolada passou **124 de 130** percursos; os seis testes de contas usavam portas fixas do ambiente habitual, foram corrigidos e passaram separadamente na instância isolada. A execução integral no CI do commit final é a referência para a suite conjunta. Uma repetição na instância habitual encontrou o limite de novas sessões acumulado pelos ensaios, sem apagar os dados de trabalho.
+
 ## Comandos locais
 
 Backend: `uv run ruff check src tests migrations`, `uv run ruff format --check src tests migrations` e `uv run pytest`. Sem `ADS_TEST_DATABASE_URL`, os testes de persistência são assinalados como ignorados; isso não prova a integridade da base.

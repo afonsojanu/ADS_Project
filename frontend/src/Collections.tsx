@@ -11,6 +11,8 @@ import {
 import { type Dataset } from "./metadata";
 import DatasetDetail from "./DatasetDetail";
 import Comparison from "./Comparison";
+import ResearchShortlist from "./ResearchShortlist";
+import ResearchDossier from "./ResearchDossier";
 import ReferenceLibrary from "./ReferenceLibrary";
 import {
   SearchHistory,
@@ -352,9 +354,9 @@ export default function Collections() {
   const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [selected, setSelected] = useState<Dataset | null>(null);
-  const [view, setView] = useState<"library" | "history" | "compare">(
-    "library",
-  );
+  const [view, setView] = useState<
+    "library" | "history" | "compare" | "shortlist" | "dossier"
+  >("library");
   useEffect(() => {
     setRename(
       state.collections.find((c) => c.id === state.activeId)?.name ?? "",
@@ -549,6 +551,10 @@ export default function Collections() {
         <DatasetDetail
           dataset={selected}
           refresh={false}
+          researchContext={{
+            collectionId: state.activeId,
+            datasetId: selected.id,
+          }}
           onClose={() => setSelected(null)}
         />
       ) : (
@@ -580,14 +586,49 @@ export default function Collections() {
               </button>
               <button
                 type="button"
+                aria-current={view === "shortlist" ? "page" : undefined}
+                onClick={() => setView("shortlist")}
+              >
+                {t("Triagem entre pesquisas")}
+              </button>
+              <button
+                type="button"
                 aria-current={view === "compare" ? "page" : undefined}
                 onClick={() => setView("compare")}
               >
                 {t("Comparar")}
               </button>
+              <button
+                type="button"
+                aria-current={view === "dossier" ? "page" : undefined}
+                onClick={() => setView("dossier")}
+              >
+                {t("Dossiê")}
+              </button>
               <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
             </nav>
             {view === "history" && <SearchHistory key={state.activeId} />}
+            {view === "dossier" && (
+              <ResearchDossier
+                key={state.activeId}
+                collectionId={state.activeId}
+              />
+            )}
+            {view === "shortlist" && !!state.detail.items.length && (
+              <ResearchShortlist
+                items={state.detail.items}
+                goal={state.detail.description ?? ""}
+                onOpen={setSelected}
+                scope="collection"
+              />
+            )}
+            {view === "shortlist" && !state.detail.items.length && (
+              <p className="metadata-note">
+                {t(
+                  "Guarde referências de uma ou mais pesquisas para as avaliar em conjunto.",
+                )}
+              </p>
+            )}
             {view === "compare" && (
               <Comparison
                 key={state.activeId}

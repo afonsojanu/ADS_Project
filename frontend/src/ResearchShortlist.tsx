@@ -15,10 +15,12 @@ export default function ResearchShortlist({
   items,
   goal,
   onOpen,
+  scope = "page",
 }: {
   items: Dataset[];
   goal: string;
   onOpen: (item: Dataset) => void;
+  scope?: "page" | "collection";
 }) {
   useLanguage();
   const [needs, setNeeds] = useState(defaultNeeds);
@@ -54,7 +56,9 @@ export default function ResearchShortlist({
           <h3 id="shortlist-title">{t("Por onde começar a análise")}</h3>
           <p>
             {t(
-              "Ordenação dos resultados desta página pelos critérios verificáveis nos metadados. Não avalia relevância científica, qualidade dos dados ou autorização de treino.",
+              scope === "page"
+                ? "Ordenação dos resultados desta página pelos critérios verificáveis nos metadados. Não avalia relevância científica, qualidade dos dados ou autorização de treino."
+                : "Compare as referências que guardou ao longo de várias pesquisas e páginas. Esta ordem usa apenas os critérios verificáveis nos metadados; não representa todos os resultados das fontes.",
             )}
           </p>
           {goal.trim() && (
@@ -109,38 +113,40 @@ export default function ResearchShortlist({
         </label>
       </fieldset>
       <ol className="research-shortlist-list">
-        {shortlist.slice(0, 3).map(({ item, confirmed, review, unmet }) => (
-          <li key={item.id}>
-            <div>
-              <strong>
-                {item.title ??
-                  item.sources.find((source) => source.title)?.title ??
-                  t("Título não disponibilizado")}
-              </strong>
-              <p>
-                {t(
-                  "{0} critérios declarados · {1} por confirmar · {2} não cumpridos",
-                  confirmed.length,
-                  review.length,
-                  unmet.length,
-                )}
-              </p>
-              <small>
-                {confirmed
-                  .map((finding) => finding.evidence)
-                  .filter(Boolean)
-                  .join(" · ") ||
-                  t(
-                    "Sem evidência suficiente nos metadados para confirmar os critérios escolhidos.",
+        {shortlist
+          .slice(0, scope === "page" ? 3 : undefined)
+          .map(({ item, confirmed, review, unmet }) => (
+            <li key={item.id}>
+              <div>
+                <strong>
+                  {item.title ??
+                    item.sources.find((source) => source.title)?.title ??
+                    t("Título não disponibilizado")}
+                </strong>
+                <p>
+                  {t(
+                    "{0} critérios declarados · {1} por confirmar · {2} não cumpridos",
+                    confirmed.length,
+                    review.length,
+                    unmet.length,
                   )}
-              </small>
-            </div>
-            <button type="button" onClick={() => onOpen(item)}>
-              {t("Examinar ficha")}
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </li>
-        ))}
+                </p>
+                <small>
+                  {confirmed
+                    .map((finding) => finding.evidence)
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    t(
+                      "Sem evidência suficiente nos metadados para confirmar os critérios escolhidos.",
+                    )}
+                </small>
+              </div>
+              <button type="button" onClick={() => onOpen(item)}>
+                {t("Examinar ficha")}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
       </ol>
       <p className="research-shortlist-note">
         {t(
