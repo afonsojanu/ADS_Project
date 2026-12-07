@@ -129,6 +129,18 @@ class CollectionItem(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class CollectionItemRevision(Identity, Base):
+    __tablename__ = "collection_item_revisions"
+
+    collection_id: Mapped[UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    dataset_id: Mapped[UUID] = mapped_column(ForeignKey("datasets.id", ondelete="CASCADE"))
+    actor_owner_id: Mapped[str] = mapped_column(String(64))
+    before: Mapped[dict] = mapped_column(JSONB)
+    after: Mapped[dict] = mapped_column(JSONB)
+
+
 class Relation(Identity, Base):
     __tablename__ = "relations"
     __table_args__ = (

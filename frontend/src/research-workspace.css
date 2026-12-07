@@ -915,3 +915,32 @@
     flex-direction: column;
   }
 }
+.decision-history {
+  margin: 1.5rem 0;
+  padding: 1rem 0;
+  border-top: 1px solid #dfe7e4;
+  border-bottom: 1px solid #dfe7e4;
+}
+.decision-history summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.decision-history summary span {
+  color: #647a74;
+  font-weight: 400;
+}
+.decision-history ol {
+  margin: 1rem 0 0;
+  padding-left: 1.5rem;
+}
+.decision-history li {
+  padding: 0.7rem 0;
+}
+.decision-history time {
+  color: #55736b;
+  font-size: 0.82rem;
+}
+.decision-history li p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}

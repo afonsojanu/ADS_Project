@@ -142,6 +142,35 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
             assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
 
 
+async def test_item_decisions_keep_private_history_without_duplicate_noop(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        created = await owner.post("/api/collections", headers=headers, json={"name": "Estudo"})
+        identifier = created.json()["id"]
+        saved = await owner.post(
+            f"/api/collections/{identifier}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = saved.json()["items"][0]["id"]
+        base = f"/api/collections/{identifier}/items/{dataset_id}"
+        for _ in range(2):
+            assert (
+                await owner.patch(
+                    base,
+                    headers=headers,
+                    json={"decision": "candidate", "note": "Adequado"},
+                )
+            ).status_code == 200
+        history = (await owner.get(base + "/history")).json()
+        assert len(history) == 1
+        assert history[0]["before"]["decision"] == "review"
+        assert history[0]["after"]["note"] == "Adequado"
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            assert (await other.get(base + "/history")).status_code == 404
+
+
 async def test_invalid_names_and_session_are_rejected(collection_app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"

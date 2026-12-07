@@ -22,6 +22,7 @@ from ads.models import (
     AnonymousSession,
     Collection,
     CollectionItem,
+    CollectionItemRevision,
     Dataset,
     Preparation,
     SearchHistory,
@@ -455,6 +456,12 @@ async def annotate_item(
     item = await session.get(CollectionItem, (identifier, dataset_id))
     if item is None:
         raise HTTPException(404, "Referência não encontrada na coleção.")
+    before = ItemAnnotation(
+        note=item.note,
+        tags=list(item.tags or []),
+        decision=item.decision,
+        decision_reason=item.decision_reason,
+    ).model_dump()
     changed = payload.model_fields_set
     if "note" in changed:
         item.note = payload.note
@@ -466,14 +473,52 @@ async def annotate_item(
         item.decision_reason = payload.decision_reason
     elif "decision" in changed:
         item.decision_reason = None
-    collection.updated_at = datetime.now(UTC)
-    await session.commit()
-    return ItemAnnotation(
+    after = ItemAnnotation(
         note=item.note,
-        tags=item.tags,
+        tags=list(item.tags or []),
         decision=item.decision,
         decision_reason=item.decision_reason,
-    )
+    ).model_dump()
+    if after != before:
+        session.add(
+            CollectionItemRevision(
+                collection_id=identifier,
+                dataset_id=dataset_id,
+                actor_owner_id=owner_id,
+                before=before,
+                after=after,
+            )
+        )
+    collection.updated_at = datetime.now(UTC)
+    await session.commit()
+    return ItemAnnotation.model_validate(after)
+
+
+@router.get("/{identifier}/items/{dataset_id}/history")
+async def item_history(identifier: UUID, dataset_id: UUID, session: Session, owner_id: Owner):
+    await owned(session, identifier, owner_id)
+    if await session.get(CollectionItem, (identifier, dataset_id)) is None:
+        raise HTTPException(404, "Referência não encontrada na coleção.")
+    rows = (
+        await session.scalars(
+            select(CollectionItemRevision)
+            .where(
+                CollectionItemRevision.collection_id == identifier,
+                CollectionItemRevision.dataset_id == dataset_id,
+            )
+            .order_by(CollectionItemRevision.created_at.desc(), CollectionItemRevision.id.desc())
+            .limit(100)
+        )
+    ).all()
+    return [
+        {
+            "id": str(value.id),
+            "created_at": value.created_at,
+            "before": value.before,
+            "after": value.after,
+        }
+        for value in rows
+    ]
 
 
 @router.post("/{identifier}/items", response_model=CollectionDetail)

@@ -680,6 +680,7 @@ export default function Collections() {
             )}
             {view === "library" && !!state.detail.items.length && (
               <ReferenceLibrary
+                collectionId={state.activeId}
                 collectionName={state.detail.name}
                 studyObjective={state.detail.description}
                 items={state.detail.items}
