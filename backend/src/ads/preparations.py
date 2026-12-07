@@ -21,7 +21,15 @@ from ads.csv_cleaning import CleaningConfirmation, CleaningPlan, clean_csv
 from ads.csv_profile import parse_csv, profile_csv
 from ads.csv_split import SplitPlan, split_csv
 from ads.identity import owner_still_valid
-from ads.models import Account, AnonymousSession, Preparation, PreparationAsset
+from ads.models import (
+    Account,
+    AnonymousSession,
+    Collection,
+    CollectionItem,
+    Preparation,
+    PreparationAsset,
+    SourceReference,
+)
 from ads.processing import preparation_slot
 
 router = APIRouter(prefix="/api/preparations", tags=["Preparação de dados"])
@@ -244,6 +252,9 @@ async def store(
         )
         if value is None or value.expires_at <= datetime.now(UTC):
             raise HTTPException(410, "A preparação deixou de estar disponível.")
+    context = provenance.get("research_context")
+    if context:
+        value.collection_id = UUID(context["collection_id"])
     value.status = "profiled"
     value.provenance = provenance
     value.parameters = {"separator": separator, "encoding": "utf-8-sig"}
@@ -325,6 +336,52 @@ class RemoteSelection(BaseModel):
     filename: str = Field(max_length=256)
     separator: Literal[",", ";", "\t"] = ","
     rights_confirmed: Literal[True]
+    collection_id: UUID | None = None
+    dataset_id: UUID | None = None
+
+
+async def research_context(
+    payload: RemoteSelection, session: Session, owner_id: str
+) -> dict | None:
+    if payload.collection_id is None and payload.dataset_id is None:
+        return None
+    if payload.collection_id is None or payload.dataset_id is None:
+        raise HTTPException(422, "Indique a coleção e a referência em conjunto.")
+    row = (
+        await session.execute(
+            select(Collection, CollectionItem, SourceReference)
+            .join(CollectionItem, CollectionItem.collection_id == Collection.id)
+            .join(SourceReference, SourceReference.dataset_id == CollectionItem.dataset_id)
+            .where(
+                Collection.id == payload.collection_id,
+                Collection.owner_id == owner_id,
+                CollectionItem.dataset_id == payload.dataset_id,
+                SourceReference.source == "zenodo",
+                SourceReference.external_id == payload.record_id,
+            )
+            .limit(1)
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(404, "A referência Zenodo não pertence a esta coleção.")
+    collection, item, source = row
+    record = source.original_metadata
+    metadata = record.get("metadata") or {}
+    return {
+        "collection_id": str(collection.id),
+        "collection_name": collection.name,
+        "study_objective": collection.description,
+        "dataset_id": str(item.dataset_id),
+        "decision": item.decision,
+        "decision_reason": item.decision_reason,
+        "source": "zenodo",
+        "source_id": source.external_id,
+        "saved_title": metadata.get("title"),
+        "saved_version": metadata.get("version"),
+        "saved_license": (metadata.get("license") or {}).get("id"),
+        "saved_doi": record.get("doi") or metadata.get("doi"),
+        "saved_at": source.retrieved_at.isoformat(),
+    }
 
 
 @router.post("/zenodo/jobs", status_code=202)
@@ -340,6 +397,7 @@ async def queue_zenodo_import(
     await session.execute(text("SELECT pg_advisory_xact_lock(220019)"))
     if not await owner_still_valid(request, session, owner_id):
         raise HTTPException(401, "A sessão expirou durante a importação.")
+    context = await research_context(payload, session, owner_id)
     count = await session.scalar(
         select(func.count())
         .select_from(Preparation)
@@ -354,12 +412,14 @@ async def queue_zenodo_import(
         raise HTTPException(503, "O limite de registos temporários foi atingido.")
     value = Preparation(
         owner_id=owner_id,
+        collection_id=payload.collection_id,
         status="queued",
         provenance={
             "origin": "zenodo",
             "job_kind": "zenodo_import",
             "record_id": payload.record_id,
             "filename": payload.filename,
+            **({"research_context": context} if context else {}),
             "rights_confirmation": (
                 "Confirmação declarada pelo utilizador; não é validação jurídica."
             ),
@@ -379,12 +439,13 @@ async def import_zenodo(
     payload: RemoteSelection, request: Request, session: Session, owner_id: Owner
 ):
     async with preparation_slot(request):
+        context = await research_context(payload, session, owner_id)
         content, provenance = await fetch_zenodo_content(request.app, payload)
         return await store(
             content,
             payload.filename,
             payload.separator,
-            provenance,
+            {**provenance, **({"research_context": context} if context else {})},
             request,
             session,
             owner_id,
@@ -462,6 +523,7 @@ async def process_next_preparation_job(app) -> bool:
         owner_id = value.owner_id
         record_id = value.provenance["record_id"]
         name = value.provenance["filename"]
+        context = value.provenance.get("research_context")
         separator = value.parameters["separator"]
         value.status = "running"
         value.job_started_at = now
@@ -480,7 +542,7 @@ async def process_next_preparation_job(app) -> bool:
                     content,
                     name,
                     separator,
-                    provenance,
+                    {**provenance, **({"research_context": context} if context else {})},
                     None,
                     session,
                     owner_id,

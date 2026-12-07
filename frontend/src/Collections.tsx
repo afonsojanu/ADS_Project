@@ -550,6 +550,7 @@ export default function Collections() {
         <DatasetDetail
           dataset={selected}
           refresh={false}
+          researchContext={{ collectionId: state.activeId, datasetId: selected.id }}
           onClose={() => setSelected(null)}
         />
       ) : (

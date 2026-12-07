@@ -664,6 +664,17 @@
   border-top: 1px solid #c8d4d7;
   border-bottom: 1px solid #c8d4d7;
 }
+.preparation-research-context {
+  margin: 18px 0;
+  padding: 18px 20px;
+  border-left: 4px solid #166f76;
+  border-radius: 0 12px 12px 0;
+  background: #eaf2f1;
+}
+.preparation-research-context p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
 .reference-refresh-heading {
   display: flex;
   align-items: flex-start;

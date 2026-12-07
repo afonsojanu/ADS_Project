@@ -170,6 +170,45 @@ async def test_remote_import_job_is_queued_without_downloading(collection_app):
     collection_app.state.upstream = original_client
 
 
+async def test_remote_job_keeps_owned_collection_selection_context(collection_app):
+    transport = httpx.ASGITransport(app=collection_app)
+    headers = {"X-ADS-Request": "1"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as owner:
+        collection = await owner.post(
+            "/api/collections",
+            headers=headers,
+            json={"name": "Estudo de clima", "description": "Comparar séries temporais"},
+        )
+        collection_id = collection.json()["id"]
+        selected = await owner.post(
+            f"/api/collections/{collection_id}/items",
+            headers=headers,
+            json={"source": "zenodo", "external_id": "23077368"},
+        )
+        dataset_id = selected.json()["items"][0]["id"]
+        payload = {
+            "record_id": "23077368",
+            "filename": "data.csv",
+            "rights_confirmed": True,
+            "collection_id": collection_id,
+            "dataset_id": dataset_id,
+        }
+        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
+            rejected = await other.post(
+                "/api/preparations/zenodo/jobs", headers=headers, json=payload
+            )
+            assert rejected.status_code == 404
+        queued = await owner.post(
+            "/api/preparations/zenodo/jobs", headers=headers, json=payload
+        )
+        assert queued.status_code == 202
+        context = queued.json()["provenance"]["research_context"]
+        assert context["collection_id"] == collection_id
+        assert context["dataset_id"] == dataset_id
+        assert context["study_objective"] == "Comparar séries temporais"
+        assert context["saved_license"] == "cc-by-4.0"
+
+
 async def test_remote_import_worker_commits_profile_and_keeps_original():
     address = os.environ.get("ADS_TEST_DATABASE_URL")
     if not address:

@@ -17,6 +17,7 @@ import Annotation from "./Annotation";
 import Export from "./Export";
 import { type Source } from "./metadata";
 import { preparationEligibility } from "./preparationEligibility";
+import { metadataPreparationPlan } from "./preparationPlan";
 
 export interface Profile {
   row_count: number;
@@ -67,6 +68,21 @@ export interface Prepared {
       result_sha256: string;
     };
     doi?: string | null;
+    research_context?: {
+      collection_id: string;
+      collection_name: string;
+      study_objective: string | null;
+      dataset_id: string;
+      decision: string;
+      decision_reason: string | null;
+      source: string;
+      source_id: string;
+      saved_title: string | null;
+      saved_version: string | null;
+      saved_license: string | null;
+      saved_doi: string | null;
+      saved_at: string;
+    };
   };
   parameters: {
     separator: string;
@@ -103,6 +119,8 @@ interface Candidate {
   filename: string;
   license: string | null;
   title: string | null;
+  collection_id?: string;
+  dataset_id?: string;
 }
 interface Limits {
   max_upload_bytes: number;
@@ -476,6 +494,9 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
                     filename: candidate.filename,
                     separator,
                     rights_confirmed: true,
+                    ...(candidate.collection_id && candidate.dataset_id
+                      ? { collection_id: candidate.collection_id, dataset_id: candidate.dataset_id }
+                      : {}),
                   }),
                 },
               ),
@@ -503,9 +524,11 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
 export function PrepareDistribution({
   source,
   file,
+  researchContext,
 }: {
   source: Source;
   file: NonNullable<Source["distributions"]>[number];
+  researchContext?: { collectionId: string; datasetId: string };
 }) {
   useLanguage();
   const state = usePreparation();
@@ -514,6 +537,10 @@ export function PrepareDistribution({
     file,
     state.limits.max_upload_bytes,
   );
+  const largeCsv =
+    !!file.name?.toLowerCase().endsWith(".csv") &&
+    file.size_bytes != null &&
+    file.size_bytes > state.limits.max_upload_bytes;
   return (
     <div className={`preparation-readiness is-${eligibility.status}`}>
       <p>{t(eligibility.reason)}</p>
@@ -526,11 +553,36 @@ export function PrepareDistribution({
               filename: file.name!,
               license: source.license ?? null,
               title: source.title,
+              collection_id: researchContext?.collectionId,
+              dataset_id: researchContext?.datasetId,
             })
           }
         >
           {t("Continuar para preparação")}
           <span className="sr-only">: {file.name}</span>
+        </button>
+      )}
+      {largeCsv && (
+        <button
+          type="button"
+          onClick={() => {
+            const plan = metadataPreparationPlan(
+              source,
+              file,
+              state.limits.max_upload_bytes,
+              researchContext,
+            );
+            const url = URL.createObjectURL(
+              new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" }),
+            );
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "ads-plano-metadados.json";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }}
+        >
+          {t("Descarregar plano sem importar o ficheiro")}
         </button>
       )}
     </div>
@@ -824,6 +876,23 @@ export default function Preparation() {
             {t("Perfil de ")}
             {state.current.provenance.filename}
           </h3>
+          {state.current.provenance.research_context && (
+            <div className="preparation-research-context">
+              <strong>{t("Escolhido na coleção")} {state.current.provenance.research_context.collection_name}</strong>
+              <p>{state.current.provenance.research_context.saved_title}</p>
+              {state.current.provenance.research_context.study_objective && (
+                <p>{t("Objetivo do estudo")}: {state.current.provenance.research_context.study_objective}</p>
+              )}
+              <p>{t("Decisão guardada")}: {t(({
+                candidate: "Candidato",
+                excluded: "Excluído",
+                review: "Por avaliar",
+              } as Record<string, string>)[state.current.provenance.research_context.decision] ?? "Por avaliar")}</p>
+              {state.current.provenance.research_context.decision_reason && (
+                <p>{t("Fundamento")}: {state.current.provenance.research_context.decision_reason}</p>
+              )}
+            </div>
+          )}
           {state.current.status !== "expired" && (
             <aside className="selection-banner">
               <div>
