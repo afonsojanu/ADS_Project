@@ -41,4 +41,14 @@ describe("elegibilidade para preparação", () => {
       preparationEligibility(source, { ...file, size_bytes: null }, 100).status,
     ).toBe("review");
   });
+  it("aceita TSV público e continua a rejeitar outros formatos", () => {
+    expect(
+      preparationEligibility(source, { ...file, name: "dados.tsv" }, 100)
+        .status,
+    ).toBe("ready");
+    expect(
+      preparationEligibility(source, { ...file, name: "dados.pdf" }, 100)
+        .status,
+    ).toBe("blocked");
+  });
 });

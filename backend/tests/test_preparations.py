@@ -80,6 +80,29 @@ async def test_local_original_profile_isolation_and_expiration(collection_app):
         )
 
 
+async def test_local_tsv_requires_tabulation_and_keeps_original(collection_app):
+    content = b"id\tvalue\n1\t2\n3\t4\n"
+    headers = {"X-ADS-Request": "1", "Content-Type": "text/tab-separated-values"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+    ) as client:
+        invalid = await client.post(
+            "/api/preparations?name=data.tsv&rights_confirmed=true",
+            content=content,
+            headers=headers,
+        )
+        assert invalid.status_code == 422
+        created = await client.post(
+            "/api/preparations?name=data.tsv&separator=%09&rights_confirmed=true",
+            content=content,
+            headers=headers,
+        )
+        assert created.status_code == 201
+        assert created.json()["provenance"]["profile"]["column_count"] == 2
+        original = await client.get(f"/api/preparations/{created.json()['id']}/original")
+        assert original.content == content
+
+
 async def test_upload_limits_and_invalid_input(collection_app):
     collection_app.state.settings.max_upload_bytes = 32
     async with httpx.AsyncClient(

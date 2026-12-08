@@ -226,7 +226,7 @@ export function preparationProgress(state: State) {
                 : current.status === "failed"
                   ? "Importação falhada"
                   : "Original preservado"
-          : "Escolher CSV",
+          : "Escolher CSV ou TSV",
       },
       {
         id: "perfil-atual",
@@ -478,7 +478,11 @@ export function PreparationProvider({ children }: { children: ReactNode }) {
                 `/api/preparations?${params}`,
                 {
                   method: "POST",
-                  headers: { "Content-Type": "text/csv" },
+                  headers: {
+                    "Content-Type": file.name.toLowerCase().endsWith(".tsv")
+                      ? "text/tab-separated-values"
+                      : "text/csv",
+                  },
                   body: file,
                 },
               ),
@@ -545,7 +549,7 @@ export function PrepareDistribution({
     state.limits.max_upload_bytes,
   );
   const largeCsv =
-    !!file.name?.toLowerCase().endsWith(".csv") &&
+    !!file.name?.toLowerCase().match(/\.(csv|tsv)$/) &&
     file.size_bytes != null &&
     file.size_bytes > state.limits.max_upload_bytes;
   return (
@@ -609,6 +613,10 @@ export default function Preparation() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [separator, setSeparator] = useState(",");
+  useEffect(() => {
+    if (state.candidate?.filename.toLowerCase().endsWith(".tsv"))
+      setSeparator("\t");
+  }, [state.candidate?.filename]);
   const [license, setLicense] = useState("");
   const [rights, setRights] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -659,13 +667,13 @@ export default function Preparation() {
       aria-labelledby="preparation-title"
     >
       <p className="eyebrow">{t("ANTES DE TRANSFORMAR")}</p>
-      <h2 id="preparation-title">{t("Preparar um CSV")}</h2>
+      <h2 id="preparation-title">{t("Preparar dados tabulares")}</h2>
       <div className="preparation-entry-path">
         <div>
           <strong>{t("Partir de uma referência guardada")}</strong>
           <p>
             {t(
-              "Abra uma referência na biblioteca e escolha um CSV público indicado pelo Zenodo. A preparação fica associada ao dataset e à coleção de origem.",
+              "Abra uma referência na biblioteca e escolha um CSV ou TSV público indicado pelo Zenodo. A preparação fica associada ao dataset e à coleção de origem.",
             )}
           </p>
           <a href="#referencias-guardadas">
@@ -676,7 +684,7 @@ export default function Preparation() {
           <strong>{t("Partir de um ficheiro local")}</strong>
           <p>
             {t(
-              "Importe um CSV autorizado para experimentar o percurso de preparação sem referência associada.",
+              "Importe um CSV ou TSV autorizado para experimentar o percurso de preparação sem referência associada.",
             )}
           </p>
           <a href="#importacao">{t("Ir para importação")} ↗</a>
@@ -687,10 +695,12 @@ export default function Preparation() {
         className="preparation-saved-candidates"
         aria-labelledby="preparation-saved-title"
       >
-        <h3 id="preparation-saved-title">{t("CSV nas suas coleções")}</h3>
+        <h3 id="preparation-saved-title">
+          {t("Ficheiros tabulares nas suas coleções")}
+        </h3>
         <p>
           {t(
-            "Escolha um CSV público indexado pelo Zenodo. A licença e o tamanho devem ser confirmados antes da importação.",
+            "Escolha um CSV ou TSV público indexado pelo Zenodo. A licença e o tamanho devem ser confirmados antes da importação.",
           )}
         </p>
         {candidateError && (
@@ -702,7 +712,7 @@ export default function Preparation() {
           !candidateError &&
           !savedCandidates.length &&
           !candidateMore && (
-            <p>{t("Ainda não há CSV públicos nas coleções.")}</p>
+            <p>{t("Ainda não há CSV ou TSV públicos nas coleções.")}</p>
           )}
         <ul>
           {savedCandidates.map((candidate, index) => (
@@ -725,7 +735,7 @@ export default function Preparation() {
                 }
                 onClick={() => state.choose(candidate)}
               >
-                {t("Selecionar CSV")}
+                {t("Selecionar ficheiro")}
               </button>
             </li>
           ))}
@@ -744,7 +754,7 @@ export default function Preparation() {
         <summary>{t("Condições e limites de importação")}</summary>
         <p>
           {t(
-            "Importe um CSV local ou escolha um ficheiro público na ficha Zenodo. O original fica preservado durante",
+            "Importe um CSV ou TSV local ou escolha um ficheiro público na ficha Zenodo. O original fica preservado durante",
           )}{" "}
           {state.limits.temporary_retention_hours}
           {t(
@@ -845,7 +855,7 @@ export default function Preparation() {
                 ? t("Importação em espera. Pode continuar a usar a aplicação.")
                 : state.current.status === "running"
                   ? t(
-                      "A consultar e validar o CSV no Zenodo. O estado atualiza automaticamente.",
+                      "A consultar e validar o ficheiro no Zenodo. O estado atualiza automaticamente.",
                     )
                   : state.current.status === "failed"
                     ? importFailure(state.current.error_code)
@@ -854,7 +864,7 @@ export default function Preparation() {
                           "Os ficheiros expiraram; o registo conserva a proveniência.",
                         )
                       : t(
-                          "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro CSV.",
+                          "A preparação está disponível nesta sessão. Pode retomar o perfil ou importar outro ficheiro.",
                         )}
             </p>
           </div>
@@ -893,17 +903,20 @@ export default function Preparation() {
           </div>
         ) : (
           <>
-            <label htmlFor="csv-file">{t("CSV local")}</label>
+            <label htmlFor="csv-file">{t("CSV ou TSV local")}</label>
             <input
               id="csv-file"
               ref={fileInput}
-              aria-label={t("CSV local")}
+              aria-label={t("CSV ou TSV local")}
               className="sr-only"
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.tsv,text/csv,text/tab-separated-values"
               disabled={state.busy}
               onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
+                const selected = e.target.files?.[0] ?? null;
+                setFile(selected);
+                if (selected?.name.toLowerCase().endsWith(".tsv"))
+                  setSeparator("\t");
                 setRights(false);
               }}
             />
@@ -913,7 +926,7 @@ export default function Preparation() {
                 disabled={state.busy}
                 onClick={() => fileInput.current?.click()}
               >
-                {t("Escolher CSV")}
+                {t("Escolher CSV ou TSV")}
               </button>
               <span aria-live="polite">
                 {file?.name ?? t("Nenhum ficheiro selecionado")}
@@ -931,11 +944,15 @@ export default function Preparation() {
             />
           </>
         )}
-        <label htmlFor="csv-separator">{t("Separador do CSV")}</label>
+        <label htmlFor="csv-separator">{t("Separador do ficheiro")}</label>
         <select
           id="csv-separator"
           value={separator}
-          disabled={state.busy}
+          disabled={
+            state.busy ||
+            state.candidate?.filename.toLowerCase().endsWith(".tsv") ||
+            !!file?.name.toLowerCase().endsWith(".tsv")
+          }
           onChange={(e) => setSeparator(e.target.value)}
         >
           <option value=",">{t("Vírgula (,)")}</option>

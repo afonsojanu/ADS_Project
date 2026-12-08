@@ -191,7 +191,12 @@ def dcat_description(identifier, annotation, provenance, assets):
     known = license_url(provenance.get("license"))
     if known:
         graph.add((dataset, DCT.license, URIRef(known)))
-    graph.add((dataset, PROV.wasDerivedFrom, URIRef("original.csv")))
+    original_name = (
+        "original.tsv"
+        if str(provenance.get("filename", "")).lower().endswith(".tsv")
+        else "original.csv"
+    )
+    graph.add((dataset, PROV.wasDerivedFrom, URIRef(original_name)))
     doi = provenance.get("doi")
     if isinstance(doi, str) and re.fullmatch(r"10\.\d{4,9}/[^\s]+", doi, re.IGNORECASE):
         graph.add((dataset, DCT.identifier, Literal(doi)))
@@ -231,6 +236,11 @@ def quality_description(identifier, provenance):
     ):
         graph.bind(prefix, namespace)
     dataset = URIRef("urn:uuid:" + str(identifier))
+    original_name = (
+        "original.tsv"
+        if str(provenance.get("filename", "")).lower().endswith(".tsv")
+        else "original.csv"
+    )
     graph.add((dataset, RDF.type, DCAT.Dataset))
     profiles = {
         "original": provenance["profile"],
@@ -245,11 +255,11 @@ def quality_description(identifier, provenance):
         ),
     }
     for stage, profile in profiles.items():
-        distribution = URIRef(stage + ".csv")
+        distribution = URIRef(original_name if stage == "original" else stage + ".csv")
         graph.add((dataset, DCAT.distribution, distribution))
         graph.add((distribution, RDF.type, DCAT.Distribution))
         if stage == "cleaned":
-            graph.add((distribution, PROV.wasDerivedFrom, URIRef("original.csv")))
+            graph.add((distribution, PROV.wasDerivedFrom, URIRef(original_name)))
         for key, (label, calculate) in measures.items():
             metric = URIRef("urn:ads:metric:" + key)
             measurement = URIRef(f"urn:ads:measurement:{identifier}:{stage}:{key}")
@@ -297,7 +307,12 @@ root = Path(__file__).resolve().parent
 report = json.loads((root / "report.json").read_text())
 if platform.python_version_tuple()[:2] != tuple(report["python_version"].split(".")[:2]):
     raise SystemExit("Use a mesma versão major/minor de Python indicada no relatório.")
-original = (root / "original.csv").read_bytes()
+original_name = (
+    "original.tsv"
+    if str(report["provenance"].get("filename", "")).lower().endswith(".tsv")
+    else "original.csv"
+)
+original = (root / original_name).read_bytes()
 if hashlib.sha256(original).hexdigest() != report["provenance"]["sha256"]:
     raise SystemExit("Checksum do original divergente.")
 parameters = report["parameters"]
@@ -335,7 +350,15 @@ def build_package(
         raise HTTPException(
             422, "As contagens lidas pelo validador diferem das partições guardadas."
         )
-    files = {name + ".csv": assets[name] for name in ("original", "cleaned", *NAMES)}
+    original_name = (
+        "original.tsv"
+        if str(provenance.get("filename", "")).lower().endswith(".tsv")
+        else "original.csv"
+    )
+    files = {
+        original_name: assets["original"],
+        **{name + ".csv": assets[name] for name in ("cleaned", *NAMES)},
+    }
     files["split_lineage.json"] = assets["split_lineage"]
     files["dictionary.json"] = json_bytes(annotation)
     files["croissant.json"] = json_bytes(document)
@@ -370,7 +393,7 @@ def build_package(
     )
     files["README.txt"] = (
         "ADS_Project — pacote preparado\n\nPartições: train.csv, validation.csv, "
-        "test.csv. original.csv preserva os bytes importados; cleaned.csv conserva a "
+        f"test.csv. {original_name} preserva os bytes importados; cleaned.csv conserva a "
         "limpeza confirmada. split_lineage.json liga cada linha ao índice original, "
         "começando em zero.\n\nDocumentação: dictionary.json, report.json, "
         "LICENSE_SOURCE.txt, croissant.json, dcat.ttl, quality.ttl e validation.json. Croissant "

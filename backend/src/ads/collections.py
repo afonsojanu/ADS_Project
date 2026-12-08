@@ -443,7 +443,7 @@ async def preparable_references(
             for file in source.distributions:
                 name = str(file.get("name") or "") if isinstance(file, dict) else ""
                 if (
-                    name.lower().endswith(".csv")
+                    name.lower().endswith((".csv", ".tsv"))
                     and file.get("download_url")
                     and file.get("access") not in {"closed", "restricted"}
                 ):
