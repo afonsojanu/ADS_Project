@@ -74,7 +74,7 @@ summary:focus-visible {
   background: #f0f7f7;
 }
 #pesquisa .search-assistant .eyebrow {
-  color: var(--research-accent);
+  color: #075e59;
   letter-spacing: 0.05em;
 }
 #pesquisa .search-assistant-intro strong {
