@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { searchChanges, type IndexedReference } from "./searchChanges";
+import {
+  confirmedSearchChanges,
+  searchChanges,
+  type IndexedReference,
+} from "./searchChanges";
 
 const ref = (id: string, title: string): IndexedReference => ({
   title,
@@ -98,4 +102,18 @@ test("legacy indexes do not report new fields as changes", () => {
   expect(searchChanges([ref("1", "Climate")], [current]).changed).toHaveLength(
     0,
   );
+});
+
+test("partial source responses do not assert removed sources or changed metadata", () => {
+  const saved = {
+    ...ref("1", "Climate"),
+    references: [
+      { source: "zenodo", external_id: "1" },
+      { source: "openaire", external_id: "a" },
+    ],
+  };
+  const current = ref("1", "Climate");
+  const result = confirmedSearchChanges([saved], [current], false);
+  expect(result.changed).toEqual([]);
+  expect(result.absent).toEqual([]);
 });

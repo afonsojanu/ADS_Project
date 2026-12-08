@@ -1,5 +1,5 @@
-export const MAX_ARCHIVE_BYTES = 128_000_000;
-export const MAX_COMPRESSED_ARCHIVE_BYTES = 32_000_000;
+export const MAX_ARCHIVE_BYTES = 256_000_000;
+export const MAX_COMPRESSED_ARCHIVE_BYTES = 160_000_000;
 
 export async function readArchive(file: File): Promise<unknown> {
   const compressed = file.name.toLowerCase().endsWith(".gz");
@@ -26,7 +26,7 @@ export async function readArchive(file: File): Promise<unknown> {
       length += value.byteLength;
       if (length > MAX_ARCHIVE_BYTES) {
         await reader.cancel();
-        throw new Error("O arquivo descomprimido excede 128 MB.");
+        throw new Error("O arquivo descomprimido excede 256 MB.");
       }
       chunks.push(value);
     }

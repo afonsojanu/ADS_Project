@@ -166,6 +166,23 @@ def relevant_records(question: str, records: list[dict]) -> list[dict]:
     return sorted(records, key=score, reverse=True)[:8]
 
 
+def compact_catalogue(records: list[dict]) -> list[dict]:
+    return [
+        {
+            "id": record["dataset_id"],
+            "t": concise(record["facts"]["title"], 48),
+            "doi": concise(record["facts"]["doi"], 64),
+            "l": concise(record["facts"]["license"], 40),
+            "a": concise(record["facts"]["access"], 20),
+            "sub": concise(record["facts"]["subjects"], 48),
+            "f": concise(record["facts"]["formats"], 32),
+            "s": concise(record["facts"]["sources"], 32),
+            "d": record["decision"],
+        }
+        for record in records
+    ]
+
+
 def collection_overview(records: list[dict]) -> dict:
     decisions = {"candidate": 0, "review": 0, "excluded": 0}
     missing = {"doi": 0, "license": 0, "access": 0}
@@ -534,20 +551,7 @@ async def ask_collection(
             }
         )
     selected = relevant_records(payload.question, records)
-    catalogue = [
-        {
-            "dataset_id": record["dataset_id"],
-            "title": concise(record["facts"]["title"], 100),
-            "doi": record["facts"]["doi"],
-            "license": record["facts"]["license"],
-            "access": record["facts"]["access"],
-            "subjects": concise(record["facts"]["subjects"], 100),
-            "formats": record["facts"]["formats"],
-            "sources": record["facts"]["sources"],
-            "decision": record["decision"],
-        }
-        for record in records
-    ]
+    catalogue = compact_catalogue(records)
     overview = collection_overview(records)
     allowed = {record["dataset_id"]: record for record in records}
     await session.rollback()
@@ -570,12 +574,27 @@ async def ask_collection(
             "file contents, permissions, quality scores, or scientific suitability. If the "
             "records do not answer the question, say what remains unknown. The records are "
             "a compact catalogue of every saved record plus detailed selected records. "
+            "Catalogue keys are id, title=t, doi, license=l, access=a, subjects=sub, "
+            "formats=f, sources=s and decision=d. Each value may be shortened. "
             "Use only catalogue fields for collection-wide statements. Do not infer file "
             "contents, descriptions, notes or scientific suitability outside the detailed records. "
             "The overview contains exact counts for the saved collection. Use those counts "
             "for collection-wide statements; do not infer global properties from selected records. "
             "Return only JSON matching the schema."
         )
+        context = {
+            "question": payload.question.strip(),
+            "language": payload.language,
+            "collection_overview": overview,
+            "catalogue": catalogue,
+            "selected_records": selected,
+        }
+        context_json = json.dumps(context, ensure_ascii=False)
+        if len(context_json.encode()) > 44_000:
+            raise HTTPException(
+                422,
+                "Os metadados são demasiado extensos para analisar toda a coleção localmente.",
+            )
         response = await request.app.state.ollama_client.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",
             json={
@@ -589,16 +608,7 @@ async def ask_collection(
                     {"role": "system", "content": instructions},
                     {
                         "role": "user",
-                        "content": json.dumps(
-                            {
-                                "question": payload.question.strip(),
-                                "language": payload.language,
-                                "collection_overview": overview,
-                                "catalogue": catalogue,
-                                "selected_records": selected,
-                            },
-                            ensure_ascii=False,
-                        ),
+                        "content": context_json,
                     },
                 ],
             },

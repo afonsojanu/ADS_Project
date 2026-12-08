@@ -53,6 +53,17 @@ export function searchChanges(
   return { added, changed, absent };
 }
 
+export function confirmedSearchChanges(
+  saved: IndexedReference[],
+  current: IndexedReference[],
+  complete: boolean,
+) {
+  const compared = searchChanges(saved, current);
+  return complete
+    ? compared
+    : { added: compared.added, changed: [], absent: [] };
+}
+
 function differences(
   before: IndexedReference,
   after: IndexedReference,

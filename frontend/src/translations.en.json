@@ -1734,5 +1734,6 @@
   "A sua biblioteca começa aqui": "Your library starts here",
   "Crie uma coleção para guardar pesquisas, referências e decisões. Os ficheiros continuam nos repositórios de origem.": "Create a collection to save searches, references and decisions. Files remain in their original repositories.",
   "Explorar datasets": "Explore datasets",
-  "Assistência local · opcional": "Local assistance · optional"
+  "Assistência local · opcional": "Local assistance · optional",
+  "Consulta parcial: alterações e ausências não podem ser confirmadas enquanto uma fonte estiver indisponível.": "Partial query: changes and absences cannot be confirmed while a source is unavailable."
 }

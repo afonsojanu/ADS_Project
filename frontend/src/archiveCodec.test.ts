@@ -17,10 +17,10 @@ describe("portable collection archives", () => {
   });
 
   it("rejects a compressed payload that expands beyond the limit", async () => {
-    const output = await archiveDownload({ padding: "a".repeat(128_000_100) });
+    const output = await archiveDownload({ padding: "a".repeat(256_000_100) });
     const compressed = new File([output.blob], output.name);
     await expect(readArchive(compressed)).rejects.toThrow(
-      "descomprimido excede 128 MB",
+      "descomprimido excede 256 MB",
     );
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getLocale, t, useLanguage } from "./i18n";
-import { searchChanges, type IndexedReference } from "./searchChanges";
+import { confirmedSearchChanges, type IndexedReference } from "./searchChanges";
 import type { SavedSearch } from "./SearchHistory";
 
 interface CurrentPage {
@@ -24,9 +24,9 @@ interface CurrentPage {
 
 export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
   useLanguage();
-  const [result, setResult] = useState<ReturnType<typeof searchChanges> | null>(
-    null,
-  );
+  const [result, setResult] = useState<ReturnType<
+    typeof confirmedSearchChanges
+  > | null>(null);
   const [status, setStatus] = useState<CurrentPage["sources"]>([]);
   const [complete, setComplete] = useState(false);
   const [checkedAt, setCheckedAt] = useState("");
@@ -77,7 +77,9 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
             .slice(0, 20),
         })),
       }));
-      setResult(searchChanges(item.snapshot.index, indexed));
+      setResult(
+        confirmedSearchChanges(item.snapshot.index, indexed, current.complete),
+      );
       setStatus(current.sources);
       setComplete(current.complete);
       setCheckedAt(new Date().toISOString());
@@ -119,7 +121,7 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
           {!complete && (
             <p>
               {t(
-                "Consulta parcial: não é possível tirar conclusões sobre ausências.",
+                "Consulta parcial: alterações e ausências não podem ser confirmadas enquanto uma fonte estiver indisponível.",
               )}
             </p>
           )}

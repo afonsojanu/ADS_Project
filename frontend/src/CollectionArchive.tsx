@@ -48,12 +48,23 @@ export default function CollectionArchive({
     setBusy(true);
     setMessage("");
     try {
+      let upload: Blob | null = file.name.toLowerCase().endsWith(".gz")
+        ? file
+        : null;
+      if (!upload) {
+        await readArchive(file);
+        if (typeof CompressionStream !== "undefined") {
+          upload = await new Response(
+            file.stream().pipeThrough(new CompressionStream("gzip")),
+          ).blob();
+        }
+      }
       let imported: { id: string };
-      if (file.name.toLowerCase().endsWith(".gz")) {
+      if (upload) {
         const response = await fetch("/api/collections/import-gzip", {
           method: "POST",
           headers: { "Content-Type": "application/gzip", "X-ADS-Request": "1" },
-          body: file,
+          body: upload,
           signal: AbortSignal.timeout(60000),
         });
         if (!response.ok) {
