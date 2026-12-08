@@ -61,4 +61,24 @@ describe("índice unificado", () => {
     expect(result.possibleMatches).toBe(2);
     expect(result.items[0].possible_matches).toEqual(["two"]);
   });
+
+  it("conserva a descrição agregada quando a origem não a declara", () => {
+    const sparse = source("zenodo", "a", "Dados");
+    sparse.description = null;
+    const first = {
+      ...item("same-doi", sparse),
+      description: "Resumo agregado",
+    };
+    const result = unifyLoadedPages([{ page: 1, items: [first] }]);
+    expect(result.items[0].description).toBe("Resumo agregado");
+  });
+
+  it("assinala possíveis correspondências em qualquer título de origem", () => {
+    const first = item("first", source("openaire", "a", "Título A"));
+    first.sources.push(source("zenodo", "b", "Título B"));
+    const second = item("second", source("zenodo", "c", "Título B"));
+    const result = unifyLoadedPages([{ page: 1, items: [first, second] }]);
+    expect(result.items[0].possible_matches).toEqual(["second"]);
+    expect(result.items[1].possible_matches).toEqual(["first"]);
+  });
 });

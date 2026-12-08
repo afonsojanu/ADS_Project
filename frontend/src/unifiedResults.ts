@@ -27,6 +27,13 @@ export function unifyLoadedPages(pages: LoadedPage[]): UnifiedResults {
           seenRecords.add(`${item.id}:${sourceKey(source)}`);
         continue;
       }
+      for (const field of [
+        "title",
+        "description",
+        "license",
+        "access",
+      ] as const)
+        if (!current[field] && item[field]) current[field] = item[field];
       for (const source of item.sources) {
         if (
           !current.sources.some(
@@ -40,7 +47,7 @@ export function unifyLoadedPages(pages: LoadedPage[]): UnifiedResults {
     }
   }
 
-  const items = [...grouped.values()].map((item) => {
+  const items: Dataset[] = [...grouped.values()].map((item): Dataset => {
     const conflicts: string[] = [];
     const values: Record<
       "title" | "description" | "license" | "access",
@@ -57,26 +64,34 @@ export function unifyLoadedPages(pages: LoadedPage[]): UnifiedResults {
       ];
       if (known.length === 1) values[field] = known[0] ?? null;
       if (known.length > 1) conflicts.push(field);
+      if (known.length === 0) values[field] = item[field];
     }
     return { ...item, ...values, conflicts, possible_matches: [] };
   });
 
-  const titleGroups = new Map<string, Dataset[]>();
+  const titleGroups = new Map<string, Set<Dataset>>();
   for (const item of items) {
-    const title = item.sources
-      .find((source) => source.title)
-      ?.title?.trim()
-      .toLocaleLowerCase();
-    if (title)
-      titleGroups.set(title, [...(titleGroups.get(title) ?? []), item]);
+    for (const rawTitle of [
+      item.title,
+      ...item.sources.map((source) => source.title),
+    ]) {
+      const title = rawTitle?.trim().toLocaleLowerCase();
+      if (!title) continue;
+      if (!titleGroups.has(title)) titleGroups.set(title, new Set());
+      titleGroups.get(title)?.add(item);
+    }
   }
+  const matches = new Map<string, Set<string>>();
   for (const group of titleGroups.values()) {
-    if (group.length > 1)
-      for (const item of group)
-        item.possible_matches = group
-          .filter((other) => other.id !== item.id)
-          .map((other) => other.id);
+    if (group.size > 1)
+      for (const item of group) {
+        if (!matches.has(item.id)) matches.set(item.id, new Set());
+        for (const other of group)
+          if (other.id !== item.id) matches.get(item.id)?.add(other.id);
+      }
   }
+  for (const item of items)
+    item.possible_matches = [...(matches.get(item.id) ?? [])];
 
   return {
     items,

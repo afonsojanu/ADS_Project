@@ -14,7 +14,7 @@ A pesquisa federada consulta OpenAIRE Graph e Zenodo. re3data apresenta um catá
 
 Coleções guardam snapshots na sessão do navegador. A comparação apresenta dois a quatro datasets com valores por fonte. Relações conservam tipo, direção e identificador declarados; não são inventadas a partir de títulos. As relações científicas declaradas pelo Zenodo são complementadas por uma consulta a pedido ao OpenAIRE ScholeXplorer, com direção, fornecedores, cache e indicação de resultados parciais.
 
-O utilizador importa CSV local ou público do Zenodo, confirma as condições, inspeciona o perfil e escolhe uma limpeza. A pré-visualização não altera o original. Após confirmação, divide para treino/validação/teste e documenta o dicionário. A exportação liga partições, relatórios, licença/proveniência e descrições normalizadas.
+O utilizador importa CSV/TSV local ou público do Zenodo, confirma as condições, inspeciona o perfil e escolhe uma limpeza. A pré-visualização não altera o original. Após confirmação, divide para treino/validação/teste e documenta o dicionário. A exportação liga partições, relatórios, licença/proveniência e descrições normalizadas. Ficheiros acima de 20 MiB podem ser validados e divididos por uma ferramenta local, com um alcance mais limitado que o percurso completo.
 
 ## Arquitetura e decisões
 

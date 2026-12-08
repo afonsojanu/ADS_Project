@@ -1778,7 +1778,7 @@
   "Campo não preenchido": "Field not provided",
   "Até {0} registos por fonte e página. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.": "Up to {0} records per source and page. The totals below belong to each source and may include the same dataset.",
   "Índice unificado da consulta": "Unified search index",
-  "{0} datasets distintos nas {1} páginas carregadas · {2} registos de origem associados · {3} correspondências por identificador reunidas.": "{0} distinct datasets across {1} loaded pages · {2} linked source records · {3} matches merged by identifier.",
+  "Datasets distintos: {0} · Páginas carregadas: {1} · Registos de origem: {2} · Reuniões por identificador: {3}.": "Distinct datasets: {0} · Loaded pages: {1} · Source records: {2} · Identifier merges: {3}.",
   "{0} resultados têm títulos iguais sem identidade confirmada; continuam separados.": "{0} results share a title without confirmed identity; they remain separate.",
   "Este é um índice das páginas consultadas, não o total global das fontes. O DOI e a versão confirmam a reunião; títulos iguais apenas sugerem uma possível correspondência.": "This indexes the pages visited, not the global source total. DOI and version confirm a merge; matching titles only suggest a possible match.",
   "São mantidas as 20 páginas mais recentes nesta sessão.": "The 20 most recent pages are kept in this session.",

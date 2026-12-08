@@ -688,7 +688,7 @@ export default function Search() {
                   <strong>{t("Índice unificado da consulta")}</strong>
                   <p>
                     {t(
-                      "{0} datasets distintos nas {1} páginas carregadas · {2} registos de origem associados · {3} correspondências por identificador reunidas.",
+                      "Datasets distintos: {0} · Páginas carregadas: {1} · Registos de origem: {2} · Reuniões por identificador: {3}.",
                       unified.items.length,
                       loadedIndex.pages.length,
                       unified.sourceRecords,
