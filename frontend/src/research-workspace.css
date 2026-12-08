@@ -1080,6 +1080,38 @@
 .saved-search-change dd span {
   flex: 1 1 10rem;
 }
+.preparation-saved-candidates {
+  margin: 1.5rem 0 2rem;
+  padding: 1.5rem;
+  border: 1px solid #d8e4e6;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+.preparation-saved-candidates h3 {
+  margin: 0 0 0.5rem;
+}
+.preparation-saved-candidates ul {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.preparation-saved-candidates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid #d8e4e6;
+}
+.preparation-saved-candidates li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preparation-saved-candidates li small {
+  display: block;
+  color: #526a72;
+  margin-top: 0.25rem;
+}
 .collection-sharing,
 .shared-collections {
   margin: 2rem 0;

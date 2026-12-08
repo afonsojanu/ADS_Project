@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import String, case, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -344,6 +344,53 @@ async def item_snapshot(
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
 dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
+
+
+@router.get("/preparable")
+async def preparable_references(
+    session: Session, owner_id: Owner, offset: int = Query(default=0, ge=0, le=5000)
+):
+    query = (
+        select(Collection, CollectionItem, Dataset)
+        .join(CollectionItem, CollectionItem.collection_id == Collection.id)
+        .join(Dataset, Dataset.id == CollectionItem.dataset_id)
+        .where(
+            Collection.owner_id == owner_id,
+            select(SourceReference.id)
+            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == "zenodo")
+            .exists(),
+        )
+        .order_by(CollectionItem.created_at.desc(), Collection.id, Dataset.id)
+        .offset(offset)
+        .limit(51)
+    )
+    rows = (await session.execute(query)).all()
+    items = []
+    for collection, item, dataset in rows[:50]:
+        current = await item_snapshot(session, dataset, item)
+        for source in current.sources:
+            if source.source != "zenodo" or source.access != "open":
+                continue
+            for file in source.distributions:
+                name = str(file.get("name") or "") if isinstance(file, dict) else ""
+                if (
+                    name.lower().endswith(".csv")
+                    and file.get("download_url")
+                    and file.get("access") not in {"closed", "restricted"}
+                ):
+                    items.append(
+                        {
+                            "collection_id": str(collection.id),
+                            "collection_name": collection.name,
+                            "dataset_id": str(dataset.id),
+                            "title": current.title,
+                            "record_id": source.external_id,
+                            "filename": name,
+                            "license": source.license,
+                            "size_bytes": file.get("size_bytes"),
+                        }
+                    )
+    return {"items": items, "has_more": len(rows) > 50, "next_offset": offset + 50}
 
 
 @router.get("/library")

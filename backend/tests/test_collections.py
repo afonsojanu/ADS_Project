@@ -153,9 +153,13 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
         assert filtered.json()["items"][0]["sources"] == ["zenodo"]
         assert filtered.json()["items"][0]["license"] == "cc-by-4.0"
         assert (await first.get("/api/collections/library?source=openaire")).json()["items"] == []
+        preparable = await first.get("/api/collections/preparable")
+        assert preparable.status_code == 200
+        assert all(item["record_id"] == "23077368" for item in preparable.json()["items"])
         assert (await first.get("/api/collections/library?decision=invalid")).status_code == 422
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
+            assert (await other.get("/api/collections/preparable")).json()["items"] == []
 
 
 async def test_item_decisions_keep_private_history_without_duplicate_noop(collection_app):

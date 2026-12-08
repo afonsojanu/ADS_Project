@@ -1722,5 +1722,12 @@
   "Catálogo examinado": "Catalogue examined",
   "Em detalhe": "In detail",
   "O modelo recebe os campos principais de toda a coleção e mais detalhe de até oito referências relevantes. A resposta não examina ficheiros.": "The model receives the main fields of the full collection and more detail for up to eight relevant references. It does not inspect files.",
-  "A resposta é uma interpretação local dos metadados guardados. Confirme as conclusões nas fontes originais; nenhum ficheiro é analisado.": "The answer is a local interpretation of saved metadata. Check conclusions against the original sources; no files are inspected."
+  "A resposta é uma interpretação local dos metadados guardados. Confirme as conclusões nas fontes originais; nenhum ficheiro é analisado.": "The answer is a local interpretation of saved metadata. Check conclusions against the original sources; no files are inspected.",
+  "Escolher referência guardada": "Choose a saved reference",
+  "CSV nas suas coleções": "CSV files in your collections",
+  "Escolha um CSV público indexado pelo Zenodo. A licença e o tamanho devem ser confirmados antes da importação.": "Choose a public CSV indexed by Zenodo. Confirm its licence and size before importing.",
+  "Não foi possível consultar os ficheiros guardados.": "Could not load saved files.",
+  "Ainda não há CSV públicos nas coleções.": "There are no public CSV files in the collections yet.",
+  "Selecionar CSV": "Select CSV",
+  "Ver mais referências": "Show more references"
 }
