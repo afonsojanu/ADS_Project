@@ -1,11 +1,19 @@
 import { t, useLanguage, getLocale, languageName } from "./i18n";
-import { useEffect, useState } from "react";
-import { type Dataset, plainText, safeLink, sourceName } from "./metadata";
+import { useEffect, useMemo, useState } from "react";
+import { type Dataset, safeLink, sourceName } from "./metadata";
 import ResultTable from "./ResultTable";
 import ResearchShortlist from "./ResearchShortlist";
 import DatasetDetail from "./DatasetDetail";
 import { SaveSearch } from "./SearchHistory";
 import { SaveDataset, useCollections } from "./Collections";
+import {
+  datasetDescription,
+  descriptionExcerpt,
+  descriptionRanges,
+  matchesDescription,
+  parseDescriptionQuery,
+  type FilterMode,
+} from "./descriptionFilter";
 import {
   ArrowRight,
   Search as SearchIcon,
@@ -75,6 +83,9 @@ export default function Search() {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<Dataset | null>(null);
+  const [descriptionQuery, setDescriptionQuery] = useState("");
+  const [descriptionMode, setDescriptionMode] = useState<FilterMode>("all");
+  const [pageSize, setPageSize] = useState(12);
   useEffect(() => {
     if (!collections.replay) return;
     const {
@@ -87,11 +98,15 @@ export default function Search() {
       access,
       format,
       sort,
+      refinement,
     } = collections.replay;
     const restored = { subject, license, access, format, sort };
     setQuery(q);
     setSource(source);
     setFilters(restored);
+    setPageSize(page_size);
+    setDescriptionQuery(refinement?.query ?? "");
+    setDescriptionMode(refinement?.mode ?? "all");
     setRequest({ q, source, page, page_size, filters: restored });
     collections.setReplay(null);
   }, [collections.replay]);
@@ -160,7 +175,26 @@ export default function Search() {
     request &&
     (query.trim() !== request.q ||
       source !== request.source ||
+      pageSize !== (request.page_size ?? 12) ||
       JSON.stringify(filters) !== JSON.stringify(request.filters));
+  const localTerms = parseDescriptionQuery(descriptionQuery);
+  const filterActive = localTerms.length > 0;
+  const visibleItems = useMemo(
+    () =>
+      result?.items.filter((item) =>
+        matchesDescription(item, descriptionQuery, descriptionMode),
+      ) ?? [],
+    [result, descriptionQuery, descriptionMode],
+  );
+  const withoutDescription =
+    result?.items.filter((item) => !datasetDescription(item)).length ?? 0;
+  const refinement = filterActive
+    ? {
+        query: descriptionQuery.trim(),
+        mode: descriptionMode,
+        visible_ids: visibleItems.map((item) => item.id),
+      }
+    : undefined;
   async function suggestSearch() {
     setPlanning(true);
     setPlanError("");
@@ -212,8 +246,10 @@ export default function Search() {
                   q: term,
                   source,
                   page: 1,
+                  page_size: pageSize,
                   filters: { ...filters },
                 });
+                setDescriptionQuery("");
               }}
             >
               {term} ↗
@@ -315,14 +351,16 @@ export default function Search() {
         autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim())
+          if (query.trim()) {
+            setDescriptionQuery("");
             setRequest({
               q: query.trim(),
               source,
               page: 1,
+              page_size: pageSize,
               filters: { ...filters },
             });
-          else setError(t("Introduza um termo de pesquisa."));
+          } else setError(t("Introduza um termo de pesquisa."));
         }}
       >
         <label htmlFor="dataset-query">{t("O que procura?")}</label>
@@ -353,6 +391,17 @@ export default function Search() {
           </label>
           <button type="submit">{t("Pesquisar datasets")}</button>
         </div>
+        <label className="search-page-size">
+          {t("Resultados por fonte e página")}
+          <select
+            value={pageSize}
+            onChange={(event) => setPageSize(Number(event.target.value))}
+          >
+            <option value={12}>12</option>
+            <option value={24}>24</option>
+            <option value={50}>50</option>
+          </select>
+        </label>
         <details>
           <summary>
             {t("Refinar a pesquisa ·")}{" "}
@@ -547,7 +596,10 @@ export default function Search() {
           )}
           <div className="result-summary" aria-live="polite">
             {result.history_token && (
-              <SaveSearch token={result.history_token} />
+              <SaveSearch
+                token={result.history_token}
+                refinement={refinement}
+              />
             )}
 
             <h3>
@@ -580,7 +632,8 @@ export default function Search() {
             </p>
             <p>
               {t(
-                "Até 12 registos por fonte e página, agregados quando a identidade é compatível. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.",
+                "Até {0} registos por fonte e página, agregados quando a identidade é compatível. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.",
+                completedRequest.page_size ?? 12,
               )}
             </p>
             <div className="source-statuses">
@@ -657,13 +710,99 @@ export default function Search() {
             </div>
           )}
           {!!result.items.length && (
+            <section
+              className="description-filter"
+              aria-labelledby="description-filter-title"
+            >
+              <div className="description-filter-heading">
+                <div>
+                  <span className="eyebrow">{t("REFINAR ESTA PÁGINA")}</span>
+                  <h3 id="description-filter-title">
+                    {t("Procurar nas descrições")}
+                  </h3>
+                  <p>
+                    {t(
+                      "Encontre palavras ou expressões nas descrições dos resultados já carregados.",
+                    )}
+                  </p>
+                </div>
+                <span className="description-filter-count" aria-live="polite">
+                  {visibleItems.length} / {result.items.length}
+                </span>
+              </div>
+              <div className="description-filter-controls">
+                <label htmlFor="description-query">
+                  {t("Texto na descrição")}
+                </label>
+                <input
+                  id="description-query"
+                  type="search"
+                  value={descriptionQuery}
+                  maxLength={200}
+                  onChange={(event) => setDescriptionQuery(event.target.value)}
+                  placeholder={t("Ex.: clima “dados de satélite”")}
+                />
+                <fieldset>
+                  <legend>{t("Correspondência")}</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="description-mode"
+                      checked={descriptionMode === "all"}
+                      onChange={() => setDescriptionMode("all")}
+                    />
+                    {t("Todas as expressões")}
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="description-mode"
+                      checked={descriptionMode === "any"}
+                      onChange={() => setDescriptionMode("any")}
+                    />
+                    {t("Qualquer expressão")}
+                  </label>
+                </fieldset>
+                {descriptionQuery && (
+                  <button
+                    className="secondary-action"
+                    type="button"
+                    onClick={() => setDescriptionQuery("")}
+                  >
+                    {t("Limpar filtro local")}
+                  </button>
+                )}
+              </div>
+              <p className="metadata-note">
+                {t(
+                  "O filtro atua apenas nos resultados desta página. Mude de página para examinar mais resultados; não são descarregados ficheiros.",
+                )}{" "}
+                {withoutDescription > 0 &&
+                  t(
+                    "{0} resultados sem descrição não podem corresponder ao filtro.",
+                    withoutDescription,
+                  )}
+              </p>
+            </section>
+          )}
+          {filterActive && !visibleItems.length && (
+            <div className="empty-state" role="status">
+              <h3>{t("Nenhuma descrição corresponde nesta página.")}</h3>
+              <p>
+                {t(
+                  "Experimente termos mais gerais, escolha «Qualquer expressão» ou avance para outra página.",
+                )}
+              </p>
+            </div>
+          )}
+          {!!visibleItems.length && (
             <ResearchShortlist
-              items={result.items}
+              items={visibleItems}
               goal={researchGoal}
               onOpen={setSelected}
             />
           )}
-          {!!result.items.length && (
+          {!!visibleItems.length && (
             <div className="results-toolbar">
               <strong>{t("Visualização dos resultados")}</strong>
               <div role="group" aria-label={t("Visualização dos resultados")}>
@@ -683,10 +822,15 @@ export default function Search() {
             </div>
           )}
           {view === "table" ? (
-            <ResultTable items={result.items} onOpen={setSelected} />
+            <ResultTable
+              items={visibleItems}
+              onOpen={setSelected}
+              descriptionQuery={filterActive ? descriptionQuery : undefined}
+              descriptionMode={descriptionMode}
+            />
           ) : (
             <div className="dataset-grid results-list">
-              {result.items.map((item) => (
+              {visibleItems.map((item) => (
                 <article className="detail-card dataset-card" key={item.id}>
                   <div className="dataset-tags">
                     {item.sources.map((ref) => (
@@ -721,11 +865,32 @@ export default function Search() {
                     </div>
                   </dl>
                   <p className="dataset-description">
-                    {plainText(
-                      item.description ??
-                        item.sources.find((s) => s.description)?.description ??
-                        null,
-                    ).slice(0, 320)}
+                    {(() => {
+                      const description =
+                        datasetDescription(item) ??
+                        t("Descrição não disponibilizada.");
+                      const ranges = filterActive
+                        ? descriptionRanges(
+                            description,
+                            descriptionQuery,
+                            descriptionMode,
+                          )
+                        : [];
+                      const excerpt = descriptionExcerpt(description, ranges);
+                      return (
+                        <>
+                          {excerpt.leading && "…"}
+                          {excerpt.parts.map((part, index) =>
+                            part.highlighted ? (
+                              <mark key={index}>{part.text}</mark>
+                            ) : (
+                              <span key={index}>{part.text}</span>
+                            ),
+                          )}
+                          {excerpt.trailing && "…"}
+                        </>
+                      );
+                    })()}
                   </p>
                   <div className="dataset-file-facts">
                     <FileText size={16} aria-hidden="true" />

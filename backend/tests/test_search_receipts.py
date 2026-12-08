@@ -95,3 +95,82 @@ async def test_history_is_persistent_isolated_and_does_not_fetch_files(collectio
         ).status_code == 204
         assert (await client.get(path)).json() == []
         discovery.connectors["zenodo"].detail.assert_not_called()
+
+
+async def test_history_keeps_original_index_and_local_refinement(collection_app):
+    source = SimpleNamespace(
+        source="zenodo",
+        external_id="123",
+        landing_urls=["https://zenodo.org/records/123"],
+        title="Climate",
+        license=None,
+        access="open",
+        distributions=[],
+    )
+    item = SimpleNamespace(
+        id="one",
+        title="Climate",
+        doi=None,
+        version=None,
+        license=None,
+        access="open",
+        sources=[source],
+    )
+    result = SimpleNamespace(
+        items=[item], sources=[], complete=True, returned_count=1, scope="page"
+    )
+    token = issue_receipt(
+        result,
+        {"q": "climate", "source": "zenodo", "page": 1, "page_size": 12},
+        collection_app.state.discovery.history_key,
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+    ) as client:
+        headers = {"X-ADS-Request": "1"}
+        identifier = (
+            await client.post("/api/collections", headers=headers, json={"name": "Teste"})
+        ).json()["id"]
+        path = f"/api/collections/{identifier}/searches"
+        refinement = {"query": "clima", "mode": "all", "visible_ids": ["one"]}
+        saved = await client.post(
+            path, headers=headers, json={"receipt": token, "refinement": refinement}
+        )
+        assert saved.status_code == 201
+        assert saved.json()["snapshot"]["index"][0]["id"] == "one"
+        assert saved.json()["snapshot"]["refinement"] == refinement
+        assert (
+            await client.post(
+                path, headers=headers, json={"receipt": token, "refinement": refinement}
+            )
+        ).json()["id"] == saved.json()["id"]
+        empty_selection = await client.post(
+            path,
+            headers=headers,
+            json={"receipt": token, "refinement": {**refinement, "visible_ids": []}},
+        )
+        assert empty_selection.status_code == 201
+        assert empty_selection.json()["id"] != saved.json()["id"]
+        invalid = await client.post(
+            path,
+            headers=headers,
+            json={"receipt": token, "refinement": {**refinement, "visible_ids": ["forged"]}},
+        )
+        assert invalid.status_code == 422
+        archive = (await client.get(f"/api/collections/{identifier}/archive")).json()
+        assert {tuple(row["refinement"]["visible_ids"]) for row in archive["searches"]} == {
+            (),
+            ("one",),
+        }
+        imported = await client.post("/api/collections/import", headers=headers, json=archive)
+        assert imported.status_code == 201
+        restored = (await client.get(f"/api/collections/{imported.json()['id']}/searches")).json()
+        assert len(restored) == 2
+        assert (
+            restored[0]["snapshot"]["refinement"] == refinement
+            or restored[1]["snapshot"]["refinement"] == refinement
+        )
+        archive["searches"][0]["refinement"]["visible_ids"] = ["forged"]
+        assert (
+            await client.post("/api/collections/import", headers=headers, json=archive)
+        ).status_code == 422

@@ -4,6 +4,7 @@ import { collectionRequest, useCollections } from "./Collections";
 import { safeLink, sourceName } from "./metadata";
 import { useNavigation } from "./Navigation";
 import SavedSearchCheck from "./SavedSearchCheck";
+import type { DescriptionRefinement } from "./descriptionFilter";
 
 export interface SearchCriteria {
   q: string;
@@ -15,6 +16,7 @@ export interface SearchCriteria {
   access: string;
   format: string;
   sort: string;
+  refinement?: DescriptionRefinement;
 }
 export interface SavedSearch {
   id: string;
@@ -48,6 +50,7 @@ export interface SavedSearch {
         formats?: string[];
       }[];
     }[];
+    refinement?: DescriptionRefinement;
   };
 }
 function criterionValue(key: string, value: string | number) {
@@ -78,9 +81,11 @@ function criterionValue(key: string, value: string | number) {
 }
 export function SaveSearch({
   token,
+  refinement,
   onSaved,
 }: {
   token: string;
+  refinement?: DescriptionRefinement;
   onSaved?: () => void;
 }) {
   useLanguage();
@@ -93,7 +98,13 @@ export function SaveSearch({
   useEffect(() => {
     setError("");
     setSaved("");
-  }, [token, state.activeId]);
+  }, [
+    token,
+    refinement?.query,
+    refinement?.mode,
+    refinement?.visible_ids.join("\u0000"),
+    state.activeId,
+  ]);
   async function save() {
     if (changing.current || !active) return;
     const destination = active;
@@ -104,7 +115,7 @@ export function SaveSearch({
       await collectionRequest(
         `/api/collections/${destination.id}/searches`,
         "POST",
-        { receipt: token },
+        { receipt: token, ...(refinement ? { refinement } : {}) },
       );
       setSaved(destination.name);
       await state.refresh();
@@ -137,7 +148,7 @@ export function SaveSearch({
         <a
           className="primary-button"
           href="/colecoes"
-          onClick={() => state.setPendingSearch(token)}
+          onClick={() => state.setPendingSearch({ token, refinement })}
         >
           {t("Criar coleção e guardar pesquisa")}
         </a>
@@ -286,6 +297,40 @@ export function SearchHistory() {
                   </div>
                 ))}
             </dl>
+            {item.snapshot.refinement && (
+              <div className="history-refinement">
+                <strong>{t("Filtro local da descrição")}</strong>
+                <p>
+                  “{item.snapshot.refinement.query}” ·{" "}
+                  {t(
+                    item.snapshot.refinement.mode === "all"
+                      ? "Todas as expressões"
+                      : "Qualquer expressão",
+                  )}
+                </p>
+                <p>
+                  {t("Seleção nesta página:")}{" "}
+                  {item.snapshot.refinement.visible_ids.length} /{" "}
+                  {item.snapshot.index.length}
+                </p>
+                <p className="metadata-note">
+                  {t(
+                    "A seleção foi feita no navegador sobre as descrições apresentadas. O índice original da pesquisa permanece disponível abaixo.",
+                  )}
+                </p>
+                <ul>
+                  {item.snapshot.index
+                    .filter((entry) =>
+                      item.snapshot.refinement!.visible_ids.includes(entry.id),
+                    )
+                    .map((entry) => (
+                      <li key={entry.id}>
+                        {entry.title || t("Título não disponibilizado")}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
             <p
               className={
                 item.snapshot.complete ? "history-complete" : "metadata-note"
@@ -383,7 +428,10 @@ export function SearchHistory() {
               <SavedSearchCheck item={item} />
               <button
                 onClick={() => {
-                  state.setReplay(item.snapshot.criteria);
+                  state.setReplay({
+                    ...item.snapshot.criteria,
+                    refinement: item.snapshot.refinement,
+                  });
                   navigation.navigate("/pesquisa");
                 }}
               >

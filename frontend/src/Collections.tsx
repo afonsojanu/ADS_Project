@@ -23,6 +23,7 @@ import {
   SaveSearch,
   type SearchCriteria,
 } from "./SearchHistory";
+import type { DescriptionRefinement } from "./descriptionFilter";
 
 export interface Collection {
   id: string;
@@ -67,8 +68,10 @@ export async function collectionRequest<T>(
 }
 
 interface State {
-  pendingSearch: string | null;
-  setPendingSearch: (token: string | null) => void;
+  pendingSearch: { token: string; refinement?: DescriptionRefinement } | null;
+  setPendingSearch: (
+    value: { token: string; refinement?: DescriptionRefinement } | null,
+  ) => void;
   replay: SearchCriteria | null;
   setReplay: (criteria: SearchCriteria | null) => void;
   pending: Dataset | null;
@@ -102,7 +105,10 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   const storageKey = auth.user
     ? "ads_collection:" + auth.user.id
     : "ads_collection";
-  const [pendingSearch, setPendingSearch] = useState<string | null>(null);
+  const [pendingSearch, setPendingSearch] = useState<{
+    token: string;
+    refinement?: DescriptionRefinement;
+  } | null>(null);
   const [replay, setReplay] = useState<SearchCriteria | null>(null);
   const [pending, setPending] = useState<Dataset | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -471,7 +477,8 @@ export default function Collections() {
         <aside className="saved-search-pending">
           <p>{t("Pesquisa pronta a guardar. Escolha ou crie uma coleção.")}</p>
           <SaveSearch
-            token={state.pendingSearch}
+            token={state.pendingSearch.token}
+            refinement={state.pendingSearch.refinement}
             onSaved={() => state.setPendingSearch(null)}
           />
           <button
