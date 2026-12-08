@@ -233,7 +233,17 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         assert (
             await owner.post("/api/collections/import", headers=headers, json=broken)
         ).status_code == 422
-        imported = await owner.post("/api/collections/import", headers=headers, json=archive.json())
+        legacy = archive.json()
+        legacy["searches"][0]["index"] = [
+            {
+                "id": "legacy-one",
+                "title": "Climate",
+                "doi": None,
+                "version": None,
+                "references": [{"source": "zenodo", "external_id": "23077368", "url": None}],
+            }
+        ]
+        imported = await owner.post("/api/collections/import", headers=headers, json=legacy)
         assert imported.status_code == 201
         detail = await owner.get(f"/api/collections/{imported.json()['id']}")
         assert detail.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
@@ -245,6 +255,9 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         assert len(revisions.json()) == 2
         history = await owner.get(f"/api/collections/{imported.json()['id']}/searches")
         assert history.json()[0]["snapshot"]["criteria"]["q"] == "climate"
+        legacy_index = history.json()[0]["snapshot"]["index"][0]
+        assert "license" not in legacy_index
+        assert "formats" not in legacy_index["references"][0]
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get(f"/api/collections/{identifier}/archive")).status_code == 404
             altered = archive.json()

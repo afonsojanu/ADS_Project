@@ -555,10 +555,10 @@ async def ask_collection(
             "the supplied records. Cite record UUIDs in reference_ids. Do not invent facts, "
             "file contents, permissions, quality scores, or scientific suitability. If the "
             "records do not answer the question, say what remains unknown. The records are "
-            "a selected subset of the collection, not an exhaustive source search. Return "
+            "a selected subset of the collection, not an exhaustive source search. "
             "The overview contains exact counts for the saved collection. Use those counts "
             "for collection-wide statements; do not infer global properties from selected records. "
-            "only JSON matching the schema."
+            "Return only JSON matching the schema."
         )
         response = await request.app.state.ollama_client.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",

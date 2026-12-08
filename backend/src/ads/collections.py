@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import String, cast, delete, func, or_, select, text
+from sqlalchemy import String, case, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -348,11 +348,19 @@ dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
 
 @router.get("/library")
 async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
-    display_title = func.coalesce(
-        CollectionItem.metadata_override["dataset"]["title"].astext, Dataset.title
+    display_title = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["title"].astext,
+        ),
+        else_=Dataset.title,
     )
-    display_doi = func.coalesce(
-        CollectionItem.metadata_override["dataset"]["doi"].astext, Dataset.doi
+    display_doi = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["doi"].astext,
+        ),
+        else_=Dataset.doi,
     )
     term = q.strip()[:120]
     if offset < 0 or offset > 5000:
@@ -523,6 +531,9 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
             )
     for search in payload.searches:
         snapshot_value = search.model_dump(mode="json")
+        snapshot_value["index"] = [
+            item.model_dump(mode="json", exclude_unset=True) for item in search.index
+        ]
         digest = hashlib.sha256(json.dumps(snapshot_value, sort_keys=True).encode()).hexdigest()
         session.add(
             SearchHistory(
@@ -788,6 +799,7 @@ async def annotate_item(
                 actor_owner_id=owner_id,
                 before=before,
                 after=after,
+                created_at=datetime.now(UTC),
             )
         )
     collection.updated_at = datetime.now(UTC)

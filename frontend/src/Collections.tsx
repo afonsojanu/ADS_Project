@@ -255,21 +255,22 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             );
             setCollections((current) => [...current, created]);
             setActiveId(created.id);
-            let saved = 0;
+            let latest: CollectionDetail | null = null;
             for (const ref of dataset.sources) {
               const value = await collectionRequest<CollectionDetail>(
                 `/api/collections/${created.id}/items`,
                 "POST",
                 { source: ref.source, external_id: ref.external_id },
               );
-              setDetail(value);
-              update(value);
-              saved++;
+              latest = value;
             }
-            if (!saved)
+            if (!latest)
               throw new Error(
                 t("Esta referência não tem uma fonte que possa ser guardada."),
               );
+            ++revision.current;
+            setDetail(latest);
+            update(latest);
             setFeedback(t("Coleção criada e referência guardada."));
           }),
         rename: (name, description) =>
