@@ -1769,5 +1769,10 @@
   "A verificar aplicação": "Checking application",
   "Resultados por fonte e página": "Results per source and page",
   "Histórico": "History",
-  "Assistente": "Assistant"
+  "Assistente": "Assistant",
+  "Campos citados": "Cited fields",
+  "Formatos": "Formats",
+  "Motivo da decisão": "Decision reason",
+  "Nota": "Note",
+  "Os campos citados vêm dos metadados guardados; a ligação entre cada campo e a afirmação é proposta pelo modelo e exige confirmação na fonte original. Nenhum ficheiro é analisado.": "Cited fields come from saved metadata; the link between each field and the claim is proposed by the model and must be confirmed at the original source. No file is analysed."
 }
