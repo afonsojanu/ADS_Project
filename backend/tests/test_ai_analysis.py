@@ -5,7 +5,13 @@ from unittest.mock import AsyncMock
 
 import httpx
 
-from ads.ai_analysis import SearchPlan, facts_for, relevant_records, usable_question
+from ads.ai_analysis import (
+    SearchPlan,
+    collection_overview,
+    facts_for,
+    relevant_records,
+    usable_question,
+)
 from ads.connectors.zenodo import map_dataset
 from ads.processing import AnalysisAdmission
 
@@ -74,6 +80,23 @@ def test_collection_retrieval_considers_all_saved_records_before_selecting_evide
     selected = relevant_records("Quais os dados de clima em Portugal?", records)
     assert len(selected) == 8
     assert selected[0]["dataset_id"] == "9"
+
+
+def test_collection_overview_counts_every_saved_reference():
+    records = [
+        {"decision": "candidate", "facts": {"doi": "10.1/a", "license": "CC BY", "access": "open"}},
+        {"decision": "review", "facts": {"doi": "", "license": "", "access": ""}},
+        {
+            "decision": "excluded",
+            "facts": {"doi": "", "license": "Divergência entre fontes", "access": "restricted"},
+        },
+    ]
+    assert collection_overview(records) == {
+        "total": 3,
+        "decisions": {"candidate": 1, "review": 1, "excluded": 1},
+        "missing": {"doi": 2, "license": 1, "access": 1},
+        "conflicts": {"license": 1, "access": 0},
+    }
 
 
 async def test_local_analysis_uses_only_owned_saved_metadata(collection_app):

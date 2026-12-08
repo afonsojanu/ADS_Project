@@ -1671,5 +1671,14 @@
   "Assunto": "Subject",
   "Resultados por página": "Results per page",
   "Filtros aplicados": "Applied filters",
-  "Nenhum": "None"
+  "Nenhum": "None",
+  "Contagem verificada da coleção": "Verified collection counts",
+  "referências guardadas": "saved references",
+  "candidatas": "candidates",
+  "por rever": "to review",
+  "excluídas": "excluded",
+  "Sem licença indicada": "No licence declared",
+  "Sem acesso indicado": "No access status declared",
+  "Sem DOI": "No DOI",
+  "Estas contagens abrangem a coleção guardada; a resposta do modelo usa apenas as referências examinadas acima.": "These counts cover the saved collection; the model answer uses only the references examined above."
 }
