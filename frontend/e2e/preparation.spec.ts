@@ -2,6 +2,36 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const csv = "id,value,label\n1,2,A\n2,,B\n1,2,A\n";
 
+test("ficheiro acima do limite oferece preparação local sem enviar dados", async ({
+  page,
+}) => {
+  let uploaded = false;
+  await page.route("**/api/preparations?**", (route) => {
+    uploaded = true;
+    return route.abort();
+  });
+  await page.goto("/preparacao");
+  const section = page.locator("#preparacao");
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
+    name: "grande.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.alloc(21 * 1024 * 1024, 97),
+  });
+  await expect(
+    section.getByText(/Este ficheiro excede o limite de importação/),
+  ).toBeVisible();
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await expect(
+    section.getByRole("button", { name: "Importar e apresentar perfil" }),
+  ).toBeDisabled();
+  await expect(
+    section.getByRole("link", {
+      name: "Descarregar ferramenta local para ficheiros grandes",
+    }),
+  ).toHaveAttribute("href", "/tools/prepare_large.py");
+  expect(uploaded).toBe(false);
+});
+
 test("imports TSV with tabulation selected automatically", async ({ page }) => {
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");

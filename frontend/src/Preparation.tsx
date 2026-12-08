@@ -574,29 +574,39 @@ export function PrepareDistribution({
         </button>
       )}
       {largeCsv && (
-        <button
-          type="button"
-          onClick={() => {
-            const plan = metadataPreparationPlan(
-              source,
-              file,
-              state.limits.max_upload_bytes,
-              researchContext,
-            );
-            const url = URL.createObjectURL(
-              new Blob([JSON.stringify(plan, null, 2)], {
-                type: "application/json",
-              }),
-            );
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "ads-plano-metadados.json";
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          }}
-        >
-          {t("Descarregar plano sem importar o ficheiro")}
-        </button>
+        <div className="large-preparation-actions">
+          <button
+            type="button"
+            onClick={() => {
+              const plan = metadataPreparationPlan(
+                source,
+                file,
+                state.limits.max_upload_bytes,
+                researchContext,
+              );
+              const url = URL.createObjectURL(
+                new Blob([JSON.stringify(plan, null, 2)], {
+                  type: "application/json",
+                }),
+              );
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "ads-plano-metadados.json";
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            {t("Descarregar plano sem importar o ficheiro")}
+          </button>
+          <a href="/tools/prepare_large.py" download="prepare_large.py">
+            {t("Descarregar ferramenta local para ficheiros grandes")}
+          </a>
+          <small>
+            {t(
+              "O ficheiro permanece na origem. Depois de o obter com autorização, execute a ferramenta no seu computador com o plano para validar, dividir e documentar os dados sem os enviar à aplicação.",
+            )}
+          </small>
+        </div>
       )}
     </div>
   );
@@ -737,6 +747,14 @@ export default function Preparation() {
               >
                 {t("Selecionar ficheiro")}
               </button>
+              {!!candidate.size_bytes &&
+                candidate.size_bytes > state.limits.max_upload_bytes && (
+                  <small>
+                    {t(
+                      "Acima do limite da aplicação. Use o percurso local para ficheiros grandes abaixo.",
+                    )}
+                  </small>
+                )}
             </li>
           ))}
         </ul>
@@ -769,6 +787,29 @@ export default function Preparation() {
           )}
         </p>
       </details>
+      <section
+        className="large-preparation-route"
+        aria-labelledby="large-preparation-title"
+      >
+        <span className="eyebrow">{t("FICHEIROS GRANDES")}</span>
+        <h3 id="large-preparation-title">{t("Preparação local em disco")}</h3>
+        <p>
+          {t(
+            "Para CSV ou TSV acima do limite, descarregue a ferramenta Python. Ela valida a estrutura, conta valores vazios e cria divisões reproduzíveis em treino, validação e teste, lendo uma linha de cada vez. Gera um manifesto com checksums. Os dados não são enviados à aplicação.",
+          )}
+        </p>
+        <a href="/tools/prepare_large.py" download="prepare_large.py">
+          {t("Descarregar ferramenta local para ficheiros grandes")}
+        </a>
+        <code>
+          python3 prepare_large.py --input dados.csv --output-dir resultado-ads
+        </code>
+        <small>
+          {t(
+            "Use --plan ads-plano-metadados.json quando tiver um plano da ficha. Para grupos do mesmo estudo, acrescente --group-column NOME. Esta via não executa limpeza, inferência de tipos nem valida adequação científica.",
+          )}
+        </small>
+      </section>
       <div
         className="preparation-overview"
         aria-label={t("Estado da preparação")}
@@ -932,6 +973,16 @@ export default function Preparation() {
                 {file?.name ?? t("Nenhum ficheiro selecionado")}
               </span>
             </div>
+            {file && file.size > state.limits.max_upload_bytes && (
+              <p className="metadata-note" role="status">
+                {t(
+                  "Este ficheiro excede o limite de importação. Use a ferramenta local para o preparar sem o enviar ao servidor.",
+                )}{" "}
+                <a href="#large-preparation-title">
+                  {t("Ver percurso para ficheiros grandes")}
+                </a>
+              </p>
+            )}
             <label htmlFor="csv-license">
               {t("Licença ou condições de reutilização (se conhecidas)")}
             </label>
@@ -972,7 +1023,14 @@ export default function Preparation() {
             "Li as condições de acesso e confirmo que tenho autorização para tratar este ficheiro. Uma licença ausente não é uma autorização.",
           )}
         </label>
-        <button disabled={state.busy || !rights || (!file && !state.candidate)}>
+        <button
+          disabled={
+            state.busy ||
+            !rights ||
+            (!file && !state.candidate) ||
+            (!!file && file.size > state.limits.max_upload_bytes)
+          }
+        >
           {t(
             state.candidate
               ? "Iniciar importação do Zenodo"
