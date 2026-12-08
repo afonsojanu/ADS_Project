@@ -4,7 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 TOOL = Path(__file__).parents[2] / "frontend" / "public" / "tools" / "prepare_large.py"
 
 
@@ -36,11 +35,16 @@ def test_large_file_tool_keeps_groups_together_and_records_integrity(tmp_path):
     )
     output = tmp_path / "resultado"
     result = run_tool(
-        "--input", original,
-        "--output-dir", output,
-        "--plan", plan,
-        "--group-column", "grupo",
-        "--seed", 28,
+        "--input",
+        original,
+        "--output-dir",
+        output,
+        "--plan",
+        plan,
+        "--group-column",
+        "grupo",
+        "--seed",
+        28,
     )
     assert result.returncode == 0, result.stderr
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
@@ -80,10 +84,14 @@ def test_large_file_tool_rejects_empty_splits_without_outputs(tmp_path):
     original.write_text("group,value\nA,1\nB,2\nC,3\n", encoding="utf-8")
     output = tmp_path / "resultado"
     result = run_tool(
-        "--input", original,
-        "--output-dir", output,
-        "--group-column", "group",
-        "--seed", 42,
+        "--input",
+        original,
+        "--output-dir",
+        output,
+        "--group-column",
+        "group",
+        "--seed",
+        42,
     )
     assert result.returncode == 1
     assert "partições sem linhas" in result.stderr
