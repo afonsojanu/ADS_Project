@@ -669,13 +669,18 @@ summary:focus-visible,
   background: #f8f8fe;
 }
 .table-actions {
-  display: grid;
-  gap: 10px;
-  min-width: 110px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 150px;
 }
 .table-actions button {
   font-size: 11px;
-  padding: 8px;
+  padding: 7px 9px;
+  white-space: nowrap;
+}
+.table-actions .inline-save-collection {
+  min-width: 200px;
 }
 .detail-card,
 .collection-tile,

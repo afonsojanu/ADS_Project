@@ -114,7 +114,7 @@ export default function ResultTable({
                     {t("Ver ficha")}
                     <span className="sr-only">: {item.title ?? item.id}</span>
                   </button>
-                  <SaveDataset dataset={item} />
+                  <SaveDataset dataset={item} compact />
                 </div>
               </td>
             </tr>

@@ -150,38 +150,15 @@
 }
 .collection-view-tabs {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--library-line);
   margin-top: 0;
 }
 .collection-navigation {
-  margin-top: 32px;
-}
-.collection-workflow-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-bottom: 0.35rem;
-}
-#colecoes .collection-workflow-tabs button {
-  border: 0;
-  border-radius: 0.45rem;
-  background: transparent;
-  color: var(--library-muted);
-  padding: 0.65rem 1rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-#colecoes .collection-workflow-tabs button[aria-current="step"] {
-  background: #e7f2ef;
-  color: var(--library-ink);
-}
-.collection-workflow-tabs a {
-  margin-left: auto;
-  font-size: 0.8rem;
-  font-weight: 700;
+  margin-top: 22px;
 }
 .collection-view-tabs > a {
   display: inline-flex;
@@ -195,6 +172,7 @@
 }
 #colecoes .collection-view-tabs button {
   flex: 0 0 auto;
+  scroll-snap-align: start;
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
