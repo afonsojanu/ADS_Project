@@ -142,7 +142,7 @@ test("idioma conserva ficheiro e autorização e traduz perfil e erros do servid
 }) => {
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "dados.csv",
     mimeType: "text/csv",
     buffer: Buffer.from("id,valor,classe\n1,2,A\n2,,B\n"),
@@ -185,7 +185,7 @@ test("idioma conserva ficheiro e autorização e traduz perfil e erros do servid
     }),
   );
   await language(page, "en");
-  await section.getByLabel("Local CSV", { exact: true }).setInputFiles({
+  await section.getByLabel("Local CSV or TSV", { exact: true }).setInputFiles({
     name: "empty.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(""),

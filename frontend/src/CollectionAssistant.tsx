@@ -9,6 +9,7 @@ interface Answer {
       title: string;
       field: string;
       value: string;
+      presence: "present" | "missing";
     }[];
   }[];
   collection_count: number;
@@ -141,9 +142,13 @@ export default function CollectionAssistant({
                       <button onClick={() => onOpen(citation.dataset_id)}>
                         {citation.title || citation.dataset_id}
                       </button>
-                      <span>
+                      <span
+                        className={
+                          citation.presence === "missing" ? "is-missing" : ""
+                        }
+                      >
                         {t(fieldLabels[citation.field] || citation.field)}:{" "}
-                        {citation.value || t("Não indicado")}
+                        {citation.value || t("Campo não preenchido")}
                       </span>
                     </li>
                   ))}

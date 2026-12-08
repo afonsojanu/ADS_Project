@@ -842,6 +842,7 @@ async def export_collection(
         )
     ).all()
     references = await references_for_rows(session, rows)
+    dataset_ids = [dataset.id for dataset, _ in rows]
     revision_rank = (
         func.row_number()
         .over(
@@ -855,7 +856,10 @@ async def export_collection(
     )
     ranked_revisions = (
         select(CollectionItemRevision.id.label("revision_id"), revision_rank)
-        .where(CollectionItemRevision.collection_id == identifier)
+        .where(
+            CollectionItemRevision.collection_id == identifier,
+            CollectionItemRevision.dataset_id.in_(dataset_ids),
+        )
         .subquery()
     )
     all_revisions = (

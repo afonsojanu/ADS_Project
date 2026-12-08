@@ -47,7 +47,7 @@ test("keyboard navigation and automated accessibility cover home and preparation
     .getByRole("link", { name: "Preparação", exact: true })
     .click();
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "teclado.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(

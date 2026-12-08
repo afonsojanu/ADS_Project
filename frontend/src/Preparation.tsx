@@ -947,17 +947,19 @@ export default function Preparation() {
         <label htmlFor="csv-separator">{t("Separador do ficheiro")}</label>
         <select
           id="csv-separator"
-          value={separator}
+          value={separator === "\t" ? "tab" : separator}
           disabled={
             state.busy ||
             state.candidate?.filename.toLowerCase().endsWith(".tsv") ||
             !!file?.name.toLowerCase().endsWith(".tsv")
           }
-          onChange={(e) => setSeparator(e.target.value)}
+          onChange={(e) =>
+            setSeparator(e.target.value === "tab" ? "\t" : e.target.value)
+          }
         >
           <option value=",">{t("Vírgula (,)")}</option>
           <option value=";">{t("Ponto e vírgula (;)")}</option>
-          <option value="\t">{t("Tabulação")}</option>
+          <option value="tab">{t("Tabulação")}</option>
         </select>
         <label className="rights-choice">
           <input

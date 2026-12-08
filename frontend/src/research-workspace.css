@@ -1036,6 +1036,9 @@
   color: #47605b;
   overflow-wrap: anywhere;
 }
+.collection-assistant-claims ul span.is-missing {
+  color: #965127;
+}
 .collection-assistant-answer ul {
   list-style: none;
   padding: 0;

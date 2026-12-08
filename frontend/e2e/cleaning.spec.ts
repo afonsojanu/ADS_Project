@@ -4,7 +4,7 @@ test("previews cleaning and restores confirmed configuration", async ({
 }) => {
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "limpeza.csv",
     mimeType: "text/csv",
     buffer: Buffer.from("id,value,label\n1,2,A\n2,,B\n1,2,A\n3,4,A\n"),

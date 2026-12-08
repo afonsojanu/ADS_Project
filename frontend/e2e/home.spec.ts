@@ -52,7 +52,7 @@ test("mostra a indisponibilidade quando a base de dados não está pronta", asyn
     }),
   );
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText("Serviço indisponível");
+  await expect(page.getByRole("status")).toHaveText("Aplicação indisponível");
 });
 
 test("a prontidão da instalação é confirmada pela API", async ({ request }) => {

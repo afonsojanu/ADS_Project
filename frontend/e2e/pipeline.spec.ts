@@ -21,7 +21,7 @@ test("complete preparation through the interface retains originals and produces 
   const original =
     "x,y\n" + Array.from({ length: 30 }, (_, i) => `${i},${i * 2}`).join("\n");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "integracao.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(original),
