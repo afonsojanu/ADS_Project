@@ -60,6 +60,7 @@ test("compares distinct sources, preserves missing values and opens the same sav
     return route.abort();
   });
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   const comparison = page.locator(".comparison");
   await comparison
@@ -172,6 +173,7 @@ test("o filtro de candidatos retira referências excluídas da comparação", as
     }),
   );
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   const comparison = page.locator(".comparison");
   await comparison

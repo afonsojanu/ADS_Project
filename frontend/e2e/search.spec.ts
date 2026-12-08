@@ -292,7 +292,7 @@ test("mostra dimensões por fonte e avisa sobre critérios por aplicar", async (
   ).toBeVisible();
 });
 
-test("conserva a escolha ao criar uma coleção e exige confirmação para guardar", async ({
+test("cria a coleção e guarda o resultado sem sair da pesquisa", async ({
   page,
 }) => {
   let created = false,
@@ -332,28 +332,17 @@ test("conserva a escolha ao criar uma coleção e exige confirmação para guard
   await page.getByLabel("O que procura?").fill("climate");
   await page.getByRole("button", { name: "Pesquisar datasets" }).click();
   await page
-    .getByRole("link", { name: "Criar uma coleção para guardar a referência" })
+    .getByRole("button", { name: "Criar coleção e guardar referência" })
     .click();
-  await expect(
-    page.getByText("Referência selecionada: Climate observations"),
-  ).toBeVisible();
   await page.getByLabel("Nome da nova coleção", { exact: true }).fill("Estudo");
-  await page
-    .getByRole("button", { name: "Criar coleção", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Guardar referência", exact: true }),
-  ).toBeEnabled();
   expect(saves).toBe(0);
   await page
-    .getByRole("button", { name: "Guardar referência", exact: true })
+    .getByRole("button", { name: "Criar e guardar", exact: true })
     .click();
-  await expect(page.locator("#colecoes .action-feedback")).toHaveText(
-    "Referência guardada na coleção.",
+  await expect(page.locator(".action-feedback")).toHaveText(
+    "Coleção criada e referência guardada.",
   );
-  await expect(
-    page.getByText("Referência selecionada: Climate observations"),
-  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/pesquisa/);
   expect(saves).toBe(1);
 });
 

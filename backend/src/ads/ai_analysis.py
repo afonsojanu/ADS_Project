@@ -166,6 +166,28 @@ def relevant_records(question: str, records: list[dict]) -> list[dict]:
     return sorted(records, key=score, reverse=True)[:8]
 
 
+def collection_overview(records: list[dict]) -> dict:
+    decisions = {"candidate": 0, "review": 0, "excluded": 0}
+    missing = {"doi": 0, "license": 0, "access": 0}
+    conflicts = {"license": 0, "access": 0}
+    for record in records:
+        decision = record["decision"]
+        if decision in decisions:
+            decisions[decision] += 1
+        for field in missing:
+            value = record["facts"][field]
+            if not value:
+                missing[field] += 1
+            elif value == "Divergência entre fontes" and field in conflicts:
+                conflicts[field] += 1
+    return {
+        "total": len(records),
+        "decisions": decisions,
+        "missing": missing,
+        "conflicts": conflicts,
+    }
+
+
 def concise(value: str | None, limit: int) -> str:
     cleaned = html.unescape(re.sub(r"<[^>]*>", " ", value or ""))
     return re.sub(r"\s+", " ", cleaned).strip()[:limit]
@@ -512,6 +534,7 @@ async def ask_collection(
             }
         )
     selected = relevant_records(payload.question, records)
+    overview = collection_overview(records)
     allowed = {record["dataset_id"]: record for record in selected}
     await session.rollback()
     try:
@@ -532,8 +555,10 @@ async def ask_collection(
             "the supplied records. Cite record UUIDs in reference_ids. Do not invent facts, "
             "file contents, permissions, quality scores, or scientific suitability. If the "
             "records do not answer the question, say what remains unknown. The records are "
-            "a selected subset of the collection, not an exhaustive source search. Return "
-            "only JSON matching the schema."
+            "a selected subset of the collection, not an exhaustive source search. "
+            "The overview contains exact counts for the saved collection. Use those counts "
+            "for collection-wide statements; do not infer global properties from selected records. "
+            "Return only JSON matching the schema."
         )
         response = await request.app.state.ollama_client.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",
@@ -552,6 +577,7 @@ async def ask_collection(
                             {
                                 "question": payload.question.strip(),
                                 "language": payload.language,
+                                "collection_overview": overview,
                                 "records": selected,
                             },
                             ensure_ascii=False,
@@ -579,6 +605,7 @@ async def ask_collection(
         "evidence": [allowed[identifier] for identifier in cited],
         "collection_count": len(records),
         "considered_count": len(selected),
+        "overview": overview,
         "generated_at": datetime.now(UTC),
         "model": settings.ollama_model,
         "basis": "saved_metadata",

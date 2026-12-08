@@ -178,7 +178,13 @@ interface SharedDetail extends SharedCollection {
     decision: string;
     decision_reason: string | null;
   }[];
-  searches: { snapshot: { criteria: { q: string }; queried_at: string } }[];
+  searches: {
+    snapshot: {
+      criteria: Record<string, string | number>;
+      queried_at: string;
+      returned_count?: number;
+    };
+  }[];
 }
 
 const decisionLabels: Record<string, string> = {
@@ -193,6 +199,7 @@ export function SharedCollections() {
   const [active, setActive] = useState<string | null>(null);
   const [detail, setDetail] = useState<SharedDetail | null>(null);
   const [error, setError] = useState("");
+  const [comparison, setComparison] = useState<string[]>([]);
   useEffect(() => {
     collectionRequest<SharedCollection[]>("/api/shared-collections")
       .then(setCollections)
@@ -204,6 +211,7 @@ export function SharedCollections() {
     if (!active) return;
     const controller = new AbortController();
     setDetail(null);
+    setComparison([]);
     collectionRequest<SharedDetail>(
       `/api/shared-collections/${active}`,
       "GET",
@@ -219,6 +227,18 @@ export function SharedCollections() {
       });
     return () => controller.abort();
   }, [active]);
+  const compared =
+    detail?.items.filter(({ dataset }) => comparison.includes(dataset.id)) ??
+    [];
+  function toggleComparison(id: string) {
+    setComparison((selected) =>
+      selected.includes(id)
+        ? selected.filter((value) => value !== id)
+        : selected.length < 2
+          ? [...selected, id]
+          : [selected[1], id],
+    );
+  }
   return (
     <section
       className="shared-collections"
@@ -249,6 +269,45 @@ export function SharedCollections() {
               "Vista de consulta: decisões e referências guardadas, sem acesso aos ficheiros de preparação.",
             )}
           </p>
+          <p>
+            {detail.items.length} {t("referências guardadas")} ·{" "}
+            {detail.searches.length} {t("pesquisas guardadas")}
+          </p>
+          {compared.length === 2 && (
+            <section
+              className="shared-comparison"
+              aria-label={t("Comparação de metadados")}
+            >
+              <h5>{t("Comparação de metadados")}</h5>
+              <div className="shared-comparison-grid">
+                {compared.map(({ dataset, decision }) => (
+                  <div key={dataset.id}>
+                    <strong>
+                      {dataset.title ||
+                        dataset.doi ||
+                        t("Referência sem título")}
+                    </strong>
+                    <p>
+                      {t("Decisão")}: {t(decisionLabels[decision] ?? decision)}
+                    </p>
+                    <p>DOI: {dataset.doi || t("Não indicado")}</p>
+                    <p>
+                      {t("Licença")}: {dataset.license || t("Não indicada")}
+                    </p>
+                    <p>
+                      {t("Acesso")}: {dataset.access || t("Não indicado")}
+                    </p>
+                    <p>
+                      {t("Fontes")}:{" "}
+                      {dataset.sources
+                        .map((source) => sourceName(source.source))
+                        .join(", ")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <ul>
             {detail.items.map(
               ({ dataset, note, tags, decision, decision_reason }) => (
@@ -260,25 +319,63 @@ export function SharedCollections() {
                     {t("Decisão")}: {t(decisionLabels[decision] ?? decision)} ·
                     DOI: {dataset.doi || t("Não indicado")}
                   </small>
+                  <small>
+                    {t("Licença")}: {dataset.license || t("Não indicada")} ·{" "}
+                    {t("Acesso")}: {dataset.access || t("Não indicado")}
+                  </small>
+                  <label className="shared-compare-choice">
+                    <input
+                      type="checkbox"
+                      checked={comparison.includes(dataset.id)}
+                      onChange={() => toggleComparison(dataset.id)}
+                    />
+                    {t("Comparar metadados")}
+                  </label>
                   {decision_reason && <p>{decision_reason}</p>}
                   {note && <p>{note}</p>}
                   {!!tags.length && <small>{tags.join(" · ")}</small>}
-                  {dataset.sources
-                    .flatMap((source) =>
-                      source.landing_urls.map((url) => ({ source, url })),
-                    )
-                    .filter(({ url }) => safeLink(url))
-                    .slice(0, 1)
-                    .map(({ source, url }) => (
-                      <a
-                        key={url}
-                        href={safeLink(url)}
-                        target="_blank"
-                        rel="noreferrer"
+                  <details>
+                    <summary>
+                      {t("Metadados por fonte")} · {dataset.sources.length}
+                    </summary>
+                    {dataset.sources.map((source) => (
+                      <div
+                        className="shared-source"
+                        key={`${source.source}:${source.external_id}`}
                       >
-                        {t("Abrir na origem")} · {sourceName(source.source)}
-                      </a>
+                        <strong>{sourceName(source.source)}</strong>
+                        <small>
+                          {t("Licença")}: {source.license || t("Não indicada")}{" "}
+                          · {t("Acesso")}: {source.access || t("Não indicado")}
+                        </small>
+                        {!!source.distributions?.length && (
+                          <small>
+                            {t("Formatos declarados")}:{" "}
+                            {[
+                              ...new Set(
+                                source.distributions
+                                  .map((file) => file.format)
+                                  .filter(Boolean),
+                              ),
+                            ].join(", ") || t("Não indicado")}
+                          </small>
+                        )}
+                        {source.landing_urls
+                          .filter((url) => safeLink(url))
+                          .map((url) => (
+                            <a
+                              key={url}
+                              href={safeLink(url)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {t("Abrir na origem")} ·{" "}
+                              {sourceName(source.source)}
+                            </a>
+                          ))}
+                      </div>
                     ))}
+                  </details>
                 </li>
               ),
             )}
@@ -287,7 +384,26 @@ export function SharedCollections() {
             {t("Pesquisas guardadas")}: {detail.searches.length}
           </h5>
           {detail.searches.map((entry, index) => (
-            <p key={index}>{entry.snapshot.criteria.q}</p>
+            <div className="shared-search" key={index}>
+              <strong>
+                {entry.snapshot.criteria.q || t("Pesquisa sem termo")}
+              </strong>
+              <small>
+                {new Date(entry.snapshot.queried_at).toLocaleString()} ·{" "}
+                {entry.snapshot.returned_count ?? 0} {t("resultados indexados")}
+              </small>
+              <small>
+                {Object.entries(entry.snapshot.criteria)
+                  .filter(
+                    ([key, value]) =>
+                      !["q", "page", "page_size"].includes(key) &&
+                      value &&
+                      value !== "all",
+                  )
+                  .map(([key, value]) => `${key}: ${value}`)
+                  .join(" · ") || t("Sem filtros adicionais")}
+              </small>
+            </div>
           ))}
         </div>
       )}

@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import httpx
@@ -7,6 +8,33 @@ from fastapi import HTTPException
 from ads.connectors.base import SourcePage
 from ads.discovery import Discovery
 from ads.search_receipts import issue_receipt, read_receipt
+
+
+def test_receipt_keeps_rights_and_formats_for_later_comparison():
+    source = SimpleNamespace(
+        source="zenodo",
+        external_id="123",
+        landing_urls=["https://zenodo.org/records/123"],
+        title="Climate",
+        license="cc-by-4.0",
+        access="open",
+        distributions=[{"name": "observations.csv"}],
+    )
+    item = SimpleNamespace(
+        id="one",
+        title="Climate",
+        doi=None,
+        version=None,
+        license="cc-by-4.0",
+        access="open",
+        sources=[source],
+    )
+    result = SimpleNamespace(
+        items=[item], sources=[], complete=True, returned_count=1, scope="page"
+    )
+    value = read_receipt(issue_receipt(result, {"q": "climate"}, b"secret"), b"secret")
+    assert value["index"][0]["license"] == "cc-by-4.0"
+    assert value["index"][0]["references"][0]["formats"] == ["csv"]
 
 
 async def test_receipt_captures_applied_criteria_and_rejects_tampering():

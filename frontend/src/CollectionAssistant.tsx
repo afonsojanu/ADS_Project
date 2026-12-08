@@ -18,6 +18,12 @@ interface Answer {
   collection_count: number;
   considered_count: number;
   model: string;
+  overview: {
+    total: number;
+    decisions: { candidate: number; review: number; excluded: number };
+    missing: { doi: number; license: number; access: number };
+    conflicts: { license: number; access: number };
+  };
 }
 
 export default function CollectionAssistant({
@@ -116,6 +122,25 @@ export default function CollectionAssistant({
             {t("Referências examinadas")}: {result.considered_count}/
             {result.collection_count} · {result.model}
           </small>
+          <div className="collection-assistant-overview">
+            <h4>{t("Contagem verificada da coleção")}</h4>
+            <p>
+              {result.overview.total} {t("referências guardadas")} ·{" "}
+              {result.overview.decisions.candidate} {t("candidatas")} ·{" "}
+              {result.overview.decisions.review} {t("por rever")} ·{" "}
+              {result.overview.decisions.excluded} {t("excluídas")}
+            </p>
+            <p>
+              {t("Sem licença indicada")}: {result.overview.missing.license} ·{" "}
+              {t("Sem acesso indicado")}: {result.overview.missing.access} ·{" "}
+              {t("Sem DOI")}: {result.overview.missing.doi}
+            </p>
+            <small>
+              {t(
+                "Estas contagens abrangem a coleção guardada; a resposta do modelo usa apenas as referências examinadas acima.",
+              )}
+            </small>
+          </div>
           <h4>{t("Registos citados")}</h4>
           <ul>
             {result.evidence.map((entry) => (

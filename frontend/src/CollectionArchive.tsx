@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { collectionRequest } from "./Collections";
+import { archiveDownload, readArchive } from "./archiveCodec";
 import { t, useLanguage } from "./i18n";
 
 export default function CollectionArchive({
@@ -19,14 +20,11 @@ export default function CollectionArchive({
       const archive = await collectionRequest<unknown>(
         `/api/collections/${collectionId}/archive`,
       );
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(archive, null, 2)], {
-          type: "application/json",
-        }),
-      );
+      const { blob, name } = await archiveDownload(archive);
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "ads-colecao.json";
+      link.download = name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
@@ -43,8 +41,7 @@ export default function CollectionArchive({
     setBusy(true);
     setMessage("");
     try {
-      if (file.size > 5_000_000) throw new Error(t("O arquivo excede 5 MB."));
-      const data: unknown = JSON.parse(await file.text());
+      const data = await readArchive(file);
       const imported = await collectionRequest<{ id: string }>(
         "/api/collections/import",
         "POST",
@@ -81,13 +78,13 @@ export default function CollectionArchive({
           disabled={busy}
           onClick={() => void exportArchive()}
         >
-          {t("Exportar coleção JSON")}
+          {t("Exportar coleção")}
         </button>
         <label>
-          {t("Importar arquivo JSON")}
+          {t("Importar arquivo JSON ou GZIP")}
           <input
             type="file"
-            accept="application/json,.json"
+            accept="application/json,application/gzip,.json,.json.gz"
             disabled={busy}
             onChange={(event) => {
               const file = event.target.files?.[0];

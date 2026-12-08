@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import String, cast, delete, func, or_, select, text
+from sqlalchemy import String, case, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -228,6 +228,9 @@ class ArchiveIndexReference(BaseModel):
     source: Literal["openaire", "zenodo"]
     external_id: str = Field(min_length=1, max_length=512)
     url: str | None = Field(default=None, max_length=2000)
+    license: str | None = Field(default=None, max_length=512)
+    access: str | None = Field(default=None, max_length=100)
+    formats: list[str] = Field(default_factory=list, max_length=20)
 
 
 class ArchiveIndexItem(BaseModel):
@@ -236,6 +239,8 @@ class ArchiveIndexItem(BaseModel):
     title: str = Field(max_length=500)
     doi: str | None = Field(default=None, max_length=512)
     version: str | None = Field(default=None, max_length=256)
+    license: str | None = Field(default=None, max_length=512)
+    access: str | None = Field(default=None, max_length=100)
     references: list[ArchiveIndexReference] = Field(max_length=4)
 
 
@@ -343,6 +348,20 @@ dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
 
 @router.get("/library")
 async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
+    display_title = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["title"].astext,
+        ),
+        else_=Dataset.title,
+    )
+    display_doi = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["doi"].astext,
+        ),
+        else_=Dataset.doi,
+    )
     term = q.strip()[:120]
     if offset < 0 or offset > 5000:
         raise HTTPException(422, "Página da biblioteca inválida.")
@@ -357,8 +376,8 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
         pattern = f"%{escaped}%"
         query = query.where(
             or_(
-                Dataset.title.ilike(pattern, escape="\\"),
-                Dataset.doi.ilike(pattern, escape="\\"),
+                display_title.ilike(pattern, escape="\\"),
+                display_doi.ilike(pattern, escape="\\"),
                 CollectionItem.note.ilike(pattern, escape="\\"),
                 cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
             )
@@ -371,8 +390,10 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 "collection_id": str(collection.id),
                 "collection_name": collection.name,
                 "dataset_id": str(dataset.id),
-                "title": dataset.title,
-                "doi": dataset.doi,
+                "title": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("title", dataset.title),
+                "doi": (item.metadata_override or {}).get("dataset", {}).get("doi", dataset.doi),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,
@@ -417,8 +438,8 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
 
 @router.post("/import", response_model=CollectionResponse, status_code=201)
 async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
-    if len(payload.model_dump_json().encode()) > 5_000_000:
-        raise HTTPException(413, "O arquivo excede 5 MB.")
+    if len(payload.model_dump_json().encode()) > 16_000_000:
+        raise HTTPException(413, "O arquivo excede 16 MB.")
     seen_sources = set()
     for item in payload.items:
         for source in item.sources:
@@ -510,6 +531,9 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
             )
     for search in payload.searches:
         snapshot_value = search.model_dump(mode="json")
+        snapshot_value["index"] = [
+            item.model_dump(mode="json", exclude_unset=True) for item in search.index
+        ]
         digest = hashlib.sha256(json.dumps(snapshot_value, sort_keys=True).encode()).hexdigest()
         session.add(
             SearchHistory(
@@ -576,7 +600,9 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
                     CollectionItemRevision.collection_id == identifier,
                     CollectionItemRevision.dataset_id == dataset.id,
                 )
-                .order_by(CollectionItemRevision.created_at)
+                .order_by(
+                    CollectionItemRevision.created_at.desc(), CollectionItemRevision.id.desc()
+                )
                 .limit(100)
             )
         ).all()
@@ -608,7 +634,7 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
                         "before": revision.before,
                         "after": revision.after,
                     }
-                    for revision in revisions
+                    for revision in reversed(revisions)
                 ],
             }
         )
@@ -626,8 +652,8 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
         "items": items,
         "searches": [row.snapshot for row in searches],
     }
-    if len(json.dumps(archive, ensure_ascii=False).encode()) > 5_000_000:
-        raise HTTPException(413, "O arquivo excede 5 MB. Exporte menos referências.")
+    if len(json.dumps(archive, ensure_ascii=False).encode()) > 16_000_000:
+        raise HTTPException(413, "O arquivo excede 16 MB. Exporte menos referências.")
     return archive
 
 
@@ -773,6 +799,7 @@ async def annotate_item(
                 actor_owner_id=owner_id,
                 before=before,
                 after=after,
+                created_at=datetime.now(UTC),
             )
         )
     collection.updated_at = datetime.now(UTC)

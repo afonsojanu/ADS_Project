@@ -19,11 +19,29 @@ def issue_receipt(result, criteria: dict, key: bytes) -> str | None:
                 "title": (item.title or next((s.title for s in item.sources if s.title), ""))[:500],
                 "doi": item.doi,
                 "version": item.version,
+                "license": item.license,
+                "access": item.access,
                 "references": [
                     {
                         "source": s.source,
                         "external_id": s.external_id,
                         "url": next(iter(s.landing_urls), None),
+                        "license": s.license,
+                        "access": s.access,
+                        "formats": sorted(
+                            {
+                                str(value).lower()[:32]
+                                for distribution in s.distributions
+                                if (
+                                    value := distribution.get("format")
+                                    or (
+                                        str(distribution.get("name") or "").rsplit(".", 1)[-1]
+                                        if "." in str(distribution.get("name") or "")
+                                        else None
+                                    )
+                                )
+                            }
+                        )[:20],
                     }
                     for s in item.sources
                 ],

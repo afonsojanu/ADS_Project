@@ -85,6 +85,7 @@ test("a comparação assistida mostra evidência e limites sem descarregar fiche
   });
 
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   for (const dataset of datasets)
     await page.getByRole("checkbox", { name: dataset.title }).check();

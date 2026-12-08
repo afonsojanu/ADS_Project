@@ -467,7 +467,7 @@ export default function Search() {
                   "Guarde os resultados nesta coleção e compare-os antes de decidir.",
                 )
               : t(
-                  "Crie uma coleção para guardar e comparar os datasets que encontrar.",
+                  "Pode criar uma coleção ao guardar qualquer resultado desta pesquisa.",
                 )}
           </p>
         </div>
