@@ -348,6 +348,12 @@ dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
 
 @router.get("/library")
 async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
+    display_title = func.coalesce(
+        CollectionItem.metadata_override["dataset"]["title"].astext, Dataset.title
+    )
+    display_doi = func.coalesce(
+        CollectionItem.metadata_override["dataset"]["doi"].astext, Dataset.doi
+    )
     term = q.strip()[:120]
     if offset < 0 or offset > 5000:
         raise HTTPException(422, "Página da biblioteca inválida.")
@@ -362,8 +368,8 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
         pattern = f"%{escaped}%"
         query = query.where(
             or_(
-                Dataset.title.ilike(pattern, escape="\\"),
-                Dataset.doi.ilike(pattern, escape="\\"),
+                display_title.ilike(pattern, escape="\\"),
+                display_doi.ilike(pattern, escape="\\"),
                 CollectionItem.note.ilike(pattern, escape="\\"),
                 cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
             )
@@ -376,8 +382,10 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 "collection_id": str(collection.id),
                 "collection_name": collection.name,
                 "dataset_id": str(dataset.id),
-                "title": dataset.title,
-                "doi": dataset.doi,
+                "title": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("title", dataset.title),
+                "doi": (item.metadata_override or {}).get("dataset", {}).get("doi", dataset.doi),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,

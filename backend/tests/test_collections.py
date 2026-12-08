@@ -255,6 +255,9 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
             assert other_import.status_code == 201
             other_detail = await other.get(f"/api/collections/{other_import.json()['id']}")
             assert other_detail.json()["items"][0]["title"] == "Título alterado"
+            library = await other.get("/api/collections/library?q=T%C3%ADtulo%20alterado")
+            assert library.status_code == 200
+            assert library.json()["items"][0]["title"] == "Título alterado"
             original_detail = await owner.get(f"/api/collections/{identifier}")
             assert original_detail.json()["items"][0]["title"] != "Título alterado"
 
