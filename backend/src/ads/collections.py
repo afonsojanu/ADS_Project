@@ -422,8 +422,8 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
 
 @router.post("/import", response_model=CollectionResponse, status_code=201)
 async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
-    if len(payload.model_dump_json().encode()) > 5_000_000:
-        raise HTTPException(413, "O arquivo excede 5 MB.")
+    if len(payload.model_dump_json().encode()) > 16_000_000:
+        raise HTTPException(413, "O arquivo excede 16 MB.")
     seen_sources = set()
     for item in payload.items:
         for source in item.sources:
@@ -633,8 +633,8 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
         "items": items,
         "searches": [row.snapshot for row in searches],
     }
-    if len(json.dumps(archive, ensure_ascii=False).encode()) > 5_000_000:
-        raise HTTPException(413, "O arquivo excede 5 MB. Exporte menos referências.")
+    if len(json.dumps(archive, ensure_ascii=False).encode()) > 16_000_000:
+        raise HTTPException(413, "O arquivo excede 16 MB. Exporte menos referências.")
     return archive
 
 
