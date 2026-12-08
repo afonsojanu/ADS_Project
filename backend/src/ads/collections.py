@@ -392,9 +392,14 @@ async def preparable_references(
         .join(Dataset, Dataset.id == CollectionItem.dataset_id)
         .where(
             Collection.owner_id == owner_id,
-            select(SourceReference.id)
-            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == "zenodo")
-            .exists(),
+            or_(
+                select(SourceReference.id)
+                .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == "zenodo")
+                .exists(),
+                CollectionItem.metadata_override["dataset"]["sources"].contains(
+                    [{"source": "zenodo"}]
+                ),
+            ),
         )
         .order_by(CollectionItem.created_at.desc(), Collection.id, Dataset.id)
         .offset(offset)
@@ -455,6 +460,20 @@ async def global_library(
         ),
         else_=Dataset.doi,
     )
+    display_description = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["description"].astext,
+        ),
+        else_=Dataset.description,
+    )
+    display_subjects = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["subjects"],
+        ),
+        else_=Dataset.subjects,
+    )
     display_license = case(
         (
             CollectionItem.metadata_override.is_not(None),
@@ -486,15 +505,22 @@ async def global_library(
             or_(
                 display_title.ilike(pattern, escape="\\"),
                 display_doi.ilike(pattern, escape="\\"),
+                display_description.ilike(pattern, escape="\\"),
+                cast(display_subjects, String).ilike(pattern, escape="\\"),
                 CollectionItem.note.ilike(pattern, escape="\\"),
                 cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
             )
         )
     if source != "all":
         query = query.where(
-            select(SourceReference.id)
-            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == source)
-            .exists()
+            or_(
+                select(SourceReference.id)
+                .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == source)
+                .exists(),
+                CollectionItem.metadata_override["dataset"]["sources"].contains(
+                    [{"source": source}]
+                ),
+            )
         )
     if decision != "all":
         query = query.where(CollectionItem.decision == decision)
@@ -547,7 +573,16 @@ async def global_library(
                 "access": (item.metadata_override or {})
                 .get("dataset", {})
                 .get("access", dataset.access),
-                "sources": sorted(source_index.get(dataset.id, set())),
+                "sources": sorted(
+                    source_index.get(dataset.id, set())
+                    | {
+                        value.get("source")
+                        for value in (item.metadata_override or {})
+                        .get("dataset", {})
+                        .get("sources", [])
+                        if isinstance(value, dict) and isinstance(value.get("source"), str)
+                    }
+                ),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,
