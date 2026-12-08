@@ -1,8 +1,12 @@
-export const MAX_ARCHIVE_BYTES = 16_000_000;
+export const MAX_ARCHIVE_BYTES = 128_000_000;
+export const MAX_COMPRESSED_ARCHIVE_BYTES = 32_000_000;
 
 export async function readArchive(file: File): Promise<unknown> {
-  if (file.size > MAX_ARCHIVE_BYTES) throw new Error("O arquivo excede 16 MB.");
   const compressed = file.name.toLowerCase().endsWith(".gz");
+  if (
+    file.size > (compressed ? MAX_COMPRESSED_ARCHIVE_BYTES : MAX_ARCHIVE_BYTES)
+  )
+    throw new Error("O arquivo excede o limite de importação.");
   if (!compressed) return JSON.parse(await file.text());
   if (typeof DecompressionStream === "undefined") {
     throw new Error(
@@ -22,7 +26,7 @@ export async function readArchive(file: File): Promise<unknown> {
       length += value.byteLength;
       if (length > MAX_ARCHIVE_BYTES) {
         await reader.cancel();
-        throw new Error("O arquivo descomprimido excede 16 MB.");
+        throw new Error("O arquivo descomprimido excede 128 MB.");
       }
       chunks.push(value);
     }

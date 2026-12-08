@@ -1,13 +1,15 @@
+import gzip
 import hashlib
 import json
 import re
 import secrets
+import zlib
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import String, case, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -344,6 +346,8 @@ async def item_snapshot(
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
 dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
+MAX_ARCHIVE_JSON = 128_000_000
+MAX_ARCHIVE_GZIP = 32_000_000
 
 
 @router.get("/preparable")
@@ -554,10 +558,41 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
     return result
 
 
+@router.post("/import-gzip", response_model=CollectionResponse, status_code=201)
+async def import_compressed_collection(request: Request, session: Session, owner_id: Owner):
+    if request.headers.get("content-type", "").split(";", 1)[0] != "application/gzip":
+        raise HTTPException(415, "Envie um arquivo GZIP.")
+    content_length = request.headers.get("content-length", "0")
+    if not content_length.isdecimal():
+        raise HTTPException(422, "Tamanho do arquivo inválido.")
+    if int(content_length) > MAX_ARCHIVE_GZIP:
+        raise HTTPException(413, "O arquivo comprimido excede 32 MB.")
+    chunks = []
+    length = 0
+    async for chunk in request.stream():
+        length += len(chunk)
+        if length > MAX_ARCHIVE_GZIP:
+            raise HTTPException(413, "O arquivo comprimido excede 32 MB.")
+        chunks.append(chunk)
+    compressed = b"".join(chunks)
+    try:
+        decoder = zlib.decompressobj(wbits=31)
+        plain = decoder.decompress(compressed, MAX_ARCHIVE_JSON + 1)
+        if len(plain) > MAX_ARCHIVE_JSON:
+            raise HTTPException(413, "O arquivo descomprimido excede 128 MB.")
+        plain += decoder.flush(max(1, MAX_ARCHIVE_JSON + 1 - len(plain)))
+        if not decoder.eof or decoder.unused_data or len(plain) > MAX_ARCHIVE_JSON:
+            raise HTTPException(422, "O arquivo GZIP está incompleto ou contém dados adicionais.")
+        payload = CollectionArchive.model_validate_json(plain)
+    except (zlib.error, ValidationError, ValueError) as exc:
+        raise HTTPException(422, "O arquivo comprimido é inválido.") from exc
+    return await import_collection(payload, session, owner_id)
+
+
 @router.post("/import", response_model=CollectionResponse, status_code=201)
 async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
-    if len(payload.model_dump_json().encode()) > 16_000_000:
-        raise HTTPException(413, "O arquivo excede 16 MB.")
+    if len(payload.model_dump_json().encode()) > MAX_ARCHIVE_JSON:
+        raise HTTPException(413, "O arquivo excede 128 MB.")
     seen_sources = set()
     for item in payload.items:
         for source in item.sources:
@@ -698,7 +733,9 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
 
 
 @router.get("/{identifier}/archive")
-async def export_collection(identifier: UUID, session: Session, owner_id: Owner):
+async def export_collection(
+    identifier: UUID, session: Session, owner_id: Owner, compressed: bool = False
+):
     collection = await owned(session, identifier, owner_id)
     rows = (
         await session.execute(
@@ -770,8 +807,18 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
         "items": items,
         "searches": [row.snapshot for row in searches],
     }
-    if len(json.dumps(archive, ensure_ascii=False).encode()) > 16_000_000:
-        raise HTTPException(413, "O arquivo excede 16 MB. Exporte menos referências.")
+    payload = json.dumps(archive, ensure_ascii=False).encode()
+    if len(payload) > MAX_ARCHIVE_JSON:
+        raise HTTPException(413, "O arquivo excede 128 MB.")
+    if compressed:
+        blob = gzip.compress(payload, compresslevel=6)
+        if len(blob) > MAX_ARCHIVE_GZIP:
+            raise HTTPException(413, "O arquivo comprimido excede 32 MB.")
+        return Response(
+            blob,
+            media_type="application/gzip",
+            headers={"Content-Disposition": 'attachment; filename="ads-colecao.json.gz"'},
+        )
     return archive
 
 

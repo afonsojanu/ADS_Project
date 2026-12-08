@@ -1,4 +1,6 @@
+import gzip
 import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -240,6 +242,16 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         archive = await owner.get(f"/api/collections/{identifier}/archive")
         assert archive.status_code == 200
         assert archive.json()["format"] == "ads-collection-v1"
+        zipped = await owner.get(f"/api/collections/{identifier}/archive?compressed=true")
+        assert zipped.status_code == 200
+        assert zipped.headers["content-type"] == "application/gzip"
+        assert json.loads(gzip.decompress(zipped.content)) == archive.json()
+        restored = await owner.post(
+            "/api/collections/import-gzip",
+            headers={**headers, "Content-Type": "application/gzip"},
+            content=zipped.content,
+        )
+        assert restored.status_code == 201
         assert [
             revision["after"]["note"] for revision in archive.json()["items"][0]["history"]
         ] == ["Série útil", "Licença por confirmar"]
