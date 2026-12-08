@@ -80,6 +80,29 @@ async def test_local_original_profile_isolation_and_expiration(collection_app):
         )
 
 
+async def test_local_tsv_requires_tabulation_and_keeps_original(collection_app):
+    content = b"id\tvalue\n1\t2\n3\t4\n"
+    headers = {"X-ADS-Request": "1", "Content-Type": "text/tab-separated-values"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+    ) as client:
+        invalid = await client.post(
+            "/api/preparations?name=data.tsv&rights_confirmed=true",
+            content=content,
+            headers=headers,
+        )
+        assert invalid.status_code == 422
+        created = await client.post(
+            "/api/preparations?name=data.tsv&separator=%09&rights_confirmed=true",
+            content=content,
+            headers=headers,
+        )
+        assert created.status_code == 201
+        assert created.json()["provenance"]["profile"]["column_count"] == 2
+        original = await client.get(f"/api/preparations/{created.json()['id']}/original")
+        assert original.content == content
+
+
 async def test_upload_limits_and_invalid_input(collection_app):
     collection_app.state.settings.max_upload_bytes = 32
     async with httpx.AsyncClient(
@@ -105,7 +128,7 @@ async def test_upload_limits_and_invalid_input(collection_app):
         ).status_code == 422
 
 
-async def test_remote_public_csv_and_redirect_rejection(collection_app):
+async def test_remote_public_csv(collection_app):
     original_client = collection_app.state.upstream
     record = collection_app.state.discovery.connectors["zenodo"].detail.return_value
     for file in record.distributions:
@@ -126,6 +149,46 @@ async def test_remote_public_csv_and_redirect_rejection(collection_app):
             assert response.status_code == 201
             assert response.json()["provenance"]["license"] == "cc-by-4.0"
             assert response.json()["provenance"]["source_id"] == "23077368"
+    collection_app.state.upstream = original_client
+
+
+async def test_remote_public_tsv_uses_tabulation_and_rejects_redirect(collection_app):
+    original_client = collection_app.state.upstream
+    content = b"id\tvalue\n1\t2\n3\t4\n"
+    record = collection_app.state.discovery.connectors["zenodo"].detail.return_value
+    record.distributions.append(
+        {
+            "name": "data.tsv",
+            "download_url": "https://zenodo.org/api/records/23077368/files/data.tsv/content",
+            "access": "open",
+            "size_bytes": len(content),
+        }
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=content))
+    ) as upstream:
+        collection_app.state.upstream = upstream
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=collection_app), base_url="http://localhost"
+        ) as client:
+            invalid = await client.post(
+                "/api/preparations/zenodo",
+                headers={"X-ADS-Request": "1"},
+                json={"record_id": "23077368", "filename": "data.tsv", "rights_confirmed": True},
+            )
+            assert invalid.status_code == 422
+            prepared = await client.post(
+                "/api/preparations/zenodo",
+                headers={"X-ADS-Request": "1"},
+                json={
+                    "record_id": "23077368",
+                    "filename": "data.tsv",
+                    "separator": "\t",
+                    "rights_confirmed": True,
+                },
+            )
+            assert prepared.status_code == 201
+            assert prepared.json()["provenance"]["profile"]["column_count"] == 2
     collection_app.state.upstream = original_client
 
     async with httpx.AsyncClient(

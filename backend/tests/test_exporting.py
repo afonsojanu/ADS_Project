@@ -105,6 +105,36 @@ def test_validated_bundle_and_standalone_reproduction(tmp_path, monkeypatch):
     )
 
 
+def test_tsv_bundle_preserves_original_format_and_reproduces(tmp_path):
+    args = example()
+    source = args["assets"]["original"].replace(b",", b"\t")
+    cleaning = CleaningPlan(**args["parameters"]["cleaning"])
+    cleaned, _, lineage = clean_csv(source, "\t", cleaning, 100000)
+    plan = SplitPlan(**args["parameters"]["split"])
+    assets, split_report, membership = split_csv(cleaned, lineage, plan, 100000)
+    assets.update(original=source, cleaned=cleaned, split_lineage=json.dumps(membership).encode())
+    args["assets"] = assets
+    args["parameters"]["separator"] = "\t"
+    args["provenance"].update(
+        filename="observations.tsv",
+        sha256=hashlib.sha256(source).hexdigest(),
+        profile=profile_csv(source, "\t"),
+        cleaned_profile=profile_csv(cleaned, ","),
+        split_report=split_report,
+    )
+    content, _ = build_package(**args)
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        assert archive.read("original.tsv") == source
+        assert "original.csv" not in archive.namelist()
+        assert b"original.tsv" in archive.read("dcat.ttl")
+        assert b"original.tsv" in archive.read("quality.ttl")
+        archive.extractall(tmp_path)
+    result = subprocess.run(
+        [sys.executable, str(tmp_path / "reproduce.py")], capture_output=True, text=True, timeout=15
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_invalid_declared_type_is_rejected_before_claiming_validation():
     args = example()
     args["annotation"]["fields"][0]["datatype"] = "boolean"

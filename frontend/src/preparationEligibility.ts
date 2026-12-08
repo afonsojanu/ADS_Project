@@ -14,7 +14,7 @@ export function preparationEligibility(
     return {
       status: "blocked",
       reason:
-        "Esta fonte não permite importação direta. Consulte a origem e, se autorizado, importe um CSV na Preparação.",
+        "Esta fonte não permite importação direta. Consulte a origem e, se autorizado, importe um CSV ou TSV na Preparação.",
     };
   if (
     source.access !== "open" ||
@@ -25,10 +25,10 @@ export function preparationEligibility(
       status: "blocked",
       reason: "O acesso público não está confirmado para este ficheiro.",
     };
-  if (!file.name?.toLowerCase().endsWith(".csv"))
+  if (!file.name?.toLowerCase().match(/\.(csv|tsv)$/))
     return {
       status: "blocked",
-      reason: "A preparação atual aceita apenas ficheiros CSV.",
+      reason: "A preparação atual aceita ficheiros CSV e TSV.",
     };
   if (!file.download_url)
     return {
@@ -50,6 +50,6 @@ export function preparationEligibility(
   return {
     status: "ready",
     reason:
-      "CSV publicamente acessível dentro do limite declarado. Confirme os direitos de reutilização antes de importar.",
+      "Ficheiro publicamente acessível dentro do limite declarado. Confirme os direitos de reutilização antes de importar.",
   };
 }

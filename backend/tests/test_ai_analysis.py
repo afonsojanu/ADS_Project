@@ -269,8 +269,14 @@ async def test_collection_question_cites_only_owned_saved_references(collection_
         )
         dataset_id = selected.json()["items"][0]["id"]
         model = {
-            "answer": "O registo declara uma licença; confirme-a na origem.",
-            "reference_ids": [dataset_id],
+            "claims": [
+                {
+                    "text": "A licença desta referência deve ser confirmada na origem.",
+                    "citations": [
+                        {"dataset_id": dataset_id, "field": "license", "presence": "present"}
+                    ],
+                }
+            ],
         }
         mocked = AsyncMock(
             return_value=httpx.Response(
@@ -283,17 +289,60 @@ async def test_collection_question_cites_only_owned_saved_references(collection_
         payload = {"question": "Que licença é declarada nesta coleção?", "language": "pt"}
         response = await owner.post(path + "/questions", headers=headers, json=payload)
         assert response.status_code == 200
-        assert response.json()["evidence"][0]["dataset_id"] == dataset_id
+        citation = response.json()["claims"][0]["citations"][0]
+        assert citation["dataset_id"] == dataset_id
+        assert citation["field"] == "license"
+        assert citation["presence"] == "present"
         assert response.json()["considered_count"] == 1
         assert response.json()["detailed_count"] == 1
         sent = json.loads(mocked.await_args.kwargs["json"]["messages"][1]["content"])
         assert sent["catalogue"][0]["id"] == dataset_id
+        assert citation["value"] == sent["selected_records"][0]["facts"]["license"]
         assert "raw" not in mocked.await_args.kwargs["json"]["messages"][1]["content"]
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (
                 await other.post(path + "/questions", headers=headers, json=payload)
             ).status_code == 404
-        model["reference_ids"] = ["00000000-0000-0000-0000-000000000001"]
+        model["claims"][0]["citations"][0]["dataset_id"] = "00000000-0000-0000-0000-000000000001"
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        assert (
+            await owner.post(path + "/questions", headers=headers, json=payload)
+        ).status_code == 502
+        model["claims"][0]["citations"][0] = {
+            "dataset_id": dataset_id,
+            "field": "note",
+            "presence": "missing",
+        }
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        missing = await owner.post(path + "/questions", headers=headers, json=payload)
+        assert missing.status_code == 200
+        assert missing.json()["claims"][0]["citations"][0]["value"] == ""
+        model["claims"][0]["citations"][0] = {
+            "dataset_id": dataset_id,
+            "field": "unknown",
+            "presence": "present",
+        }
+        mocked.return_value = httpx.Response(
+            200,
+            json={"message": {"content": json.dumps(model)}},
+            request=httpx.Request("POST", "http://localhost:11434/api/chat"),
+        )
+        assert (
+            await owner.post(path + "/questions", headers=headers, json=payload)
+        ).status_code == 502
+        model["claims"][0]["citations"][0] = {
+            "dataset_id": dataset_id,
+            "field": "license",
+            "presence": "missing",
+        }
         mocked.return_value = httpx.Response(
             200,
             json={"message": {"content": json.dumps(model)}},

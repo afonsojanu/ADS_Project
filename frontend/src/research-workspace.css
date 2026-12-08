@@ -1004,6 +1004,41 @@
   font-size: 1.13rem;
   line-height: 1.6;
 }
+.collection-assistant-claims {
+  counter-reset: claim;
+  list-style: none;
+  padding: 0;
+}
+.collection-assistant-claims > li {
+  counter-increment: claim;
+  position: relative;
+  padding: 1.15rem 0 1.15rem 2.8rem;
+}
+.collection-assistant-claims > li::before {
+  content: counter(claim, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1.2rem;
+  color: #168276;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.collection-assistant-claims > li > p {
+  margin: 0 0 0.6rem;
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+.collection-assistant-claims ul li {
+  padding: 0.55rem 0;
+  font-size: 0.88rem;
+}
+.collection-assistant-claims ul span {
+  color: #47605b;
+  overflow-wrap: anywhere;
+}
+.collection-assistant-claims ul span.is-missing {
+  color: #965127;
+}
 .collection-assistant-answer ul {
   list-style: none;
   padding: 0;

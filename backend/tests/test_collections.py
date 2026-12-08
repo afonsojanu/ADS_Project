@@ -280,6 +280,32 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         assert detail.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
         imported_id = detail.json()["items"][0]["id"]
         assert detail.json()["item_annotations"][imported_id]["note"] == "Licença por confirmar"
+        imported_source = await owner.get("/api/collections/library?source=zenodo")
+        assert imported_source.status_code == 200
+        assert any(
+            item["dataset_id"] == imported_id and "zenodo" in item["sources"]
+            for item in imported_source.json()["items"]
+        )
+        preparable = await owner.get("/api/collections/preparable")
+        assert any(item["dataset_id"] == imported_id for item in preparable.json()["items"])
+        queued = await owner.post(
+            "/api/preparations/zenodo/jobs",
+            headers=headers,
+            json={
+                "record_id": "23077368",
+                "filename": "data.csv",
+                "rights_confirmed": True,
+                "collection_id": imported.json()["id"],
+                "dataset_id": imported_id,
+            },
+        )
+        assert queued.status_code == 202
+        assert queued.json()["provenance"]["research_context"]["dataset_id"] == imported_id
+        imported_description = detail.json()["items"][0]["description"]
+        if imported_description:
+            search_term = imported_description.split()[0]
+            library = await owner.get("/api/collections/library", params={"q": search_term})
+            assert any(item["dataset_id"] == imported_id for item in library.json()["items"])
         revisions = await owner.get(
             f"/api/collections/{imported.json()['id']}/items/{imported_id}/history"
         )

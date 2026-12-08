@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 async function navigate(page: Page, name: string) {
   await expect(page.locator(".service-status")).toContainText(
-    "Serviço disponível",
+    "Aplicação ativa",
   );
   const clickVisible = async (target: ReturnType<Page["getByRole"]>) => {
     await expect(target).toBeVisible();

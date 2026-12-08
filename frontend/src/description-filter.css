@@ -115,6 +115,17 @@
   font-size: 12px;
   line-height: 1.6;
 }
+.description-filter-save {
+  border-top: 1px solid #d8e2df;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.description-filter-save .save-search {
+  margin: 0;
+}
+.description-filter-save .save-search small {
+  margin-top: 4px;
+}
 .results-list mark,
 .table-description-excerpt mark {
   padding: 1px 2px;

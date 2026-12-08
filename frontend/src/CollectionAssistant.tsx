@@ -2,18 +2,15 @@ import { useState } from "react";
 import { languageName, t, useLanguage } from "./i18n";
 
 interface Answer {
-  answer: string;
-  evidence: {
-    dataset_id: string;
-    facts: {
+  claims: {
+    text: string;
+    citations: {
+      dataset_id: string;
       title: string;
-      doi: string;
-      license: string;
-      access: string;
-      sources: string;
-    };
-    decision: string;
-    reason: string;
+      field: string;
+      value: string;
+      presence: "present" | "missing";
+    }[];
   }[];
   collection_count: number;
   considered_count: number;
@@ -26,6 +23,21 @@ interface Answer {
     conflicts: { license: number; access: number };
   };
 }
+
+const fieldLabels: Record<string, string> = {
+  title: "Título",
+  doi: "DOI",
+  license: "Licença",
+  access: "Acesso",
+  subjects: "Temas",
+  formats: "Formatos",
+  description: "Descrição",
+  sources: "Fontes",
+  decision: "Decisão",
+  reason: "Motivo da decisão",
+  note: "Nota",
+  tags: "Etiquetas",
+};
 
 export default function CollectionAssistant({
   collectionId,
@@ -118,7 +130,32 @@ export default function CollectionAssistant({
       {result && (
         <div className="collection-assistant-answer" aria-live="polite">
           <h4>{t("Interpretação gerada, por verificar")}</h4>
-          <p>{result.answer}</p>
+          <ol className="collection-assistant-claims">
+            {result.claims.map((claim, index) => (
+              <li key={index}>
+                <p>{claim.text}</p>
+                <ul aria-label={t("Campos citados")}>
+                  {claim.citations.map((citation, citationIndex) => (
+                    <li
+                      key={`${citation.dataset_id}:${citation.field}:${citationIndex}`}
+                    >
+                      <button onClick={() => onOpen(citation.dataset_id)}>
+                        {citation.title || citation.dataset_id}
+                      </button>
+                      <span
+                        className={
+                          citation.presence === "missing" ? "is-missing" : ""
+                        }
+                      >
+                        {t(fieldLabels[citation.field] || citation.field)}:{" "}
+                        {citation.value || t("Campo não preenchido")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
           <small>
             {t("Catálogo examinado")}: {result.considered_count}/
             {result.collection_count} · {t("Em detalhe")}:{" "}
@@ -143,23 +180,9 @@ export default function CollectionAssistant({
               )}
             </small>
           </div>
-          <h4>{t("Registos citados")}</h4>
-          <ul>
-            {result.evidence.map((entry) => (
-              <li key={entry.dataset_id}>
-                <button onClick={() => onOpen(entry.dataset_id)}>
-                  {entry.facts.title || entry.facts.doi || entry.dataset_id}
-                </button>
-                <span>
-                  {t("Licença")}: {entry.facts.license || t("Não indicada")} ·{" "}
-                  {t("Acesso")}: {entry.facts.access || t("Não indicado")}
-                </span>
-              </li>
-            ))}
-          </ul>
           <p className="metadata-note">
             {t(
-              "A resposta é uma interpretação local dos metadados guardados. Confirme as conclusões nas fontes originais; nenhum ficheiro é analisado.",
+              "Os campos citados vêm dos metadados guardados; a ligação entre cada campo e a afirmação é proposta pelo modelo e exige confirmação na fonte original. Nenhum ficheiro é analisado.",
             )}
           </p>
         </div>

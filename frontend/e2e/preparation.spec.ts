@@ -2,6 +2,26 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const csv = "id,value,label\n1,2,A\n2,,B\n1,2,A\n";
 
+test("imports TSV with tabulation selected automatically", async ({ page }) => {
+  await page.goto("/preparacao");
+  const section = page.locator("#preparacao");
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
+    name: "amostra.tsv",
+    mimeType: "text/tab-separated-values",
+    buffer: Buffer.from("id\tvalor\n1\t2\n3\t4\n"),
+  });
+  await expect(section.getByLabel("Separador do ficheiro")).toHaveValue("tab");
+  await expect(section.getByLabel("Separador do ficheiro")).toBeDisabled();
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await section
+    .getByRole("button", { name: "Importar e apresentar perfil" })
+    .click();
+  await expect(
+    section.getByRole("heading", { name: "Perfil de amostra.tsv" }),
+  ).toBeVisible();
+  await expect(section).toContainText("2 linhas · 2 colunas");
+});
+
 test("selects a saved CSV from the preparation page and requires rights confirmation", async ({
   page,
 }) => {
@@ -26,7 +46,7 @@ test("selects a saved CSV from the preparation page and requires rights confirma
   );
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByRole("button", { name: "Selecionar CSV" }).click();
+  await section.getByRole("button", { name: "Selecionar ficheiro" }).click();
   await expect(section).toContainText(
     "Série de temperaturas · temperaturas.csv",
   );
@@ -45,7 +65,7 @@ test("imports CSV, presents its profile and preserves the original privately acr
 }) => {
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "observacoes.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
@@ -116,7 +136,7 @@ test("rejects empty CSV with a useful message and allows a corrected import", as
 }) => {
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "vazio.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(""),
@@ -126,7 +146,7 @@ test("rejects empty CSV with a useful message and allows a corrected import", as
     .getByRole("button", { name: "Importar e apresentar perfil" })
     .click();
   await expect(section.getByRole("alert")).toContainText("vazio");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "corrigido.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
@@ -167,7 +187,7 @@ test("removes displayed samples and download actions at the preparation deadline
   });
   await page.goto("/preparacao");
   const section = page.locator("#preparacao");
-  await section.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await section.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "prazo.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
@@ -192,7 +212,7 @@ test("a etapa destacada acompanha a ligação para documentar", async ({
   page,
 }) => {
   await page.goto("/preparacao");
-  await page.getByLabel("CSV local", { exact: true }).setInputFiles({
+  await page.getByLabel("CSV ou TSV local", { exact: true }).setInputFiles({
     name: "etapas.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),

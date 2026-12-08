@@ -595,7 +595,7 @@ export default function Search() {
             </p>
           )}
           <div className="result-summary" aria-live="polite">
-            {result.history_token && (
+            {result.history_token && !result.items.length && (
               <SaveSearch
                 token={result.history_token}
                 refinement={refinement}
@@ -783,6 +783,14 @@ export default function Search() {
                     withoutDescription,
                   )}
               </p>
+              {result.history_token && (
+                <div className="description-filter-save">
+                  <SaveSearch
+                    token={result.history_token}
+                    refinement={refinement}
+                  />
+                </div>
+              )}
             </section>
           )}
           {filterActive && !visibleItems.length && (

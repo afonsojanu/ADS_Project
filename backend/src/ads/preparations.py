@@ -44,10 +44,16 @@ def filename(value: str) -> str:
         or any(ord(c) < 32 for c in value)
         or any(c in value for c in ("/", "\\"))
         or value in (".", "..")
-        or not value.lower().endswith(".csv")
+        or not value.lower().endswith((".csv", ".tsv"))
     ):
-        raise HTTPException(422, "Escolha um ficheiro .csv com nome válido, sem caminhos.")
+        raise HTTPException(422, "Escolha um ficheiro .csv ou .tsv com nome válido, sem caminhos.")
     return value
+
+
+def checked_separator(name: str, separator: str) -> str:
+    if name.lower().endswith(".tsv") and separator != "\t":
+        raise HTTPException(422, "Um ficheiro TSV deve usar tabulação como separador.")
+    return separator
 
 
 def download_url(value: str | None, record_id: str, name: str) -> str:
@@ -304,6 +310,7 @@ async def import_local(
             422, "Confirme que pode tratar este ficheiro e as suas condições de reutilização."
         )
     name = filename(name)
+    checked_separator(name, separator)
     limit = request.app.state.settings.max_upload_bytes
     async with preparation_slot(request):
         content = bytearray()
@@ -423,7 +430,7 @@ async def queue_zenodo_import(
     session: Session,
     owner_id: Owner,
 ):
-    filename(payload.filename)
+    checked_separator(filename(payload.filename), payload.separator)
     await expire_preparations(session)
     await session.execute(text("SELECT pg_advisory_xact_lock(220019)"))
     if not await owner_still_valid(request, session, owner_id):
@@ -485,6 +492,7 @@ async def import_zenodo(
 
 async def fetch_zenodo_content(app, payload: RemoteSelection) -> tuple[bytes, dict]:
     name = filename(payload.filename)
+    checked_separator(name, payload.separator)
     record = await app.state.discovery.connectors["zenodo"].detail(int(payload.record_id))
     if record.access != "open":
         raise HTTPException(403, "A aplicação só importa distribuições publicamente acessíveis.")
@@ -634,7 +642,11 @@ async def original_file(identifier: UUID, session: Session, owner_id: Owner):
     name = quote(value.provenance["filename"], safe="")
     return Response(
         asset.content,
-        media_type="text/csv; charset=utf-8",
+        media_type=(
+            "text/tab-separated-values; charset=utf-8"
+            if value.provenance["filename"].lower().endswith(".tsv")
+            else "text/csv; charset=utf-8"
+        ),
         headers={
             "Content-Disposition": f"attachment; filename*=UTF-8''{name}",
             "Cache-Control": "private, no-store",

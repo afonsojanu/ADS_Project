@@ -242,10 +242,10 @@ function Application() {
             <span className={`service-status ${status}`} role="status">
               <span />
               {status === "online"
-                ? t("Serviço disponível")
+                ? t("Aplicação ativa")
                 : status === "offline"
-                  ? t("Serviço indisponível")
-                  : t("A verificar serviço")}
+                  ? t("Aplicação indisponível")
+                  : t("A verificar aplicação")}
             </span>
           </header>
         </div>
