@@ -440,6 +440,58 @@ summary:focus-visible,
   font-size: 12px;
   line-height: 1.8;
 }
+.unified-search-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin: 22px 0;
+  padding: 21px 24px;
+  background: #f0f2fa;
+  border-left: 3px solid #3344b8;
+}
+.unified-search-summary strong {
+  color: #303154;
+  font-size: 15px;
+}
+.unified-search-summary p {
+  margin: 7px 0;
+  color: #3e4168;
+  line-height: 1.5;
+}
+.unified-search-summary small {
+  display: block;
+  max-width: 760px;
+  color: #616278;
+  line-height: 1.5;
+}
+.unified-search-summary > div:last-child {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #d8def0;
+  background: #fff;
+}
+.unified-search-summary button {
+  padding: 7px 11px;
+  background: transparent;
+  color: #444f85;
+  font-size: 12px;
+}
+.unified-search-summary button[aria-pressed="true"] {
+  color: #fff;
+  background: #3344b8;
+}
+@media (max-width: 700px) {
+  .unified-search-summary {
+    flex-direction: column;
+    padding: 18px;
+  }
+  .unified-search-summary > div:last-child {
+    flex-wrap: wrap;
+  }
+}
 .source-statuses {
   display: flex;
   flex-wrap: wrap;

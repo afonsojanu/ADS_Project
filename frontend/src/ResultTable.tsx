@@ -12,11 +12,13 @@ export default function ResultTable({
   onOpen,
   descriptionQuery,
   descriptionMode = "all",
+  scope = "page",
 }: {
   items: Dataset[];
   onOpen: (item: Dataset) => void;
   descriptionQuery?: string;
   descriptionMode?: FilterMode;
+  scope?: "page" | "loaded";
 }) {
   useLanguage();
   return (
@@ -29,7 +31,9 @@ export default function ResultTable({
       <table className="results-table">
         <caption>
           {t(
-            "Índice dos resultados desta página. Consulte a ficha para verificar os metadados e as fontes.",
+            scope === "loaded"
+              ? "Índice unificado das páginas carregadas. Consulte a ficha para verificar os metadados e as fontes."
+              : "Índice dos resultados desta página. Consulte a ficha para verificar os metadados e as fontes.",
           )}
         </caption>
         <thead>
