@@ -154,6 +154,7 @@ test("triagem entre páginas, alterações na fonte e dossiê preservam o alcanc
     }),
   );
   await page.goto("/colecoes");
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
   await page.getByRole("button", { name: "Triagem entre pesquisas" }).click();
   await expect(page.locator(".research-shortlist-list")).toContainText(
     "Observações costeiras",
@@ -161,6 +162,7 @@ test("triagem entre páginas, alterações na fonte e dossiê preservam o alcanc
   await expect(page.locator(".research-shortlist-list")).toContainText(
     "Temperatura do oceano",
   );
+  await page.getByRole("button", { name: "Explorar", exact: true }).click();
   await page.getByRole("button", { name: /Biblioteca/ }).click();
   await page.getByRole("button", { name: "Verificar alterações" }).click();
   await expect(page.locator(".reference-refresh-source")).toContainText(
@@ -169,6 +171,7 @@ test("triagem entre páginas, alterações na fonte e dossiê preservam o alcanc
   await expect(page.locator(".reference-refresh-source")).toContainText(
     "cc0-1.0",
   );
+  await page.getByRole("button", { name: "Documentar", exact: true }).click();
   await page.getByRole("button", { name: "Dossiê", exact: true }).click();
   await expect(page.locator(".research-dossier-timeline")).toContainText(
     "Página 2",
