@@ -24,6 +24,8 @@ Em **Coleções → Triagem entre pesquisas**, os mesmos critérios são aplicad
 
 ## Preparar CSV
 
+Pode começar pela biblioteca: abra uma referência guardada, consulte os ficheiros declarados pelo Zenodo e escolha um CSV público elegível. Nesse percurso, a preparação conserva a associação à coleção e ao dataset. Também pode começar diretamente com um CSV local autorizado, sem essa associação.
+
 Escolher um CSV local UTF-8 ou uma distribuição CSV pública do Zenodo. Indicar a licença local quando conhecida e confirmar as condições de reutilização. O perfil apresenta amostra, dimensões, duplicados, vazios e tipos inferidos. Apenas o campo vazio é ausência; textos como NA e espaços conservam-se.
 
 Na ficha de cada dataset, a secção Ficheiros e preparação indica se a importação direta é possível com os metadados disponíveis, se o tamanho ainda será verificado ou porque o ficheiro não entra neste fluxo. O servidor volta a confirmar o acesso, a ligação e o tamanho antes de processar o CSV; o utilizador tem de confirmar que pode tratar o ficheiro.
