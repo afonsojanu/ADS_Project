@@ -1069,3 +1069,50 @@
 .shared-collection-detail li a {
   justify-self: start;
 }
+.shared-comparison {
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  background: #f0f7f5;
+  border-radius: 0.8rem;
+}
+.shared-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.shared-comparison-grid > div + div {
+  border-left: 1px solid #c9dcd5;
+  padding-left: 1.25rem;
+}
+.shared-comparison-grid p {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+.shared-compare-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  font-size: 0.9rem;
+}
+.shared-source,
+.shared-search {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #e3ebe7;
+  overflow-wrap: anywhere;
+}
+.shared-collection-detail details {
+  margin-top: 0.5rem;
+}
+@media (max-width: 650px) {
+  .shared-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+  .shared-comparison-grid > div + div {
+    border-left: 0;
+    border-top: 1px solid #c9dcd5;
+    padding: 1rem 0 0;
+  }
+}

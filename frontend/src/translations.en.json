@@ -1682,5 +1682,13 @@
   "Sem DOI": "No DOI",
   "Estas contagens abrangem a coleção guardada; a resposta do modelo usa apenas as referências examinadas acima.": "These counts cover the saved collection; the model answer uses only the references examined above.",
   "Exportar coleção": "Export collection",
-  "Importar arquivo JSON ou GZIP": "Import JSON or GZIP archive"
+  "Importar arquivo JSON ou GZIP": "Import JSON or GZIP archive",
+  "pesquisas guardadas": "saved searches",
+  "Comparação de metadados": "Metadata comparison",
+  "Comparar metadados": "Compare metadata",
+  "Metadados por fonte": "Metadata by source",
+  "Formatos declarados": "Declared formats",
+  "Pesquisa sem termo": "Search without a term",
+  "resultados indexados": "indexed results",
+  "Sem filtros adicionais": "No additional filters"
 }
