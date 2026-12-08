@@ -20,7 +20,7 @@ erDiagram
 | AnonymousSession | Hash do token, criação e expiração. owner_id das coleções/preparações é verificado na aplicação, não uma FK para sessões. |
 | Dataset / SourceReference | Identidade local e snapshot da origem com metadados JSONB; referência única por fonte/ID. |
 | Collection / CollectionItem | Coleções por sessão; par coleção/dataset único e transações protegidas contra duplicação. |
-| Preparation | Estado, prazo, parâmetros, relatórios/proveniência e revisões. CSV local não exige dataset guardado. |
+| Preparation | Estado, prazo, parâmetros, relatórios/proveniência e revisões. CSV/TSV local não exige dataset guardado. |
 | PreparationAsset | PK composta preparação/tipo e conteúdo BYTEA: original, limpeza, índices e partições. FK com cascade. |
 | PreparationAnnotation | PK preparação/versão, conteúdo JSONB e data; versões imutáveis e origem separada da anotação local. |
 | Repository / Distribution / Relation / Annotation | Tabelas do modelo inicial. Nesta versão o catálogo é consultado/cacheado; distribuições e relações são apresentadas a partir dos snapshots, e as anotações do pipeline usam PreparationAnnotation. Estas tabelas não são descritas como fluxos operacionais preenchidos. |

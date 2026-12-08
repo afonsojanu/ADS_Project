@@ -40,7 +40,7 @@ Ator: investigador/estudante. Introduz tema → escolhe filtros → percorre res
 
 ### UC02 — Preparar e documentar
 
-Pré-condição: distribuição acessível ou CSV local válido com origem declarada. Escolhe ficheiro → confirma condições de reutilização → inspeciona → escolhe colunas/tarefa/rótulos → configura limpeza e divisão → revê operações → exporta. Alternativas: licença ausente exige indicar situação, sem afirmar autorização; ficheiro inválido/maior que limite é rejeitado; tipos não suportados têm erro útil. Dados temporais/agrupados só são divididos quando o método evita mistura indevida.
+Pré-condição: distribuição acessível ou CSV/TSV local válido com origem declarada. Escolhe ficheiro → confirma condições de reutilização → inspeciona → escolhe colunas/tarefa/rótulos → configura limpeza e divisão → revê operações → exporta. Alternativas: licença ausente exige indicar situação, sem afirmar autorização; ficheiro inválido/maior que limite não entra no percurso completo do servidor; um CSV/TSV grande pode seguir a via local limitada de validação e divisão. Tipos não suportados têm erro útil. Dados temporais/agrupados só são divididos quando o método evita mistura indevida.
 
 ### UC03 — Recuperar trabalho
 

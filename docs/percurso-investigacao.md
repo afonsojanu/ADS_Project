@@ -1,10 +1,10 @@
 # Percurso de investigação
 
-Este percurso liga a descoberta à preparação sem transformar a aplicação num arquivo de ficheiros. As coleções guardam referências e decisões; os ficheiros continuam nas fontes, salvo quando o investigador inicia expressamente a importação de um CSV suportado.
+Este percurso liga a descoberta à preparação sem transformar a aplicação num arquivo de ficheiros. As coleções guardam referências e decisões; os ficheiros continuam nas fontes, salvo quando o investigador inicia expressamente a importação de um CSV ou TSV suportado.
 
 ## 1. Pesquisar e delimitar o resultado
 
-Em **Pesquisar**, indique o tema e aplique os filtros. A triagem mostrada sobre os resultados considera a página recebida nessa consulta. Não representa o catálogo inteiro nem avalia a qualidade científica. Guarde a pesquisa numa coleção: o histórico conserva os filtros aplicados, o estado das fontes e um índice dos resultados daquela página, sem descarregar datasets.
+Em **Pesquisar**, indique o tema e aplique os filtros. **Páginas carregadas** reúne por identificador os resultados das páginas consultadas nesta sessão, até 20 páginas; a **Página atual** permanece disponível. Títulos iguais sem identificador confirmado são assinalados, sem serem fundidos. Nenhuma vista representa o catálogo inteiro ou avalia a qualidade científica. Guarde a pesquisa numa coleção: o histórico conserva os filtros aplicados, o estado das fontes e um índice da página atual, sem descarregar datasets.
 
 ## 2. Comparar referências de várias pesquisas
 
@@ -18,9 +18,9 @@ Registe na referência se é candidata, excluída com fundamento ou se precisa d
 
 ## 4. Preparar com contexto
 
-Na ficha de uma referência da coleção, escolha um CSV público do Zenodo para preparar. Quando a importação é permitida, a preparação conserva a associação à coleção, o objetivo do estudo e a decisão registada. A API confirma que a referência pertence à coleção do utilizador e que corresponde ao registo Zenodo indicado. A limpeza, divisão e anotação seguem o percurso normal da preparação.
+Na ficha de uma referência da coleção, escolha um CSV ou TSV público do Zenodo para preparar. Quando a importação é permitida, a preparação conserva a associação à coleção, o objetivo do estudo e a decisão registada. A API confirma que a referência pertence à coleção do utilizador e que corresponde ao registo Zenodo indicado. A limpeza, divisão e anotação seguem o percurso normal da preparação.
 
-Se o tamanho declarado exceder **20 MiB**, a ficha permite descarregar um **plano descritivo em JSON**. Este contém os metadados disponíveis, o limite local e verificações sugeridas. Não contém conteúdo do ficheiro, não executa transformações e não confirma a adequação do dataset. Um ficheiro sem tamanho declarado continua sujeito à verificação do servidor antes de qualquer importação.
+Se o tamanho declarado exceder **20 MiB**, a ficha permite descarregar um **plano descritivo em JSON** e uma [ferramenta local de validação e divisão](preparacao-ficheiros-grandes.md). O plano contém metadados disponíveis e verificações sugeridas; não contém o ficheiro. O investigador obtém o original na fonte com autorização e executa a ferramenta no seu computador. Esta via não substitui a limpeza, anotação e exportação completas da aplicação nem confirma a adequação do dataset. Um ficheiro sem tamanho declarado continua sujeito à verificação do servidor antes de qualquer importação.
 
 ## 5. Apresentar o estudo
 

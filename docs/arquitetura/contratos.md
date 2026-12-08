@@ -14,8 +14,8 @@ O contrato executável está em /api/openapi.json e a interface interativa em /a
 | POST /api/collections/{id}/items | source e external_id; consulta a fonte e guarda snapshot. |
 | DELETE /api/collections/{id}/items/{dataset_id} | Remove seleção, não elimina datasets de outras coleções. |
 | GET /api/datasets/{uuid} e /relations | Snapshot/relações apenas se o dataset está numa coleção da sessão. |
-| POST /api/preparations | Corpo CSV; name, separator, rights_confirmed, license opcional; original preservado e perfil. |
-| POST /api/preparations/zenodo | record_id, filename, separator, rights_confirmed; distribuição pública validada. |
+| POST /api/preparations | Corpo CSV/TSV; name, separator, rights_confirmed, license opcional; original preservado e perfil. |
+| POST /api/preparations/zenodo | record_id, filename, separator, rights_confirmed; distribuição pública CSV/TSV validada. |
 | GET /api/preparations e /{id} | Lista/resumo e perfil/proveniência; expirados conservam metadados. |
 | GET /api/preparations/{id}/original | Descarga privada; 410 após prazo. |
 | DELETE /api/preparations/{id} | Remove preparação, assets e versões de anotação. |

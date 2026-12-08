@@ -44,6 +44,79 @@ const payload = {
   ],
 };
 
+test("índice unificado reúne DOI encontrado noutra página sem confundir títulos iguais", async ({
+  page,
+}) => {
+  await page.route("**/api/datasets?**", (route) => {
+    const currentPage = Number(
+      new URL(route.request().url()).searchParams.get("page"),
+    );
+    const items =
+      currentPage === 1
+        ? [dataset]
+        : [
+            {
+              ...dataset,
+              sources: [
+                {
+                  ...dataset.sources[0],
+                  source: "openaire",
+                  external_id: "other-source",
+                },
+              ],
+            },
+            {
+              ...dataset,
+              id: "different-doi",
+              doi: "10.1234/another",
+              sources: [
+                {
+                  ...dataset.sources[0],
+                  external_id: "another-record",
+                  doi: "10.1234/another",
+                },
+              ],
+            },
+          ];
+    return route.fulfill({
+      json: {
+        ...payload,
+        items,
+        returned_count: items.length,
+        complete: true,
+        sources: payload.sources.map((source) => ({
+          ...source,
+          error: null,
+          has_next: currentPage === 1,
+        })),
+      },
+    });
+  });
+  await page.goto("/pesquisa");
+  await page.getByLabel("O que procura?").fill("climate");
+  await page.getByRole("button", { name: "Pesquisar datasets" }).click();
+  await page.getByRole("button", { name: "Resultados seguintes" }).click();
+  await expect(
+    page.getByText(/Datasets distintos: 2 · Páginas carregadas: 2/),
+  ).toBeVisible();
+  await expect(page.getByText(/Reuniões por identificador: 1/)).toBeVisible();
+  await expect(
+    page.getByText(/títulos iguais sem identidade confirmada/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Tabela", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Resultados em tabela" }).getByRole("row"),
+  ).toHaveCount(3);
+  await page.getByRole("button", { name: "Resultados anteriores" }).click();
+  await expect(
+    page.getByRole("region", { name: "Resultados em tabela" }).getByRole("row"),
+  ).toHaveCount(3);
+  await page.getByRole("button", { name: "Página atual" }).click();
+  await expect(
+    page.getByRole("region", { name: "Resultados em tabela" }).getByRole("row"),
+  ).toHaveCount(2);
+});
+
 test("pesquisa parcial conserva resultados, origem e critérios na paginação", async ({
   page,
 }) => {

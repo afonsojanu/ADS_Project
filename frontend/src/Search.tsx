@@ -2,6 +2,7 @@ import { t, useLanguage, getLocale, languageName } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
 import { type Dataset, safeLink, sourceName } from "./metadata";
 import ResultTable from "./ResultTable";
+import { unifyLoadedPages, type LoadedPage } from "./unifiedResults";
 import ResearchShortlist from "./ResearchShortlist";
 import DatasetDetail from "./DatasetDetail";
 import { SaveSearch } from "./SearchHistory";
@@ -48,6 +49,14 @@ interface SearchPlan {
   model: string;
 }
 
+const searchIdentity = (value: {
+  q: string;
+  source: string;
+  page_size?: number;
+  filters: Record<string, string>;
+}) =>
+  JSON.stringify([value.q, value.source, value.page_size ?? 12, value.filters]);
+
 export default function Search() {
   useLanguage();
   const collections = useCollections();
@@ -76,6 +85,11 @@ export default function Search() {
     useState<typeof request>(null);
   const [failedSources, setFailedSources] = useState<SourceStatus[]>([]);
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [loadedIndex, setLoadedIndex] = useState<{
+    identity: string;
+    pages: LoadedPage[];
+  } | null>(null);
+  const [resultScope, setResultScope] = useState<"loaded" | "page">("loaded");
   const [view, setView] = useState<"list" | "table">(() =>
     matchMedia("(max-width: 700px)").matches ? "list" : "table",
   );
@@ -149,6 +163,18 @@ export default function Search() {
         if (!disposed && !controller.signal.aborted) {
           setResult(data);
           setCompletedRequest(request);
+          const identity = searchIdentity(request);
+          setLoadedIndex((current) => ({
+            identity,
+            pages: [
+              ...(current?.identity === identity
+                ? current.pages.filter((page) => page.page !== request.page)
+                : []),
+              { page: request.page, items: data.items },
+            ]
+              .sort((a, b) => a.page - b.page)
+              .slice(-20),
+          }));
         }
       })
       .catch((reason) => {
@@ -179,20 +205,38 @@ export default function Search() {
       JSON.stringify(filters) !== JSON.stringify(request.filters));
   const localTerms = parseDescriptionQuery(descriptionQuery);
   const filterActive = localTerms.length > 0;
+  const unified = useMemo(
+    () =>
+      loadedIndex &&
+      completedRequest &&
+      loadedIndex.identity === searchIdentity(completedRequest)
+        ? unifyLoadedPages(loadedIndex.pages)
+        : null,
+    [loadedIndex, completedRequest],
+  );
+  const displayedItems =
+    resultScope === "loaded"
+      ? (unified?.items ?? result?.items ?? [])
+      : (result?.items ?? []);
   const visibleItems = useMemo(
     () =>
-      result?.items.filter((item) =>
+      displayedItems.filter((item) =>
         matchesDescription(item, descriptionQuery, descriptionMode),
-      ) ?? [],
-    [result, descriptionQuery, descriptionMode],
+      ),
+    [displayedItems, descriptionQuery, descriptionMode],
   );
-  const withoutDescription =
-    result?.items.filter((item) => !datasetDescription(item)).length ?? 0;
+  const withoutDescription = displayedItems.filter(
+    (item) => !datasetDescription(item),
+  ).length;
   const refinement = filterActive
     ? {
         query: descriptionQuery.trim(),
         mode: descriptionMode,
-        visible_ids: visibleItems.map((item) => item.id),
+        visible_ids: (result?.items ?? [])
+          .filter((item) =>
+            matchesDescription(item, descriptionQuery, descriptionMode),
+          )
+          .map((item) => item.id),
       }
     : undefined;
   async function suggestSearch() {
@@ -242,6 +286,7 @@ export default function Search() {
               key={term}
               onClick={() => {
                 setQuery(term);
+                setLoadedIndex(null);
                 setRequest({
                   q: term,
                   source,
@@ -353,6 +398,7 @@ export default function Search() {
           e.preventDefault();
           if (query.trim()) {
             setDescriptionQuery("");
+            setLoadedIndex(null);
             setRequest({
               q: query.trim(),
               source,
@@ -632,10 +678,57 @@ export default function Search() {
             </p>
             <p>
               {t(
-                "Até {0} registos por fonte e página, agregados quando a identidade é compatível. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.",
+                "Até {0} registos por fonte e página. Os totais abaixo pertencem a cada fonte e podem incluir o mesmo dataset.",
                 completedRequest.page_size ?? 12,
               )}
             </p>
+            {unified && loadedIndex && (
+              <div className="unified-search-summary" aria-live="polite">
+                <div>
+                  <strong>{t("Índice unificado da consulta")}</strong>
+                  <p>
+                    {t(
+                      "Datasets distintos: {0} · Páginas carregadas: {1} · Registos de origem: {2} · Reuniões por identificador: {3}.",
+                      unified.items.length,
+                      loadedIndex.pages.length,
+                      unified.sourceRecords,
+                      unified.mergedRecords,
+                    )}
+                  </p>
+                  {unified.possibleMatches > 0 && (
+                    <p>
+                      {t(
+                        "{0} resultados têm títulos iguais sem identidade confirmada; continuam separados.",
+                        unified.possibleMatches,
+                      )}
+                    </p>
+                  )}
+                  <small>
+                    {t(
+                      "Este é um índice das páginas consultadas, não o total global das fontes. O DOI e a versão confirmam a reunião; títulos iguais apenas sugerem uma possível correspondência.",
+                    )}
+                    {loadedIndex.pages.length === 20 &&
+                      ` ${t("São mantidas as 20 páginas mais recentes nesta sessão.")}`}
+                  </small>
+                </div>
+                <div role="group" aria-label={t("Âmbito dos resultados")}>
+                  <button
+                    type="button"
+                    aria-pressed={resultScope === "loaded"}
+                    onClick={() => setResultScope("loaded")}
+                  >
+                    {t("Páginas carregadas")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={resultScope === "page"}
+                    onClick={() => setResultScope("page")}
+                  >
+                    {t("Página atual")}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="source-statuses">
               {result.sources.map((status) => (
                 <p
@@ -689,7 +782,7 @@ export default function Search() {
                 : t("Pesquisa parcial. Uma das fontes não respondeu.")}
             </p>
           )}
-          {!result.items.length && (
+          {!displayedItems.length && (
             <div className="empty-state">
               <SearchIcon size={30} aria-hidden="true" />
               <h3>{t("Vamos afinar a descoberta.")}</h3>
@@ -709,7 +802,7 @@ export default function Search() {
               </p>
             </div>
           )}
-          {!!result.items.length && (
+          {!!displayedItems.length && (
             <section
               className="description-filter"
               aria-labelledby="description-filter-title"
@@ -727,7 +820,7 @@ export default function Search() {
                   </p>
                 </div>
                 <span className="description-filter-count" aria-live="polite">
-                  {visibleItems.length} / {result.items.length}
+                  {visibleItems.length} / {displayedItems.length}
                 </span>
               </div>
               <div className="description-filter-controls">
@@ -775,7 +868,9 @@ export default function Search() {
               </div>
               <p className="metadata-note">
                 {t(
-                  "O filtro atua apenas nos resultados desta página. Mude de página para examinar mais resultados; não são descarregados ficheiros.",
+                  resultScope === "loaded"
+                    ? "O filtro atua nas páginas carregadas nesta sessão. Carregue mais páginas para ampliar o índice; não são descarregados ficheiros."
+                    : "O filtro atua apenas nos resultados desta página. Mude de página para examinar mais resultados; não são descarregados ficheiros.",
                 )}{" "}
                 {withoutDescription > 0 &&
                   t(
@@ -795,10 +890,10 @@ export default function Search() {
           )}
           {filterActive && !visibleItems.length && (
             <div className="empty-state" role="status">
-              <h3>{t("Nenhuma descrição corresponde nesta página.")}</h3>
+              <h3>{t("Nenhuma descrição corresponde neste índice.")}</h3>
               <p>
                 {t(
-                  "Experimente termos mais gerais, escolha «Qualquer expressão» ou avance para outra página.",
+                  "Experimente termos mais gerais, escolha «Qualquer expressão» ou carregue outra página.",
                 )}
               </p>
             </div>
@@ -835,6 +930,7 @@ export default function Search() {
               onOpen={setSelected}
               descriptionQuery={filterActive ? descriptionQuery : undefined}
               descriptionMode={descriptionMode}
+              scope={resultScope}
             />
           ) : (
             <div className="dataset-grid results-list">
@@ -973,7 +1069,7 @@ export default function Search() {
                   {!!item.possible_matches.length && (
                     <p className="metadata-note">
                       {t(
-                        "Existe outro resultado com título igual nesta página. Os registos foram mantidos separados.",
+                        "Existe outro resultado com título igual no índice carregado. Os registos foram mantidos separados.",
                       )}
                     </p>
                   )}
