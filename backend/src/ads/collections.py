@@ -328,14 +328,7 @@ async def describe(session: AsyncSession, collection: Collection) -> CollectionR
     )
 
 
-async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
-    refs = (
-        await session.scalars(
-            select(SourceReference)
-            .where(SourceReference.dataset_id == dataset.id)
-            .order_by(SourceReference.source, SourceReference.external_id)
-        )
-    ).all()
+def snapshot_from_references(dataset: Dataset, refs: list[SourceReference]) -> DatasetResponse:
     sources = []
     for ref in refs:
         try:
@@ -368,12 +361,47 @@ async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
     )
 
 
+async def snapshot(session: AsyncSession, dataset: Dataset) -> DatasetResponse:
+    refs = (
+        await session.scalars(
+            select(SourceReference)
+            .where(SourceReference.dataset_id == dataset.id)
+            .order_by(SourceReference.source, SourceReference.external_id)
+        )
+    ).all()
+    return snapshot_from_references(dataset, refs)
+
+
 async def item_snapshot(
-    session: AsyncSession, dataset: Dataset, item: CollectionItem
+    session: AsyncSession,
+    dataset: Dataset,
+    item: CollectionItem,
+    references: dict[UUID, list[SourceReference]] | None = None,
 ) -> DatasetResponse:
     if item.metadata_override:
         return DatasetResponse.model_validate(item.metadata_override["dataset"])
+    if references is not None:
+        return snapshot_from_references(dataset, references.get(dataset.id, []))
     return await snapshot(session, dataset)
+
+
+async def references_for_rows(
+    session: AsyncSession, rows: list[tuple[Dataset, CollectionItem]]
+) -> dict[UUID, list[SourceReference]]:
+    dataset_ids = [dataset.id for dataset, item in rows if not item.metadata_override]
+    if not dataset_ids:
+        return {}
+    refs = (
+        await session.scalars(
+            select(SourceReference)
+            .where(SourceReference.dataset_id.in_(dataset_ids))
+            .order_by(SourceReference.source, SourceReference.external_id)
+        )
+    ).all()
+    index: dict[UUID, list[SourceReference]] = {}
+    for ref in refs:
+        index.setdefault(ref.dataset_id, []).append(ref)
+    return index
 
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
@@ -778,9 +806,10 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
         )
     ).all()
     data = await describe(session, value)
+    references = await references_for_rows(session, rows)
     return CollectionDetail(
         **data.model_dump(),
-        items=[await item_snapshot(session, dataset, item) for dataset, item in rows],
+        items=[await item_snapshot(session, dataset, item, references) for dataset, item in rows],
         item_annotations={
             str(dataset.id): ItemAnnotation(
                 note=item.note,
@@ -812,22 +841,42 @@ async def export_collection(
             .order_by(CollectionItem.created_at)
         )
     ).all()
+    references = await references_for_rows(session, rows)
+    revision_rank = (
+        func.row_number()
+        .over(
+            partition_by=CollectionItemRevision.dataset_id,
+            order_by=(
+                CollectionItemRevision.created_at.desc(),
+                CollectionItemRevision.id.desc(),
+            ),
+        )
+        .label("rank")
+    )
+    ranked_revisions = (
+        select(CollectionItemRevision.id.label("revision_id"), revision_rank)
+        .where(CollectionItemRevision.collection_id == identifier)
+        .subquery()
+    )
+    all_revisions = (
+        await session.scalars(
+            select(CollectionItemRevision)
+            .join(ranked_revisions, ranked_revisions.c.revision_id == CollectionItemRevision.id)
+            .where(ranked_revisions.c.rank <= 100)
+            .order_by(
+                CollectionItemRevision.dataset_id,
+                CollectionItemRevision.created_at.desc(),
+                CollectionItemRevision.id.desc(),
+            )
+        )
+    ).all()
+    revisions_by_dataset: dict[UUID, list[CollectionItemRevision]] = {}
+    for revision in all_revisions:
+        revisions_by_dataset.setdefault(revision.dataset_id, []).append(revision)
     items = []
     for dataset, item in rows:
-        value = await item_snapshot(session, dataset, item)
-        revisions = (
-            await session.scalars(
-                select(CollectionItemRevision)
-                .where(
-                    CollectionItemRevision.collection_id == identifier,
-                    CollectionItemRevision.dataset_id == dataset.id,
-                )
-                .order_by(
-                    CollectionItemRevision.created_at.desc(), CollectionItemRevision.id.desc()
-                )
-                .limit(100)
-            )
-        ).all()
+        value = await item_snapshot(session, dataset, item, references)
+        revisions = revisions_by_dataset.get(dataset.id, [])
         items.append(
             {
                 "title": value.title or "",
