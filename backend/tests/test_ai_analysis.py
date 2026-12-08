@@ -284,6 +284,10 @@ async def test_collection_question_cites_only_owned_saved_references(collection_
         response = await owner.post(path + "/questions", headers=headers, json=payload)
         assert response.status_code == 200
         assert response.json()["evidence"][0]["dataset_id"] == dataset_id
+        assert response.json()["considered_count"] == 1
+        assert response.json()["detailed_count"] == 1
+        sent = json.loads(mocked.await_args.kwargs["json"]["messages"][1]["content"])
+        assert sent["catalogue"][0]["dataset_id"] == dataset_id
         assert "raw" not in mocked.await_args.kwargs["json"]["messages"][1]["content"]
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (

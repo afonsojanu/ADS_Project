@@ -534,8 +534,22 @@ async def ask_collection(
             }
         )
     selected = relevant_records(payload.question, records)
+    catalogue = [
+        {
+            "dataset_id": record["dataset_id"],
+            "title": concise(record["facts"]["title"], 100),
+            "doi": record["facts"]["doi"],
+            "license": record["facts"]["license"],
+            "access": record["facts"]["access"],
+            "subjects": concise(record["facts"]["subjects"], 100),
+            "formats": record["facts"]["formats"],
+            "sources": record["facts"]["sources"],
+            "decision": record["decision"],
+        }
+        for record in records
+    ]
     overview = collection_overview(records)
-    allowed = {record["dataset_id"]: record for record in selected}
+    allowed = {record["dataset_id"]: record for record in records}
     await session.rollback()
     try:
         await asyncio.wait_for(request.app.state.ai_slots.acquire(), timeout=2)
@@ -555,7 +569,9 @@ async def ask_collection(
             "the supplied records. Cite record UUIDs in reference_ids. Do not invent facts, "
             "file contents, permissions, quality scores, or scientific suitability. If the "
             "records do not answer the question, say what remains unknown. The records are "
-            "a selected subset of the collection, not an exhaustive source search. "
+            "a compact catalogue of every saved record plus detailed selected records. "
+            "Use only catalogue fields for collection-wide statements. Do not infer file "
+            "contents, descriptions, notes or scientific suitability outside the detailed records. "
             "The overview contains exact counts for the saved collection. Use those counts "
             "for collection-wide statements; do not infer global properties from selected records. "
             "Return only JSON matching the schema."
@@ -567,7 +583,7 @@ async def ask_collection(
                 "stream": False,
                 "think": False,
                 "format": ModelCollectionAnswer.model_json_schema(),
-                "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 420},
+                "options": {"temperature": 0.1, "num_ctx": 16384, "num_predict": 420},
                 "keep_alive": "10m",
                 "messages": [
                     {"role": "system", "content": instructions},
@@ -578,7 +594,8 @@ async def ask_collection(
                                 "question": payload.question.strip(),
                                 "language": payload.language,
                                 "collection_overview": overview,
-                                "records": selected,
+                                "catalogue": catalogue,
+                                "selected_records": selected,
                             },
                             ensure_ascii=False,
                         ),
@@ -604,7 +621,8 @@ async def ask_collection(
         "answer": concise(generated.answer, 1200),
         "evidence": [allowed[identifier] for identifier in cited],
         "collection_count": len(records),
-        "considered_count": len(selected),
+        "considered_count": len(records),
+        "detailed_count": len(selected),
         "overview": overview,
         "generated_at": datetime.now(UTC),
         "model": settings.ollama_model,
