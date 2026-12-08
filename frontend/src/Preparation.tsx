@@ -122,6 +122,10 @@ interface Candidate {
   collection_id?: string;
   dataset_id?: string;
 }
+interface SavedCandidate extends Candidate {
+  collection_name: string;
+  size_bytes: number | null;
+}
 interface Limits {
   max_upload_bytes: number;
   temporary_retention_hours: number;
@@ -608,6 +612,40 @@ export default function Preparation() {
   const [license, setLicense] = useState("");
   const [rights, setRights] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [savedCandidates, setSavedCandidates] = useState<SavedCandidate[]>([]);
+  const [candidateOffset, setCandidateOffset] = useState(0);
+  const [candidateMore, setCandidateMore] = useState(false);
+  const [candidateBusy, setCandidateBusy] = useState(false);
+  const [candidateError, setCandidateError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setCandidateBusy(true);
+    setCandidateError(false);
+    fetch(`/api/collections/preparable?offset=${candidateOffset}`, {
+      headers: { "X-ADS-Request": "1" },
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("candidates");
+        return response.json() as Promise<{
+          items: SavedCandidate[];
+          has_more: boolean;
+        }>;
+      })
+      .then((data) => {
+        setSavedCandidates((previous) =>
+          candidateOffset ? [...previous, ...data.items] : data.items,
+        );
+        setCandidateMore(data.has_more);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCandidateError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCandidateBusy(false);
+      });
+    return () => controller.abort();
+  }, [candidateOffset]);
   useEffect(() => {
     setRights(false);
     setConfirm(false);
@@ -630,7 +668,9 @@ export default function Preparation() {
               "Abra uma referência na biblioteca e escolha um CSV público indicado pelo Zenodo. A preparação fica associada ao dataset e à coleção de origem.",
             )}
           </p>
-          <a href="/colecoes">{t("Abrir biblioteca")} ↗</a>
+          <a href="#referencias-guardadas">
+            {t("Escolher referência guardada")} ↗
+          </a>
         </div>
         <div>
           <strong>{t("Partir de um ficheiro local")}</strong>
@@ -642,6 +682,64 @@ export default function Preparation() {
           <a href="#importacao">{t("Ir para importação")} ↗</a>
         </div>
       </div>
+      <section
+        id="referencias-guardadas"
+        className="preparation-saved-candidates"
+        aria-labelledby="preparation-saved-title"
+      >
+        <h3 id="preparation-saved-title">{t("CSV nas suas coleções")}</h3>
+        <p>
+          {t(
+            "Escolha um CSV público indexado pelo Zenodo. A licença e o tamanho devem ser confirmados antes da importação.",
+          )}
+        </p>
+        {candidateError && (
+          <p role="alert">
+            {t("Não foi possível consultar os ficheiros guardados.")}
+          </p>
+        )}
+        {!candidateBusy &&
+          !candidateError &&
+          !savedCandidates.length &&
+          !candidateMore && (
+            <p>{t("Ainda não há CSV públicos nas coleções.")}</p>
+          )}
+        <ul>
+          {savedCandidates.map((candidate, index) => (
+            <li
+              key={`${candidate.collection_id}:${candidate.dataset_id}:${candidate.filename}:${index}`}
+            >
+              <span>
+                <strong>{candidate.title || candidate.filename}</strong>
+                <small>
+                  {candidate.collection_name} · {candidate.filename} ·{" "}
+                  {candidate.license || t("Licença não indicada")}
+                </small>
+              </span>
+              <button
+                type="button"
+                disabled={
+                  state.busy ||
+                  (!!candidate.size_bytes &&
+                    candidate.size_bytes > state.limits.max_upload_bytes)
+                }
+                onClick={() => state.choose(candidate)}
+              >
+                {t("Selecionar CSV")}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {candidateMore && (
+          <button
+            type="button"
+            disabled={candidateBusy}
+            onClick={() => setCandidateOffset((value) => value + 50)}
+          >
+            {t("Ver mais referências")}
+          </button>
+        )}
+      </section>
       <details className="preparation-conditions">
         <summary>{t("Condições e limites de importação")}</summary>
         <p>

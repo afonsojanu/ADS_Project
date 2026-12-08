@@ -9,6 +9,7 @@ import "./research-theme.css";
 import "./light-design.css";
 import "./local-analysis.css";
 import "./comparison-design.css";
+import "./editorial.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

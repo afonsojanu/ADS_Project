@@ -1,6 +1,24 @@
 import { useEffect, useState } from "react";
 import { collectionRequest } from "./Collections";
 import { t, useLanguage } from "./i18n";
+import { sourceName } from "./metadata";
+
+interface LibraryFilters {
+  q: string;
+  source: string;
+  decision: string;
+  license: string;
+  access: string;
+  sort: string;
+}
+const emptyFilters: LibraryFilters = {
+  q: "",
+  source: "all",
+  decision: "all",
+  license: "",
+  access: "all",
+  sort: "recent",
+};
 
 interface Entry {
   collection_id: string;
@@ -8,6 +26,9 @@ interface Entry {
   dataset_id: string;
   title: string | null;
   doi: string | null;
+  license: string | null;
+  access: string | null;
+  sources: string[];
   note: string | null;
   tags: string[];
   decision: "candidate" | "review" | "excluded";
@@ -19,8 +40,8 @@ export default function GlobalLibrary({
   onOpen: (collectionId: string, datasetId: string) => void;
 }) {
   useLanguage();
-  const [term, setTerm] = useState("");
-  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState<LibraryFilters>(emptyFilters);
+  const [filters, setFilters] = useState<LibraryFilters>(emptyFilters);
   const [items, setItems] = useState<Entry[]>([]);
   const [offset, setOffset] = useState(0);
   const [more, setMore] = useState(false);
@@ -30,8 +51,9 @@ export default function GlobalLibrary({
     const controller = new AbortController();
     setBusy(true);
     setError(false);
+    const params = new URLSearchParams({ ...filters, offset: String(offset) });
     collectionRequest<{ items: Entry[]; has_more: boolean }>(
-      `/api/collections/library?q=${encodeURIComponent(query)}&offset=${offset}`,
+      `/api/collections/library?${params}`,
       "GET",
       undefined,
       controller.signal,
@@ -50,7 +72,10 @@ export default function GlobalLibrary({
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [query, offset]);
+  }, [filters, offset]);
+  function field(key: keyof LibraryFilters, value: string) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
   return (
     <section className="global-library" aria-labelledby="global-library-title">
       <div className="global-library-heading">
@@ -63,29 +88,89 @@ export default function GlobalLibrary({
             )}
           </p>
         </div>
-        <form
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setOffset(0);
-            setQuery(term.trim());
-          }}
-        >
-          <label htmlFor="global-library-query">
-            {t("Pesquisar na biblioteca")}
-          </label>
-          <div>
-            <input
-              id="global-library-query"
-              value={term}
-              maxLength={120}
-              onChange={(event) => setTerm(event.target.value)}
-              placeholder={t("Título, DOI, nota ou etiqueta")}
-            />
-            <button type="submit">{t("Pesquisar")}</button>
-          </div>
-        </form>
       </div>
+      <form
+        className="global-library-filters"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setOffset(0);
+          setFilters({
+            ...draft,
+            q: draft.q.trim(),
+            license: draft.license.trim(),
+          });
+        }}
+      >
+        <label>
+          {t("Pesquisar na biblioteca")}
+          <input
+            value={draft.q}
+            maxLength={120}
+            onChange={(event) => field("q", event.target.value)}
+            placeholder={t("Título, DOI, nota ou etiqueta")}
+          />
+        </label>
+        <label>
+          {t("Fonte")}
+          <select
+            value={draft.source}
+            onChange={(event) => field("source", event.target.value)}
+          >
+            <option value="all">{t("Todas")}</option>
+            <option value="openaire">OpenAIRE</option>
+            <option value="zenodo">Zenodo</option>
+          </select>
+        </label>
+        <label>
+          {t("Decisão")}
+          <select
+            value={draft.decision}
+            onChange={(event) => field("decision", event.target.value)}
+          >
+            <option value="all">{t("Todas")}</option>
+            <option value="candidate">{t("Candidato")}</option>
+            <option value="review">{t("Por avaliar")}</option>
+            <option value="excluded">{t("Excluído")}</option>
+          </select>
+        </label>
+        <label>
+          {t("Licença contém")}
+          <input
+            value={draft.license}
+            maxLength={100}
+            onChange={(event) => field("license", event.target.value)}
+            placeholder="CC BY"
+          />
+        </label>
+        <label>
+          {t("Acesso")}
+          <select
+            value={draft.access}
+            onChange={(event) => field("access", event.target.value)}
+          >
+            <option value="all">{t("Todos")}</option>
+            <option value="open">{t("Aberto")}</option>
+            <option value="restricted">{t("Restrito")}</option>
+            <option value="closed">{t("Fechado")}</option>
+            <option value="embargoed">{t("Sob embargo")}</option>
+            <option value="missing">{t("Não indicado")}</option>
+          </select>
+        </label>
+        <label>
+          {t("Ordenar")}
+          <select
+            value={draft.sort}
+            onChange={(event) => field("sort", event.target.value)}
+          >
+            <option value="recent">{t("Mais recentes")}</option>
+            <option value="title">{t("Título")}</option>
+          </select>
+        </label>
+        <button type="submit" disabled={busy}>
+          {t("Aplicar filtros")}
+        </button>
+      </form>
       {busy && <p role="status">{t("A procurar na biblioteca…")}</p>}
       {error && (
         <p role="alert">{t("Não foi possível consultar a biblioteca.")}</p>
@@ -102,6 +187,22 @@ export default function GlobalLibrary({
                 {item.title || item.doi || t("Referência sem título")}
               </strong>
               {item.doi && <small>DOI: {item.doi}</small>}
+              <small>
+                {t("Licença")}: {item.license || t("Não indicada")} ·{" "}
+                {t("Acesso")}: {item.access || t("Não indicado")}
+              </small>
+              <small>
+                {t("Fontes")}:{" "}
+                {item.sources.map(sourceName).join(", ") || t("Não indicado")} ·{" "}
+                {t("Decisão")}:{" "}
+                {t(
+                  {
+                    candidate: "Candidato",
+                    review: "Por avaliar",
+                    excluded: "Excluído",
+                  }[item.decision],
+                )}
+              </small>
               {item.note && <p>{item.note}</p>}
               {!!item.tags.length && <small>{item.tags.join(" · ")}</small>}
             </div>

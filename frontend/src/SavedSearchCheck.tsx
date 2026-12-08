@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { t, useLanguage } from "./i18n";
-import { searchChanges, type IndexedReference } from "./searchChanges";
+import { getLocale, t, useLanguage } from "./i18n";
+import { confirmedSearchChanges, type IndexedReference } from "./searchChanges";
 import type { SavedSearch } from "./SearchHistory";
 
 interface CurrentPage {
@@ -24,11 +24,12 @@ interface CurrentPage {
 
 export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
   useLanguage();
-  const [result, setResult] = useState<ReturnType<typeof searchChanges> | null>(
-    null,
-  );
+  const [result, setResult] = useState<ReturnType<
+    typeof confirmedSearchChanges
+  > | null>(null);
   const [status, setStatus] = useState<CurrentPage["sources"]>([]);
   const [complete, setComplete] = useState(false);
+  const [checkedAt, setCheckedAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function check() {
@@ -76,9 +77,12 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
             .slice(0, 20),
         })),
       }));
-      setResult(searchChanges(item.snapshot.index, indexed));
+      setResult(
+        confirmedSearchChanges(item.snapshot.index, indexed, current.complete),
+      );
       setStatus(current.sources);
       setComplete(current.complete);
+      setCheckedAt(new Date().toISOString());
     } catch (failure) {
       setError(
         failure instanceof Error ? failure.message : t("A consulta falhou."),
@@ -98,6 +102,12 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
       {result && (
         <div role="status">
           <strong>{t("Comparação com a página guardada")}</strong>
+          <p className="saved-search-check-dates">
+            {t("Índice guardado")}:{" "}
+            {new Date(item.snapshot.queried_at).toLocaleString(getLocale())}
+            {" · "}
+            {t("Verificado")}: {new Date(checkedAt).toLocaleString(getLocale())}
+          </p>
           <p>
             {result.added.length} {t("novas nesta página")} ·{" "}
             {result.changed.length} {t("com metadados ou fontes diferentes")}
@@ -111,7 +121,7 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
           {!complete && (
             <p>
               {t(
-                "Consulta parcial: não é possível tirar conclusões sobre ausências.",
+                "Consulta parcial: alterações e ausências não podem ser confirmadas enquanto uma fonte estiver indisponível.",
               )}
             </p>
           )}
@@ -122,24 +132,42 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
               )}
             </p>
           )}
-          {[...result.added, ...result.changed]
-            .slice(0, 10)
-            .map((entry, index) => (
-              <p key={`${entry.references[0]?.external_id ?? index}:${index}`}>
+          {result.changed.map((entry, index) => (
+            <section
+              className="saved-search-change"
+              key={`${entry.references[0]?.external_id ?? index}:${index}`}
+            >
+              <strong>
                 {entry.title || entry.doi || t("Referência sem título")}
-                {"changed_fields" in entry &&
-                  Array.isArray(entry.changed_fields) &&
-                  entry.changed_fields.length > 0 && (
-                    <small>
-                      {" "}
-                      ·{" "}
-                      {entry.changed_fields
-                        .map((field: string) => t(field))
-                        .join(", ")}
-                    </small>
-                  )}
-              </p>
-            ))}
+              </strong>
+              <dl>
+                {entry.changes.map((change, changeIndex) => (
+                  <div key={`${change.field}:${change.source}:${changeIndex}`}>
+                    <dt>
+                      {t(change.field)}
+                      {change.source ? ` · ${change.source}` : ""}
+                    </dt>
+                    <dd>
+                      <span>
+                        {t("Guardado")}: {change.before || "—"}
+                      </span>
+                      <span>
+                        {t("Atual")}: {change.after || "—"}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+          {result.added.map((entry, index) => (
+            <p
+              key={`added:${entry.references[0]?.external_id ?? index}:${index}`}
+            >
+              <strong>{t("Nova referência")}</strong> ·{" "}
+              {entry.title || entry.doi || t("Referência sem título")}
+            </p>
+          ))}
           <small>
             {t(
               "A comparação abrange apenas a página e os filtros guardados. O índice original permanece intacto.",

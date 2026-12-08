@@ -2,6 +2,43 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const csv = "id,value,label\n1,2,A\n2,,B\n1,2,A\n";
 
+test("selects a saved CSV from the preparation page and requires rights confirmation", async ({
+  page,
+}) => {
+  await page.route("**/api/collections/preparable?offset=0", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            collection_id: "00000000-0000-0000-0000-000000000001",
+            collection_name: "Estudo de clima",
+            dataset_id: "00000000-0000-0000-0000-000000000002",
+            title: "Série de temperaturas",
+            record_id: "12345",
+            filename: "temperaturas.csv",
+            license: "CC BY 4.0",
+            size_bytes: 4096,
+          },
+        ],
+        has_more: false,
+      },
+    }),
+  );
+  await page.goto("/preparacao");
+  const section = page.locator("#preparacao");
+  await section.getByRole("button", { name: "Selecionar CSV" }).click();
+  await expect(section).toContainText(
+    "Série de temperaturas · temperaturas.csv",
+  );
+  await expect(
+    section.getByRole("button", { name: "Iniciar importação do Zenodo" }),
+  ).toBeDisabled();
+  await section.getByRole("checkbox", { name: /Li as condições/ }).check();
+  await expect(
+    section.getByRole("button", { name: "Iniciar importação do Zenodo" }),
+  ).toBeEnabled();
+});
+
 test("imports CSV, presents its profile and preserves the original privately across reload", async ({
   page,
   browser,

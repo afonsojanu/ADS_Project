@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { collectionRequest } from "./Collections";
-import { archiveDownload, readArchive } from "./archiveCodec";
+import { readArchive } from "./archiveCodec";
 import { t, useLanguage } from "./i18n";
 
 export default function CollectionArchive({
@@ -17,10 +17,17 @@ export default function CollectionArchive({
     setBusy(true);
     setMessage("");
     try {
-      const archive = await collectionRequest<unknown>(
-        `/api/collections/${collectionId}/archive`,
+      const response = await fetch(
+        `/api/collections/${collectionId}/archive?compressed=true`,
+        {
+          headers: { "X-ADS-Request": "1" },
+          signal: AbortSignal.timeout(60000),
+        },
       );
-      const { blob, name } = await archiveDownload(archive);
+      if (!response.ok)
+        throw new Error(t("Não foi possível exportar a coleção."));
+      const blob = await response.blob();
+      const name = "ads-colecao.json.gz";
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -41,12 +48,40 @@ export default function CollectionArchive({
     setBusy(true);
     setMessage("");
     try {
-      const data = await readArchive(file);
-      const imported = await collectionRequest<{ id: string }>(
-        "/api/collections/import",
-        "POST",
-        data,
-      );
+      let upload: Blob | null = file.name.toLowerCase().endsWith(".gz")
+        ? file
+        : null;
+      if (!upload) {
+        await readArchive(file);
+        if (typeof CompressionStream !== "undefined") {
+          upload = await new Response(
+            file.stream().pipeThrough(new CompressionStream("gzip")),
+          ).blob();
+        }
+      }
+      let imported: { id: string };
+      if (upload) {
+        const response = await fetch("/api/collections/import-gzip", {
+          method: "POST",
+          headers: { "Content-Type": "application/gzip", "X-ADS-Request": "1" },
+          body: upload,
+          signal: AbortSignal.timeout(60000),
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(
+            error.message || t("Não foi possível importar a coleção."),
+          );
+        }
+        imported = await response.json();
+      } else {
+        const data = await readArchive(file);
+        imported = await collectionRequest<{ id: string }>(
+          "/api/collections/import",
+          "POST",
+          data,
+        );
+      }
       await onImported(imported.id);
       setMessage(
         t("Coleção importada. Confirme os metadados e ligações à origem."),

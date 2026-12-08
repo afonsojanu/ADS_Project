@@ -870,16 +870,32 @@
 .global-library-heading h3 {
   margin: 0.25rem 0;
 }
-.global-library-heading form {
-  width: min(100%, 28rem);
+.global-library-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #f5f9f9;
+  border: 1px solid #d8e4e6;
+  border-radius: 12px;
 }
-.global-library-heading form > div {
-  display: flex;
-  gap: 0.5rem;
-}
-.global-library-heading input {
+.global-library-filters label {
+  display: grid;
+  gap: 6px;
   min-width: 0;
-  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.global-library-filters input,
+.global-library-filters select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+}
+.global-library-filters button {
+  min-height: 44px;
 }
 .global-library-results {
   list-style: none;
@@ -909,10 +925,24 @@
   margin: 0.15rem 0;
 }
 @media (max-width: 700px) {
+  .global-library-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .global-library-filters label:first-child {
+    grid-column: 1 / -1;
+  }
   .global-library-heading,
   .global-library-results li {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+@media (max-width: 480px) {
+  .global-library-filters {
+    grid-template-columns: 1fr;
+  }
+  .global-library-filters label:first-child {
+    grid-column: auto;
   }
 }
 .decision-history {
@@ -1019,6 +1049,68 @@
 }
 .saved-search-check p {
   margin: 0.45rem 0;
+}
+.saved-search-check-dates {
+  color: #526a72;
+  font-size: 0.9rem;
+}
+.saved-search-change {
+  border-top: 1px solid #d8e4e6;
+  padding: 0.8rem 0;
+}
+.saved-search-change dl {
+  margin: 0.5rem 0 0;
+}
+.saved-search-change dl > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.55fr) 1fr;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+.saved-search-change dt {
+  color: #526a72;
+}
+.saved-search-change dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.saved-search-change dd span {
+  flex: 1 1 10rem;
+}
+.preparation-saved-candidates {
+  margin: 1.5rem 0 2rem;
+  padding: 1.5rem;
+  border: 1px solid #d8e4e6;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+.preparation-saved-candidates h3 {
+  margin: 0 0 0.5rem;
+}
+.preparation-saved-candidates ul {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.preparation-saved-candidates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid #d8e4e6;
+}
+.preparation-saved-candidates li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preparation-saved-candidates li small {
+  display: block;
+  color: #526a72;
+  margin-top: 0.25rem;
 }
 .collection-sharing,
 .shared-collections {

@@ -1,4 +1,6 @@
+import gzip
 import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -132,7 +134,11 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
             await first.patch(
                 f"/api/collections/{identifier}/items/{dataset_id}",
                 headers=headers,
-                json={"tags": ["hidrologia"], "note": "Série mensal"},
+                json={
+                    "tags": ["hidrologia"],
+                    "note": "Série mensal",
+                    "decision": "candidate" if name == "Estudo A" else "review",
+                },
             )
         result = await first.get("/api/collections/library?q=hidrologia")
         assert result.status_code == 200
@@ -141,8 +147,23 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
             "Estudo B",
         }
         assert (await first.get("/api/collections/library?q=ausente")).json()["items"] == []
+        filtered = await first.get(
+            "/api/collections/library?source=zenodo&decision=candidate&license=cc-by&sort=title"
+        )
+        assert filtered.status_code == 200
+        assert [item["collection_name"] for item in filtered.json()["items"]] == ["Estudo A"]
+        assert filtered.json()["items"][0]["sources"] == ["zenodo"]
+        assert filtered.json()["items"][0]["license"] == "cc-by-4.0"
+        assert (await first.get("/api/collections/library?source=openaire")).json()["items"] == []
+        preparable = await first.get("/api/collections/preparable")
+        assert preparable.status_code == 200
+        assert len(preparable.json()["items"]) == 2
+        assert {item["filename"] for item in preparable.json()["items"]} == {"data.csv"}
+        assert all(item["record_id"] == "23077368" for item in preparable.json()["items"])
+        assert (await first.get("/api/collections/library?decision=invalid")).status_code == 422
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
+            assert (await other.get("/api/collections/preparable")).json()["items"] == []
 
 
 async def test_item_decisions_keep_private_history_without_duplicate_noop(collection_app):
@@ -223,6 +244,16 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         archive = await owner.get(f"/api/collections/{identifier}/archive")
         assert archive.status_code == 200
         assert archive.json()["format"] == "ads-collection-v1"
+        zipped = await owner.get(f"/api/collections/{identifier}/archive?compressed=true")
+        assert zipped.status_code == 200
+        assert zipped.headers["content-type"] == "application/gzip"
+        assert json.loads(gzip.decompress(zipped.content)) == archive.json()
+        restored = await owner.post(
+            "/api/collections/import-gzip",
+            headers={**headers, "Content-Type": "application/gzip"},
+            content=zipped.content,
+        )
+        assert restored.status_code == 201
         assert [
             revision["after"]["note"] for revision in archive.json()["items"][0]["history"]
         ] == ["Série útil", "Licença por confirmar"]

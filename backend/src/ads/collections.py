@@ -1,13 +1,15 @@
+import gzip
 import hashlib
 import json
 import re
 import secrets
+import zlib
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import String, case, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -344,10 +346,69 @@ async def item_snapshot(
 
 router = APIRouter(prefix="/api/collections", tags=["Coleções"])
 dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
+MAX_ARCHIVE_JSON = 256_000_000
+MAX_ARCHIVE_GZIP = 160_000_000
+
+
+@router.get("/preparable")
+async def preparable_references(
+    session: Session, owner_id: Owner, offset: int = Query(default=0, ge=0, le=5000)
+):
+    query = (
+        select(Collection, CollectionItem, Dataset)
+        .join(CollectionItem, CollectionItem.collection_id == Collection.id)
+        .join(Dataset, Dataset.id == CollectionItem.dataset_id)
+        .where(
+            Collection.owner_id == owner_id,
+            select(SourceReference.id)
+            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == "zenodo")
+            .exists(),
+        )
+        .order_by(CollectionItem.created_at.desc(), Collection.id, Dataset.id)
+        .offset(offset)
+        .limit(51)
+    )
+    rows = (await session.execute(query)).all()
+    items = []
+    for collection, item, dataset in rows[:50]:
+        current = await item_snapshot(session, dataset, item)
+        for source in current.sources:
+            if source.source != "zenodo" or source.access != "open":
+                continue
+            for file in source.distributions:
+                name = str(file.get("name") or "") if isinstance(file, dict) else ""
+                if (
+                    name.lower().endswith(".csv")
+                    and file.get("download_url")
+                    and file.get("access") not in {"closed", "restricted"}
+                ):
+                    items.append(
+                        {
+                            "collection_id": str(collection.id),
+                            "collection_name": collection.name,
+                            "dataset_id": str(dataset.id),
+                            "title": current.title,
+                            "record_id": source.external_id,
+                            "filename": name,
+                            "license": source.license,
+                            "size_bytes": file.get("size_bytes"),
+                        }
+                    )
+    return {"items": items, "has_more": len(rows) > 50, "next_offset": offset + 50}
 
 
 @router.get("/library")
-async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
+async def global_library(
+    session: Session,
+    owner_id: Owner,
+    q: str = "",
+    source: Literal["all", "zenodo", "openaire"] = "all",
+    decision: Literal["all", "review", "candidate", "excluded"] = "all",
+    license: str = "",
+    access: Literal["all", "open", "restricted", "closed", "embargoed", "missing"] = "all",
+    sort: Literal["recent", "title"] = "recent",
+    offset: int = 0,
+):
     display_title = case(
         (
             CollectionItem.metadata_override.is_not(None),
@@ -362,7 +423,22 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
         ),
         else_=Dataset.doi,
     )
+    display_license = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["license"].astext,
+        ),
+        else_=Dataset.license,
+    )
+    display_access = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["access"].astext,
+        ),
+        else_=Dataset.access,
+    )
     term = q.strip()[:120]
+    license_term = license.strip()[:100]
     if offset < 0 or offset > 5000:
         raise HTTPException(422, "Página da biblioteca inválida.")
     query = (
@@ -382,8 +458,47 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
             )
         )
-    query = query.order_by(CollectionItem.created_at.desc()).offset(offset).limit(51)
+    if source != "all":
+        query = query.where(
+            select(SourceReference.id)
+            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == source)
+            .exists()
+        )
+    if decision != "all":
+        query = query.where(CollectionItem.decision == decision)
+    if license_term:
+        escaped = license_term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.where(display_license.ilike(f"%{escaped}%", escape="\\"))
+    if access == "missing":
+        query = query.where(or_(display_access.is_(None), display_access == ""))
+    elif access != "all":
+        query = query.where(func.lower(display_access) == access)
+    if sort == "title":
+        query = query.order_by(
+            func.lower(display_title).asc().nulls_last(),
+            CollectionItem.created_at.desc(),
+            Collection.id,
+            Dataset.id,
+        )
+    else:
+        query = query.order_by(CollectionItem.created_at.desc(), Collection.id, Dataset.id)
+    query = query.offset(offset).limit(51)
     rows = (await session.execute(query)).all()
+    dataset_ids = {dataset.id for _, _, dataset in rows[:50]}
+    references = (
+        (
+            await session.execute(
+                select(SourceReference.dataset_id, SourceReference.source).where(
+                    SourceReference.dataset_id.in_(dataset_ids)
+                )
+            )
+        ).all()
+        if dataset_ids
+        else []
+    )
+    source_index: dict[UUID, set[str]] = {}
+    for dataset_id, source_name in references:
+        source_index.setdefault(dataset_id, set()).add(source_name)
     return {
         "items": [
             {
@@ -394,6 +509,13 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 .get("dataset", {})
                 .get("title", dataset.title),
                 "doi": (item.metadata_override or {}).get("dataset", {}).get("doi", dataset.doi),
+                "license": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("license", dataset.license),
+                "access": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("access", dataset.access),
+                "sources": sorted(source_index.get(dataset.id, set())),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,
@@ -436,10 +558,41 @@ async def create_collection(payload: CollectionName, session: Session, owner_id:
     return result
 
 
+@router.post("/import-gzip", response_model=CollectionResponse, status_code=201)
+async def import_compressed_collection(request: Request, session: Session, owner_id: Owner):
+    if request.headers.get("content-type", "").split(";", 1)[0] != "application/gzip":
+        raise HTTPException(415, "Envie um arquivo GZIP.")
+    content_length = request.headers.get("content-length", "0")
+    if not content_length.isdecimal():
+        raise HTTPException(422, "Tamanho do arquivo inválido.")
+    if int(content_length) > MAX_ARCHIVE_GZIP:
+        raise HTTPException(413, "O arquivo comprimido excede 160 MB.")
+    chunks = []
+    length = 0
+    async for chunk in request.stream():
+        length += len(chunk)
+        if length > MAX_ARCHIVE_GZIP:
+            raise HTTPException(413, "O arquivo comprimido excede 160 MB.")
+        chunks.append(chunk)
+    compressed = b"".join(chunks)
+    try:
+        decoder = zlib.decompressobj(wbits=31)
+        plain = decoder.decompress(compressed, MAX_ARCHIVE_JSON + 1)
+        if len(plain) > MAX_ARCHIVE_JSON:
+            raise HTTPException(413, "O arquivo descomprimido excede 256 MB.")
+        plain += decoder.flush(max(1, MAX_ARCHIVE_JSON + 1 - len(plain)))
+        if not decoder.eof or decoder.unused_data or len(plain) > MAX_ARCHIVE_JSON:
+            raise HTTPException(422, "O arquivo GZIP está incompleto ou contém dados adicionais.")
+        payload = CollectionArchive.model_validate_json(plain)
+    except (zlib.error, ValidationError, ValueError) as exc:
+        raise HTTPException(422, "O arquivo comprimido é inválido.") from exc
+    return await import_collection(payload, session, owner_id)
+
+
 @router.post("/import", response_model=CollectionResponse, status_code=201)
 async def import_collection(payload: CollectionArchive, session: Session, owner_id: Owner):
-    if len(payload.model_dump_json().encode()) > 16_000_000:
-        raise HTTPException(413, "O arquivo excede 16 MB.")
+    if len(payload.model_dump_json().encode()) > MAX_ARCHIVE_JSON:
+        raise HTTPException(413, "O arquivo excede 256 MB.")
     seen_sources = set()
     for item in payload.items:
         for source in item.sources:
@@ -580,7 +733,9 @@ async def detail_collection(identifier: UUID, session: Session, owner_id: Owner)
 
 
 @router.get("/{identifier}/archive")
-async def export_collection(identifier: UUID, session: Session, owner_id: Owner):
+async def export_collection(
+    identifier: UUID, session: Session, owner_id: Owner, compressed: bool = False
+):
     collection = await owned(session, identifier, owner_id)
     rows = (
         await session.execute(
@@ -652,8 +807,18 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
         "items": items,
         "searches": [row.snapshot for row in searches],
     }
-    if len(json.dumps(archive, ensure_ascii=False).encode()) > 16_000_000:
-        raise HTTPException(413, "O arquivo excede 16 MB. Exporte menos referências.")
+    payload = json.dumps(archive, ensure_ascii=False).encode()
+    if len(payload) > MAX_ARCHIVE_JSON:
+        raise HTTPException(413, "O arquivo excede 256 MB.")
+    if compressed:
+        blob = gzip.compress(payload, compresslevel=6)
+        if len(blob) > MAX_ARCHIVE_GZIP:
+            raise HTTPException(413, "O arquivo comprimido excede 160 MB.")
+        return Response(
+            blob,
+            media_type="application/gzip",
+            headers={"Content-Disposition": 'attachment; filename="ads-colecao.json.gz"'},
+        )
     return archive
 
 

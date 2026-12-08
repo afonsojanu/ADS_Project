@@ -225,7 +225,7 @@ export default function Search() {
         <summary className="search-assistant-intro">
           <span>
             <small className="eyebrow">
-              {t("ASSISTÊNCIA LOCAL · OPCIONAL")}
+              {t("Assistência local · opcional")}
             </small>
             <strong>{t("Comece pelo objetivo de investigação.")}</strong>
           </span>

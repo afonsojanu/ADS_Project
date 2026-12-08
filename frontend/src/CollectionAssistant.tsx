@@ -17,6 +17,7 @@ interface Answer {
   }[];
   collection_count: number;
   considered_count: number;
+  detailed_count: number;
   model: string;
   overview: {
     total: number;
@@ -119,8 +120,9 @@ export default function CollectionAssistant({
           <h4>{t("Interpretação gerada, por verificar")}</h4>
           <p>{result.answer}</p>
           <small>
-            {t("Referências examinadas")}: {result.considered_count}/
-            {result.collection_count} · {result.model}
+            {t("Catálogo examinado")}: {result.considered_count}/
+            {result.collection_count} · {t("Em detalhe")}:{" "}
+            {result.detailed_count} · {result.model}
           </small>
           <div className="collection-assistant-overview">
             <h4>{t("Contagem verificada da coleção")}</h4>
@@ -137,7 +139,7 @@ export default function CollectionAssistant({
             </p>
             <small>
               {t(
-                "Estas contagens abrangem a coleção guardada; a resposta do modelo usa apenas as referências examinadas acima.",
+                "O modelo recebe os campos principais de toda a coleção e mais detalhe de até oito referências relevantes. A resposta não examina ficheiros.",
               )}
             </small>
           </div>
@@ -157,7 +159,7 @@ export default function CollectionAssistant({
           </ul>
           <p className="metadata-note">
             {t(
-              "A resposta é uma sugestão local sobre uma seleção de registos. Não analisa ficheiros nem prova adequação científica.",
+              "A resposta é uma interpretação local dos metadados guardados. Confirme as conclusões nas fontes originais; nenhum ficheiro é analisado.",
             )}
           </p>
         </div>

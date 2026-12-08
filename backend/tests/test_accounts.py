@@ -60,6 +60,28 @@ async def test_shared_collection_is_read_only_and_revocation_is_immediate(collec
             json={"source": "zenodo", "external_id": "23077368"},
         )
         dataset_id = selected.json()["items"][0]["id"]
+        receipt = issue_receipt(
+            SimpleNamespace(items=[], sources=[], complete=True, returned_count=0, scope="Página"),
+            {
+                "q": "climate",
+                "source": "all",
+                "page": 1,
+                "page_size": 12,
+                "subject": "",
+                "license": "",
+                "access": "",
+                "format": "",
+                "sort": "relevance",
+            },
+            collection_app.state.discovery.history_key,
+        )
+        assert (
+            await owner.post(
+                f"/api/collections/{identifier}/searches",
+                headers=HEADERS,
+                json={"receipt": receipt},
+            )
+        ).status_code == 201
         path = f"/api/collections/{identifier}/members"
         preview = await owner.get(path + "/lookup", params={"username": viewer_account["username"]})
         assert preview.status_code == 200
@@ -84,6 +106,7 @@ async def test_shared_collection_is_read_only_and_revocation_is_immediate(collec
         shared = await viewer.get(f"/api/shared-collections/{identifier}")
         assert shared.status_code == 200
         assert shared.json()["items"][0]["dataset"]["id"] == dataset_id
+        assert shared.json()["searches"][0]["snapshot"]["criteria"]["q"] == "climate"
         assert (
             await viewer.patch(
                 f"/api/collections/{identifier}/items/{dataset_id}",
