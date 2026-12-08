@@ -132,7 +132,11 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
             await first.patch(
                 f"/api/collections/{identifier}/items/{dataset_id}",
                 headers=headers,
-                json={"tags": ["hidrologia"], "note": "Série mensal"},
+                json={
+                    "tags": ["hidrologia"],
+                    "note": "Série mensal",
+                    "decision": "candidate" if name == "Estudo A" else "review",
+                },
             )
         result = await first.get("/api/collections/library?q=hidrologia")
         assert result.status_code == 200
@@ -141,6 +145,15 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
             "Estudo B",
         }
         assert (await first.get("/api/collections/library?q=ausente")).json()["items"] == []
+        filtered = await first.get(
+            "/api/collections/library?source=zenodo&decision=candidate&license=cc-by&sort=title"
+        )
+        assert filtered.status_code == 200
+        assert [item["collection_name"] for item in filtered.json()["items"]] == ["Estudo A"]
+        assert filtered.json()["items"][0]["sources"] == ["zenodo"]
+        assert filtered.json()["items"][0]["license"] == "cc-by-4.0"
+        assert (await first.get("/api/collections/library?source=openaire")).json()["items"] == []
+        assert (await first.get("/api/collections/library?decision=invalid")).status_code == 422
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:
             assert (await other.get("/api/collections/library?q=hidrologia")).json()["items"] == []
 

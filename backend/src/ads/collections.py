@@ -347,7 +347,17 @@ dataset_router = APIRouter(prefix="/api/datasets", tags=["Datasets guardados"])
 
 
 @router.get("/library")
-async def global_library(session: Session, owner_id: Owner, q: str = "", offset: int = 0):
+async def global_library(
+    session: Session,
+    owner_id: Owner,
+    q: str = "",
+    source: Literal["all", "zenodo", "openaire"] = "all",
+    decision: Literal["all", "review", "candidate", "excluded"] = "all",
+    license: str = "",
+    access: Literal["all", "open", "restricted", "closed", "embargoed", "missing"] = "all",
+    sort: Literal["recent", "title"] = "recent",
+    offset: int = 0,
+):
     display_title = case(
         (
             CollectionItem.metadata_override.is_not(None),
@@ -362,7 +372,22 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
         ),
         else_=Dataset.doi,
     )
+    display_license = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["license"].astext,
+        ),
+        else_=Dataset.license,
+    )
+    display_access = case(
+        (
+            CollectionItem.metadata_override.is_not(None),
+            CollectionItem.metadata_override["dataset"]["access"].astext,
+        ),
+        else_=Dataset.access,
+    )
     term = q.strip()[:120]
+    license_term = license.strip()[:100]
     if offset < 0 or offset > 5000:
         raise HTTPException(422, "Página da biblioteca inválida.")
     query = (
@@ -382,8 +407,47 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 cast(CollectionItem.tags, String).ilike(pattern, escape="\\"),
             )
         )
-    query = query.order_by(CollectionItem.created_at.desc()).offset(offset).limit(51)
+    if source != "all":
+        query = query.where(
+            select(SourceReference.id)
+            .where(SourceReference.dataset_id == Dataset.id, SourceReference.source == source)
+            .exists()
+        )
+    if decision != "all":
+        query = query.where(CollectionItem.decision == decision)
+    if license_term:
+        escaped = license_term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.where(display_license.ilike(f"%{escaped}%", escape="\\"))
+    if access == "missing":
+        query = query.where(or_(display_access.is_(None), display_access == ""))
+    elif access != "all":
+        query = query.where(func.lower(display_access) == access)
+    if sort == "title":
+        query = query.order_by(
+            func.lower(display_title).asc().nulls_last(),
+            CollectionItem.created_at.desc(),
+            Collection.id,
+            Dataset.id,
+        )
+    else:
+        query = query.order_by(CollectionItem.created_at.desc(), Collection.id, Dataset.id)
+    query = query.offset(offset).limit(51)
     rows = (await session.execute(query)).all()
+    dataset_ids = {dataset.id for _, _, dataset in rows[:50]}
+    references = (
+        (
+            await session.execute(
+                select(SourceReference.dataset_id, SourceReference.source).where(
+                    SourceReference.dataset_id.in_(dataset_ids)
+                )
+            )
+        ).all()
+        if dataset_ids
+        else []
+    )
+    source_index: dict[UUID, set[str]] = {}
+    for dataset_id, source_name in references:
+        source_index.setdefault(dataset_id, set()).add(source_name)
     return {
         "items": [
             {
@@ -394,6 +458,13 @@ async def global_library(session: Session, owner_id: Owner, q: str = "", offset:
                 .get("dataset", {})
                 .get("title", dataset.title),
                 "doi": (item.metadata_override or {}).get("dataset", {}).get("doi", dataset.doi),
+                "license": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("license", dataset.license),
+                "access": (item.metadata_override or {})
+                .get("dataset", {})
+                .get("access", dataset.access),
+                "sources": sorted(source_index.get(dataset.id, set())),
                 "note": item.note,
                 "tags": item.tags or [],
                 "decision": item.decision,
