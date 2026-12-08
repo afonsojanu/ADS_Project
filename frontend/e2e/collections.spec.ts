@@ -23,7 +23,7 @@ test("collections persist across reload and remain private to the browser sessio
   const otherPage = await other.newPage();
   await otherPage.goto(new URL("/colecoes", page.url()).href);
   await expect(otherPage.locator("#colecoes")).toContainText(
-    "Ainda não há coleções",
+    "A sua biblioteca começa aqui",
   );
   await other.close();
   await section
@@ -54,7 +54,7 @@ test("collections persist across reload and remain private to the browser sessio
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não há coleções");
+  await expect(section).toContainText("A sua biblioteca começa aqui");
 });
 
 test("failed collection creation preserves the entered name and permits retry", async ({
@@ -96,7 +96,7 @@ test("failed collection creation preserves the entered name and permits retry", 
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não há coleções");
+  await expect(section).toContainText("A sua biblioteca começa aqui");
 });
 
 test("a delayed initial list cannot overwrite a newly created collection", async ({
@@ -140,5 +140,5 @@ test("a delayed initial list cannot overwrite a newly created collection", async
   await section
     .getByRole("button", { name: "Confirmar eliminação", exact: true })
     .click();
-  await expect(section).toContainText("Ainda não há coleções");
+  await expect(section).toContainText("A sua biblioteca começa aqui");
 });

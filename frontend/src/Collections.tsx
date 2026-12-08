@@ -564,37 +564,14 @@ export default function Collections() {
         </p>
       )}
       {!state.collections.length && (
-        <div className="empty-state library-onboarding">
-          <span className="eyebrow">{t("A SUA BIBLIOTECA")}</span>
-          <h3>{t("Ainda não há coleções")}</h3>
+        <div className="library-first-step">
+          <h3>{t("A sua biblioteca começa aqui")}</h3>
           <p>
             {t(
-              "Comece por dar um nome ao estudo. A coleção guarda um índice de pesquisas e referências para poder voltar aos datasets quando precisar.",
+              "Crie uma coleção para guardar pesquisas, referências e decisões. Os ficheiros continuam nos repositórios de origem.",
             )}
           </p>
-          <ol>
-            <li>
-              <span>01</span>
-              <strong>{t("Crie uma coleção")}</strong>
-              <small>{t("Organize referências por tema ou projeto.")}</small>
-            </li>
-            <li>
-              <span>02</span>
-              <strong>{t("Pesquise e selecione")}</strong>
-              <small>
-                {t("Guarde os critérios e os registos que interessam.")}
-              </small>
-            </li>
-            <li>
-              <span>03</span>
-              <strong>{t("Volte à origem")}</strong>
-              <small>
-                {t(
-                  "Abra os ficheiros no repositório quando decidir utilizá-los.",
-                )}
-              </small>
-            </li>
-          </ol>
+          <a href="/pesquisa">{t("Explorar datasets")} →</a>
         </div>
       )}
       {!!state.collections.length && (

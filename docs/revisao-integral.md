@@ -9,7 +9,7 @@ Esta lista fecha o âmbito da revisão de dezembro de 2026. Foi construída a pa
 | IA da coleção | Permitir perguntas que examinem a coleção inteira sem confundir contagens com interpretação do modelo | Alcance e referências efetivamente examinadas visíveis; respostas sem suporte recusadas |
 | Preparação | Escolher no próprio ecrã uma referência guardada com CSV público elegível | Entrada conserva o contexto da coleção e exige confirmação dos direitos antes de importar |
 | Arquivo | Exportar uma coleção válida mesmo quando o JSON excede 16 MB | Formato portável com limites de segurança, importação compatível e histórico completo |
-| Partilha | Percorrer todo o histórico de pesquisa partilhado | Paginação de leitura e testes de isolamento entre contas |
+| Partilha | Confirmar que o histórico partilhado cobre o limite completo por coleção | O limite existente é de 30 pesquisas e a vista partilhada já devolve 30; teste de isolamento entre contas |
 | Desempenho | Carregar páginas pesadas apenas quando abertas | Bundle inicial menor e navegação sem regressão |
 | Design | Aplicar uma linguagem visual única em desktop e mobile | Hierarquia, espaçamento, cor, tipografia, estados vazios e foco revistos nas páginas principais |
 | Verificação | Exercitar os novos percursos e atualizar o manual | Testes de API, interface e navegador aprovados; documentação corresponde ao comportamento |

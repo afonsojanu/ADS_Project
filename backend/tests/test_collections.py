@@ -157,6 +157,8 @@ async def test_global_library_searches_owned_collections_without_exposing_other_
         assert (await first.get("/api/collections/library?source=openaire")).json()["items"] == []
         preparable = await first.get("/api/collections/preparable")
         assert preparable.status_code == 200
+        assert len(preparable.json()["items"]) == 2
+        assert {item["filename"] for item in preparable.json()["items"]} == {"data.csv"}
         assert all(item["record_id"] == "23077368" for item in preparable.json()["items"])
         assert (await first.get("/api/collections/library?decision=invalid")).status_code == 422
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:

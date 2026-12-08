@@ -296,7 +296,7 @@ function Application() {
                       <div className="page-intro-copy">
                         <div>
                           <p className="eyebrow">
-                            {number} / {t(label).toUpperCase()}
+                            {number} / {t(label)}
                           </p>
                           <h1 tabIndex={-1}>{t(title)}</h1>
                           <p>{t(description)}</p>
