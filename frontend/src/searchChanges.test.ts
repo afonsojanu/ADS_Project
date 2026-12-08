@@ -72,6 +72,12 @@ test("detects changes in licence, access and file format", () => {
     "Acesso",
     "Formato",
   ]);
+  expect(result.changed[0].changes).toContainEqual({
+    field: "Licença",
+    before: "cc-by-4.0",
+    after: "restricted",
+    source: "zenodo",
+  });
 });
 
 test("legacy indexes do not report new fields as changes", () => {

@@ -1711,5 +1711,12 @@
   "Abrir biblioteca": "Open library",
   "Partir de um ficheiro local": "Start from a local file",
   "Importe um CSV autorizado para experimentar o percurso de preparação sem referência associada.": "Import an authorised CSV to try the preparation workflow without a linked reference.",
-  "Ir para importação": "Go to import"
+  "Ir para importação": "Go to import",
+  "Índice guardado": "Saved index",
+  "Verificado": "Checked",
+  "Guardado": "Saved",
+  "Atual": "Current",
+  "Nova referência": "New reference",
+  "Fonte removida": "Source removed",
+  "Fonte adicionada": "Source added"
 }

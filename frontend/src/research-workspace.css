@@ -1050,6 +1050,36 @@
 .saved-search-check p {
   margin: 0.45rem 0;
 }
+.saved-search-check-dates {
+  color: #526a72;
+  font-size: 0.9rem;
+}
+.saved-search-change {
+  border-top: 1px solid #d8e4e6;
+  padding: 0.8rem 0;
+}
+.saved-search-change dl {
+  margin: 0.5rem 0 0;
+}
+.saved-search-change dl > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.55fr) 1fr;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+.saved-search-change dt {
+  color: #526a72;
+}
+.saved-search-change dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.saved-search-change dd span {
+  flex: 1 1 10rem;
+}
 .collection-sharing,
 .shared-collections {
   margin: 2rem 0;

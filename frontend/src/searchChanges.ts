@@ -13,6 +13,13 @@ export interface IndexedReference {
   }[];
 }
 
+export interface FieldChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+  source: string | null;
+}
+
 export function searchChanges(
   saved: IndexedReference[],
   current: IndexedReference[],
@@ -36,7 +43,12 @@ export function searchChanges(
     })
     .map(({ item, keys }) => {
       const old = before.find((candidate) => overlaps(keys, candidate.keys))!;
-      return { ...item, changed_fields: differences(old.item, item) };
+      const changes = differences(old.item, item);
+      return {
+        ...item,
+        changed_fields: [...new Set(changes.map((change) => change.field))],
+        changes,
+      };
     });
   return { added, changed, absent };
 }
@@ -44,8 +56,14 @@ export function searchChanges(
 function differences(
   before: IndexedReference,
   after: IndexedReference,
-): string[] {
-  const fields: string[] = [];
+): FieldChange[] {
+  const fields: FieldChange[] = [];
+  const add = (
+    field: string,
+    old: string | null | undefined,
+    now: string | null | undefined,
+    source: string | null = null,
+  ) => fields.push({ field, before: old ?? null, after: now ?? null, source });
   for (const [key, label] of [
     ["title", "Título"],
     ["doi", "DOI"],
@@ -54,7 +72,7 @@ function differences(
     ["access", "Acesso"],
   ] as const) {
     if (before[key] !== undefined && before[key] !== after[key])
-      fields.push(label);
+      add(label, before[key], after[key]);
   }
   const beforeRefs = new Map(
     before.references.map((ref) => [`${ref.source}:${ref.external_id}`, ref]),
@@ -62,32 +80,29 @@ function differences(
   const afterRefs = new Map(
     after.references.map((ref) => [`${ref.source}:${ref.external_id}`, ref]),
   );
-  if (
-    beforeRefs.size !== afterRefs.size ||
-    [...beforeRefs.keys()].some((key) => !afterRefs.has(key))
-  )
-    fields.push("Fontes");
+  for (const [key, ref] of beforeRefs) {
+    if (!afterRefs.has(key)) add("Fonte removida", key, null, ref.source);
+  }
+  for (const [key, ref] of afterRefs) {
+    if (!beforeRefs.has(key)) add("Fonte adicionada", null, key, ref.source);
+  }
   for (const [key, old] of beforeRefs) {
     const now = afterRefs.get(key);
     if (!now) continue;
-    if (
-      old.license !== undefined &&
-      old.license !== now.license &&
-      !fields.includes("Licença")
-    )
-      fields.push("Licença");
-    if (
-      old.access !== undefined &&
-      old.access !== now.access &&
-      !fields.includes("Acesso")
-    )
-      fields.push("Acesso");
+    if (old.license !== undefined && old.license !== now.license)
+      add("Licença", old.license, now.license, old.source);
+    if (old.access !== undefined && old.access !== now.access)
+      add("Acesso", old.access, now.access, old.source);
     if (
       old.formats !== undefined &&
-      JSON.stringify(old.formats) !== JSON.stringify(now.formats) &&
-      !fields.includes("Formato")
+      JSON.stringify(old.formats) !== JSON.stringify(now.formats)
     )
-      fields.push("Formato");
+      add(
+        "Formato",
+        old.formats.join(", "),
+        now.formats?.join(", "),
+        old.source,
+      );
   }
   return fields;
 }
