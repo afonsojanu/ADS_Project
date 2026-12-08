@@ -125,6 +125,13 @@ def prepare(args):
                     stream.close()
         if not sum(counts.values()):
             raise ValueError("O ficheiro tem cabeçalho, mas não contém linhas de dados.")
+        empty_splits = [name for name, count in counts.items() if count == 0]
+        if empty_splits:
+            raise ValueError(
+                "A divisão deixou partições sem linhas ("
+                + ", ".join(empty_splits)
+                + "). Ajuste a semente, as proporções ou os grupos e repita."
+            )
         if input_path.stat().st_size != size or file_hashes(input_path) != original_hashes:
             raise ValueError("O ficheiro original mudou durante a preparação; repita a operação.")
         output = {

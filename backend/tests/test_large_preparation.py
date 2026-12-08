@@ -40,6 +40,7 @@ def test_large_file_tool_keeps_groups_together_and_records_integrity(tmp_path):
         "--output-dir", output,
         "--plan", plan,
         "--group-column", "grupo",
+        "--seed", 28,
     )
     assert result.returncode == 0, result.stderr
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
@@ -71,6 +72,21 @@ def test_large_file_tool_rejects_mismatched_plan_without_outputs(tmp_path):
     result = run_tool("--input", original, "--output-dir", output, "--plan", plan)
     assert result.returncode == 1
     assert "checksum" in result.stderr
+    assert not output.exists()
+
+
+def test_large_file_tool_rejects_empty_splits_without_outputs(tmp_path):
+    original = tmp_path / "groups.csv"
+    original.write_text("group,value\nA,1\nB,2\nC,3\n", encoding="utf-8")
+    output = tmp_path / "resultado"
+    result = run_tool(
+        "--input", original,
+        "--output-dir", output,
+        "--group-column", "group",
+        "--seed", 42,
+    )
+    assert result.returncode == 1
+    assert "partições sem linhas" in result.stderr
     assert not output.exists()
 
 
