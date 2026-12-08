@@ -193,6 +193,11 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
             headers=headers,
             json={"decision": "candidate", "note": "Série útil"},
         )
+        await owner.patch(
+            f"/api/collections/{identifier}/items/{dataset_id}",
+            headers=headers,
+            json={"note": "Licença por confirmar"},
+        )
         receipt = issue_receipt(
             SimpleNamespace(items=[], sources=[], complete=True, returned_count=0, scope="Página"),
             {
@@ -218,6 +223,9 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         archive = await owner.get(f"/api/collections/{identifier}/archive")
         assert archive.status_code == 200
         assert archive.json()["format"] == "ads-collection-v1"
+        assert [
+            revision["after"]["note"] for revision in archive.json()["items"][0]["history"]
+        ] == ["Série útil", "Licença por confirmar"]
         assert "original_path" not in archive.text
         assert "output_path" not in archive.text
         broken = archive.json()
@@ -230,11 +238,11 @@ async def test_collection_archive_round_trip_keeps_metadata_without_files(collec
         detail = await owner.get(f"/api/collections/{imported.json()['id']}")
         assert detail.json()["items"][0]["doi"] == "10.5281/zenodo.23077368"
         imported_id = detail.json()["items"][0]["id"]
-        assert detail.json()["item_annotations"][imported_id]["note"] == "Série útil"
+        assert detail.json()["item_annotations"][imported_id]["note"] == "Licença por confirmar"
         revisions = await owner.get(
             f"/api/collections/{imported.json()['id']}/items/{imported_id}/history"
         )
-        assert len(revisions.json()) == 1
+        assert len(revisions.json()) == 2
         history = await owner.get(f"/api/collections/{imported.json()['id']}/searches")
         assert history.json()[0]["snapshot"]["criteria"]["q"] == "climate"
         async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as other:

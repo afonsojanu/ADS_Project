@@ -581,7 +581,9 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
                     CollectionItemRevision.collection_id == identifier,
                     CollectionItemRevision.dataset_id == dataset.id,
                 )
-                .order_by(CollectionItemRevision.created_at)
+                .order_by(
+                    CollectionItemRevision.created_at.desc(), CollectionItemRevision.id.desc()
+                )
                 .limit(100)
             )
         ).all()
@@ -613,7 +615,7 @@ async def export_collection(identifier: UUID, session: Session, owner_id: Owner)
                         "before": revision.before,
                         "after": revision.after,
                     }
-                    for revision in revisions
+                    for revision in reversed(revisions)
                 ],
             }
         )
