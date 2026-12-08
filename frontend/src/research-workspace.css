@@ -1106,6 +1106,49 @@
 .shared-collection-detail details {
   margin-top: 0.5rem;
 }
+.inline-save-collection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  background: #f0f7f5;
+  border: 1px solid #c9dcd5;
+  border-radius: 0.7rem;
+}
+.inline-save-collection label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: min(100%, 220px);
+  font-size: 0.82rem;
+}
+.inline-save-collection input {
+  min-height: 42px;
+}
+.preparation-entry-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.preparation-entry-path > div {
+  padding: 1.2rem;
+  background: #f0f7f5;
+  border: 1px solid #d5e0dc;
+  border-radius: 0.8rem;
+}
+.preparation-entry-path p {
+  margin: 0.55rem 0;
+  font-size: 0.9rem;
+}
+.preparation-entry-path a {
+  font-weight: 700;
+}
+@media (max-width: 650px) {
+  .preparation-entry-path {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 650px) {
   .shared-comparison-grid {
     grid-template-columns: 1fr;

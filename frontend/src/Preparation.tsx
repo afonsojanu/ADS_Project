@@ -622,6 +622,26 @@ export default function Preparation() {
     >
       <p className="eyebrow">{t("ANTES DE TRANSFORMAR")}</p>
       <h2 id="preparation-title">{t("Preparar um CSV")}</h2>
+      <div className="preparation-entry-path">
+        <div>
+          <strong>{t("Partir de uma referência guardada")}</strong>
+          <p>
+            {t(
+              "Abra uma referência na biblioteca e escolha um CSV público indicado pelo Zenodo. A preparação fica associada ao dataset e à coleção de origem.",
+            )}
+          </p>
+          <a href="/colecoes">{t("Abrir biblioteca")} ↗</a>
+        </div>
+        <div>
+          <strong>{t("Partir de um ficheiro local")}</strong>
+          <p>
+            {t(
+              "Importe um CSV autorizado para experimentar o percurso de preparação sem referência associada.",
+            )}
+          </p>
+          <a href="#importacao">{t("Ir para importação")} ↗</a>
+        </div>
+      </div>
       <details className="preparation-conditions">
         <summary>{t("Condições e limites de importação")}</summary>
         <p>

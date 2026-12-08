@@ -82,6 +82,7 @@ interface State {
   setActiveId: (id: string) => void;
   refresh: () => Promise<boolean>;
   create: (name: string) => Promise<boolean>;
+  createAndSave: (name: string, dataset: Dataset) => Promise<boolean>;
   rename: (name: string, description: string) => Promise<boolean>;
   saveAnnotation: (id: string, annotation: ItemAnnotation) => Promise<boolean>;
   remove: () => Promise<boolean>;
@@ -245,6 +246,32 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
             setActiveId(value.id);
             setFeedback(t("Coleção criada."));
           }),
+        createAndSave: (name, dataset) =>
+          change(async () => {
+            const created = await collectionRequest<Collection>(
+              "/api/collections",
+              "POST",
+              { name },
+            );
+            setCollections((current) => [...current, created]);
+            setActiveId(created.id);
+            let saved = 0;
+            for (const ref of dataset.sources) {
+              const value = await collectionRequest<CollectionDetail>(
+                `/api/collections/${created.id}/items`,
+                "POST",
+                { source: ref.source, external_id: ref.external_id },
+              );
+              setDetail(value);
+              update(value);
+              saved++;
+            }
+            if (!saved)
+              throw new Error(
+                t("Esta referência não tem uma fonte que possa ser guardada."),
+              );
+            setFeedback(t("Coleção criada e referência guardada."));
+          }),
         rename: (name, description) =>
           change(async () => {
             const value = await collectionRequest<Collection>(
@@ -335,6 +362,8 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
 export function SaveDataset({ dataset }: { dataset: Dataset }) {
   useLanguage();
   const state = useCollections();
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
   const active = state.collections.find((c) => c.id === state.activeId);
   return active ? (
     <button disabled={state.busy} onClick={() => state.save(dataset)}>
@@ -342,10 +371,38 @@ export function SaveDataset({ dataset }: { dataset: Dataset }) {
       {active.name}
       <span className="sr-only">: {dataset.title ?? dataset.id}</span>
     </button>
+  ) : creating ? (
+    <form
+      className="inline-save-collection"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (await state.createAndSave(name.trim(), dataset)) setCreating(false);
+      }}
+    >
+      <label>
+        {t("Nome da nova coleção")}
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          minLength={2}
+          maxLength={120}
+          required
+          autoFocus
+        />
+      </label>
+      <button disabled={state.busy}>{t("Criar e guardar")}</button>
+      <button
+        type="button"
+        className="secondary-action"
+        onClick={() => setCreating(false)}
+      >
+        {t("Cancelar")}
+      </button>
+    </form>
   ) : (
-    <a href="/colecoes" onClick={() => state.setPending(dataset)}>
-      {t("Criar uma coleção para guardar a referência")}
-    </a>
+    <button type="button" onClick={() => setCreating(true)}>
+      {t("Criar coleção e guardar referência")}
+    </button>
   );
 }
 
@@ -387,6 +444,11 @@ export default function Collections() {
   useEffect(() => {
     setDescription(state.detail?.description ?? "");
   }, [state.activeId, state.detail?.description]);
+  const viewGroup = ["library", "global", "history"].includes(view)
+    ? "discover"
+    : ["shortlist", "compare", "assistant"].includes(view)
+      ? "evaluate"
+      : "document";
   return (
     <section
       className="workspace"
@@ -587,61 +649,66 @@ export default function Collections() {
                 {state.detail.description}
               </p>
             )}
-            <nav
-              className="collection-view-tabs"
-              aria-label={t("Vistas da coleção")}
-            >
-              <button
-                type="button"
-                aria-current={view === "library" ? "page" : undefined}
-                onClick={() => setView("library")}
+            <div className="collection-navigation">
+              <nav
+                className="collection-workflow-tabs"
+                aria-label={t("Etapas da coleção")}
               >
-                {t("Biblioteca")} <span>{state.detail.item_count}</span>
-              </button>
-              <button
-                type="button"
-                aria-current={view === "global" ? "page" : undefined}
-                onClick={() => setView("global")}
+                <button
+                  type="button"
+                  aria-current={viewGroup === "discover" ? "step" : undefined}
+                  onClick={() => setView("library")}
+                >
+                  {t("Explorar")}
+                </button>
+                <button
+                  type="button"
+                  aria-current={viewGroup === "evaluate" ? "step" : undefined}
+                  onClick={() => setView("shortlist")}
+                >
+                  {t("Avaliar")}
+                </button>
+                <button
+                  type="button"
+                  aria-current={viewGroup === "document" ? "step" : undefined}
+                  onClick={() => setView("dossier")}
+                >
+                  {t("Documentar")}
+                </button>
+                <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
+              </nav>
+              <nav
+                className="collection-view-tabs"
+                aria-label={t("Vistas da coleção")}
               >
-                {t("Todas as coleções")}
-              </button>
-              <button
-                type="button"
-                aria-current={view === "history" ? "page" : undefined}
-                onClick={() => setView("history")}
-              >
-                {t("Histórico de pesquisas")}
-              </button>
-              <button
-                type="button"
-                aria-current={view === "shortlist" ? "page" : undefined}
-                onClick={() => setView("shortlist")}
-              >
-                {t("Triagem entre pesquisas")}
-              </button>
-              <button
-                type="button"
-                aria-current={view === "compare" ? "page" : undefined}
-                onClick={() => setView("compare")}
-              >
-                {t("Comparar")}
-              </button>
-              <button
-                type="button"
-                aria-current={view === "dossier" ? "page" : undefined}
-                onClick={() => setView("dossier")}
-              >
-                {t("Dossiê")}
-              </button>
-              <button
-                type="button"
-                aria-current={view === "assistant" ? "page" : undefined}
-                onClick={() => setView("assistant")}
-              >
-                {t("Perguntar à coleção")}
-              </button>
-              <a href="/pesquisa">{t("Adicionar referência")} ↗</a>
-            </nav>
+                {(viewGroup === "discover"
+                  ? [
+                      ["library", "Biblioteca"],
+                      ["global", "Todas as coleções"],
+                      ["history", "Histórico de pesquisas"],
+                    ]
+                  : viewGroup === "evaluate"
+                    ? [
+                        ["shortlist", "Triagem entre pesquisas"],
+                        ["compare", "Comparar"],
+                        ["assistant", "Perguntar à coleção"],
+                      ]
+                    : [["dossier", "Dossiê"]]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={view === id ? "page" : undefined}
+                    onClick={() => setView(id as typeof view)}
+                  >
+                    {t(label)}{" "}
+                    {id === "library" && (
+                      <span>{state.detail?.item_count ?? 0}</span>
+                    )}
+                  </button>
+                ))}
+              </nav>
+            </div>
             {state.detail.metadata_scope.startsWith("Algumas") && (
               <p className="metadata-note" role="note">
                 {t(state.detail.metadata_scope)}
