@@ -1,11 +1,12 @@
 import hashlib
+import json
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
 
-from ads.collections import Owner, Session, owned
+from ads.collections import DescriptionRefinement, Owner, Session, owned
 from ads.models import Collection, SearchHistory
 from ads.search_receipts import read_receipt
 
@@ -15,6 +16,7 @@ router = APIRouter(prefix="/api/collections", tags=["Histórico de pesquisas"])
 class SaveHistory(BaseModel):
     model_config = ConfigDict(extra="forbid")
     receipt: str = Field(min_length=65, max_length=90000)
+    refinement: DescriptionRefinement | None = None
 
 
 def describe(value):
@@ -27,7 +29,23 @@ async def save_history(
 ):
     await owned(session, identifier, owner_id, lock=True)
     snapshot = read_receipt(payload.receipt, request.app.state.discovery.history_key)
-    digest = hashlib.sha256(payload.receipt.encode()).hexdigest()
+    if payload.refinement:
+        visible_ids = payload.refinement.visible_ids
+        index_ids = [entry["id"] for entry in snapshot["index"]]
+        selected = set(visible_ids)
+        if visible_ids != [entry_id for entry_id in index_ids if entry_id in selected]:
+            raise HTTPException(422, "O refinamento não corresponde ao índice da pesquisa.")
+        snapshot["refinement"] = payload.refinement.model_dump(mode="json")
+        if len(json.dumps(snapshot, ensure_ascii=False).encode()) > 65_536:
+            raise HTTPException(422, "O índice com o refinamento é demasiado grande.")
+    digest = hashlib.sha256(
+        json.dumps(
+            [payload.receipt, snapshot.get("refinement")],
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
     existing = await session.scalar(
         select(SearchHistory).where(
             SearchHistory.collection_id == identifier, SearchHistory.receipt_digest == digest

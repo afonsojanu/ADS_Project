@@ -1,12 +1,22 @@
 import { t, useLanguage } from "./i18n";
 import { type Dataset, sourceName } from "./metadata";
 import { SaveDataset } from "./Collections";
+import {
+  datasetDescription,
+  descriptionExcerpt,
+  descriptionRanges,
+  type FilterMode,
+} from "./descriptionFilter";
 export default function ResultTable({
   items,
   onOpen,
+  descriptionQuery,
+  descriptionMode = "all",
 }: {
   items: Dataset[];
   onOpen: (item: Dataset) => void;
+  descriptionQuery?: string;
+  descriptionMode?: FilterMode;
 }) {
   useLanguage();
   return (
@@ -50,6 +60,33 @@ export default function ResultTable({
                   {item.doi ??
                     item.sources.map((s) => s.external_id).join(" · ")}
                 </small>
+                {descriptionQuery &&
+                  (() => {
+                    const description = datasetDescription(item);
+                    if (!description) return null;
+                    const excerpt = descriptionExcerpt(
+                      description,
+                      descriptionRanges(
+                        description,
+                        descriptionQuery,
+                        descriptionMode,
+                      ),
+                      180,
+                    );
+                    return (
+                      <span className="table-description-excerpt">
+                        {excerpt.leading && "…"}
+                        {excerpt.parts.map((part, index) =>
+                          part.highlighted ? (
+                            <mark key={index}>{part.text}</mark>
+                          ) : (
+                            <span key={index}>{part.text}</span>
+                          ),
+                        )}
+                        {excerpt.trailing && "…"}
+                      </span>
+                    );
+                  })()}
                 {!!(item.conflicts.length || item.possible_matches.length) && (
                   <small className="metadata-note">
                     {t("Consulte as diferenças na ficha.")}

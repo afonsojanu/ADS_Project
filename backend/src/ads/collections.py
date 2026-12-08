@@ -246,6 +246,27 @@ class ArchiveIndexItem(BaseModel):
     references: list[ArchiveIndexReference] = Field(max_length=4)
 
 
+class DescriptionRefinement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=200)
+    mode: Literal["all", "any"]
+    visible_ids: list[Annotated[str, Field(min_length=1, max_length=512)]] = Field(max_length=100)
+
+    @field_validator("query")
+    @classmethod
+    def nonempty_query(cls, value: str):
+        value = value.strip()
+        if not value:
+            raise ValueError("O filtro da descrição não pode estar vazio.")
+        return value
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        if len(self.visible_ids) != len(set(self.visible_ids)):
+            raise ValueError("O refinamento contém identificadores repetidos.")
+        return self
+
+
 class ArchiveSearch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     schema_version: Literal[1]
@@ -257,6 +278,17 @@ class ArchiveSearch(BaseModel):
     scope: str = Field(max_length=500)
     index: list[ArchiveIndexItem] = Field(max_length=100)
     files_downloaded: Literal[False]
+    refinement: DescriptionRefinement | None = None
+
+    @model_validator(mode="after")
+    def refinement_in_index(self):
+        if self.refinement:
+            selected = set(self.refinement.visible_ids)
+            if self.refinement.visible_ids != [
+                entry.id for entry in self.index if entry.id in selected
+            ]:
+                raise ValueError("O refinamento não corresponde à ordem do índice.")
+        return self
 
 
 class CollectionArchive(BaseModel):
@@ -683,7 +715,7 @@ async def import_collection(payload: CollectionArchive, session: Session, owner_
                 )
             )
     for search in payload.searches:
-        snapshot_value = search.model_dump(mode="json")
+        snapshot_value = search.model_dump(mode="json", exclude_none=True)
         snapshot_value["index"] = [
             item.model_dump(mode="json", exclude_unset=True) for item in search.index
         ]
