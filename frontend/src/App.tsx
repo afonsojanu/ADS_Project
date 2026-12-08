@@ -6,18 +6,19 @@ import AccountPage, {
 } from "./Auth";
 import "./research-workspace.css";
 import { t, useLanguage, LanguageSelector } from "./i18n";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, Menu, X } from "lucide-react";
 import { getHealth } from "./api";
 import Home, { About } from "./Home";
 import { NavigationProvider, routes, useNavigation } from "./Navigation";
-import Repositories from "./Repositories";
-import Search from "./Search";
-import Diagram from "./Diagram";
 import { workRoutes } from "./ResearchWorkspace";
 import WorkspaceVisual from "./WorkspaceVisual";
 import Collections, { CollectionsProvider } from "./Collections";
 import Preparation, { PreparationProvider } from "./Preparation";
+
+const Search = lazy(() => import("./Search"));
+const Repositories = lazy(() => import("./Repositories"));
+const Diagram = lazy(() => import("./Diagram"));
 
 const pages = [
   {
@@ -309,7 +310,11 @@ function Application() {
                         )}
                       </div>
                     </div>
-                    <Component />
+                    <Suspense
+                      fallback={<p role="status">{t("A abrir a página…")}</p>}
+                    >
+                      <Component />
+                    </Suspense>
                     {pagePath === "/colecoes" && (
                       <a className="quiet-link return-search" href="/pesquisa">
                         {t("Continuar a pesquisa ")}
