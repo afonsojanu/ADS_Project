@@ -5,7 +5,13 @@ import type { SavedSearch } from "./SearchHistory";
 
 interface CurrentPage {
   items: (IndexedReference & {
-    sources: { source: string; external_id: string }[];
+    sources: {
+      source: string;
+      external_id: string;
+      license: string | null;
+      access: string | null;
+      distributions?: { name?: string | null; format?: string | null }[];
+    }[];
   })[];
   complete: boolean;
   sources: {
@@ -44,9 +50,30 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
         title: entry.title,
         doi: entry.doi,
         version: entry.version,
+        license: entry.license,
+        access: entry.access,
         references: entry.sources.map((source) => ({
           source: source.source,
           external_id: source.external_id,
+          license: source.license,
+          access: source.access,
+          formats: [
+            ...new Set(
+              (source.distributions ?? [])
+                .map((file) =>
+                  (
+                    file.format ||
+                    (file.name?.includes(".")
+                      ? file.name.split(".").pop()
+                      : "") ||
+                    ""
+                  ).toLowerCase(),
+                )
+                .filter(Boolean),
+            ),
+          ]
+            .sort()
+            .slice(0, 20),
         })),
       }));
       setResult(searchChanges(item.snapshot.index, indexed));
@@ -100,6 +127,17 @@ export default function SavedSearchCheck({ item }: { item: SavedSearch }) {
             .map((entry, index) => (
               <p key={`${entry.references[0]?.external_id ?? index}:${index}`}>
                 {entry.title || entry.doi || t("Referência sem título")}
+                {"changed_fields" in entry &&
+                  Array.isArray(entry.changed_fields) &&
+                  entry.changed_fields.length > 0 && (
+                    <small>
+                      {" "}
+                      ·{" "}
+                      {entry.changed_fields
+                        .map((field: string) => t(field))
+                        .join(", ")}
+                    </small>
+                  )}
               </p>
             ))}
           <small>

@@ -228,6 +228,9 @@ class ArchiveIndexReference(BaseModel):
     source: Literal["openaire", "zenodo"]
     external_id: str = Field(min_length=1, max_length=512)
     url: str | None = Field(default=None, max_length=2000)
+    license: str | None = Field(default=None, max_length=512)
+    access: str | None = Field(default=None, max_length=100)
+    formats: list[str] = Field(default_factory=list, max_length=20)
 
 
 class ArchiveIndexItem(BaseModel):
@@ -236,6 +239,8 @@ class ArchiveIndexItem(BaseModel):
     title: str = Field(max_length=500)
     doi: str | None = Field(default=None, max_length=512)
     version: str | None = Field(default=None, max_length=256)
+    license: str | None = Field(default=None, max_length=512)
+    access: str | None = Field(default=None, max_length=100)
     references: list[ArchiveIndexReference] = Field(max_length=4)
 
 

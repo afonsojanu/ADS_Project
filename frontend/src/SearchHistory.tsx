@@ -37,7 +37,16 @@ export interface SavedSearch {
       title: string;
       doi: string | null;
       version: string | null;
-      references: { source: string; external_id: string; url: string | null }[];
+      license?: string | null;
+      access?: string | null;
+      references: {
+        source: string;
+        external_id: string;
+        url: string | null;
+        license?: string | null;
+        access?: string | null;
+        formats?: string[];
+      }[];
     }[];
   };
 }

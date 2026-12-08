@@ -35,3 +35,61 @@ test("counts an aggregated dataset once when one source changes", () => {
   expect(result.absent).toHaveLength(0);
   expect(result.changed).toHaveLength(1);
 });
+
+test("detects changes in licence, access and file format", () => {
+  const saved = {
+    ...ref("1", "Climate"),
+    license: "cc-by-4.0",
+    access: "open",
+    references: [
+      {
+        source: "zenodo",
+        external_id: "1",
+        license: "cc-by-4.0",
+        access: "open",
+        formats: ["csv"],
+      },
+    ],
+  };
+  const current = {
+    ...saved,
+    license: "restricted",
+    access: "restricted",
+    references: [
+      {
+        source: "zenodo",
+        external_id: "1",
+        license: "restricted",
+        access: "restricted",
+        formats: ["json"],
+      },
+    ],
+  };
+  const result = searchChanges([saved], [current]);
+  expect(result.changed).toHaveLength(1);
+  expect(result.changed[0].changed_fields).toEqual([
+    "Licença",
+    "Acesso",
+    "Formato",
+  ]);
+});
+
+test("legacy indexes do not report new fields as changes", () => {
+  const current = {
+    ...ref("1", "Climate"),
+    license: "cc-by-4.0",
+    access: "open",
+    references: [
+      {
+        source: "zenodo",
+        external_id: "1",
+        license: "cc-by-4.0",
+        access: "open",
+        formats: ["csv"],
+      },
+    ],
+  };
+  expect(searchChanges([ref("1", "Climate")], [current]).changed).toHaveLength(
+    0,
+  );
+});
